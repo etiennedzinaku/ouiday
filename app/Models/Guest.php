@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * « fillable » : ils ne doivent jamais venir directement d'un formulaire.
  */
 #[Fillable(['wedding_id', 'full_name', 'display_name', 'phone', 'max_companions', 'table_name'])]
-#[Hidden(['token'])]
+#[Hidden(['token', 'checkin_code'])]
 class Guest extends Model
 {
     /** @use HasFactory<GuestFactory> */
@@ -31,6 +31,14 @@ class Guest extends Model
 
     /** Longueur du jeton du lien d'invitation. */
     public const TOKEN_LENGTH = 32;
+
+    /**
+     * Alphabet du code d'entrée : sans 0/O ni 1/I, pour pouvoir le saisir
+     * à la main sans confusion si le QR code ne passe pas (32^12 combinaisons).
+     */
+    public const CHECKIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+    public const CHECKIN_LENGTH = 12;
 
     protected $attributes = [
         'rsvp_status' => 'en_attente',
@@ -47,17 +55,53 @@ class Guest extends Model
             'responded_at' => 'datetime',
             'invitation_opened_at' => 'datetime',
             'message_is_public' => 'boolean',
+            'checked_in_at' => 'datetime',
+            'checked_in_people' => 'integer',
         ];
     }
 
     /**
-     * Attribue automatiquement un jeton unique à la création.
+     * Attribue automatiquement un jeton et un code d'entrée à la création.
      */
     protected static function booted(): void
     {
         static::creating(function (Guest $guest) {
             $guest->token ??= static::generateUniqueToken();
+            $guest->checkin_code ??= static::generateCheckinCode();
         });
+    }
+
+    /**
+     * Code d'entrée aléatoire (contenu du QR code), tiré d'un générateur
+     * cryptographique.
+     */
+    public static function generateCheckinCode(): string
+    {
+        $alphabet = self::CHECKIN_ALPHABET;
+
+        do {
+            $code = '';
+            for ($i = 0; $i < self::CHECKIN_LENGTH; $i++) {
+                $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+        } while (static::where('checkin_code', $code)->exists());
+
+        return $code;
+    }
+
+    /**
+     * Normalise un code saisi à la main (« abcd-efgh jklm » → « ABCDEFGHJKLM »)
+     * ou extrait le code d'une URL de billet scannée.
+     */
+    public static function normalizeCheckinCode(?string $input): string
+    {
+        $input = (string) $input;
+
+        if (preg_match('#/billet/([A-Za-z0-9-]+)#', $input, $m)) {
+            $input = $m[1];
+        }
+
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $input));
     }
 
     /**
@@ -103,6 +147,41 @@ class Guest extends Model
     protected function invitationUrl(): Attribute
     {
         return Attribute::get(fn () => url('/i/'.$this->token));
+    }
+
+    /** Contenu du QR code : une adresse de billet (lisible par n'importe quel appareil photo). */
+    protected function ticketUrl(): Attribute
+    {
+        return Attribute::get(fn () => url('/billet/'.$this->checkin_code));
+    }
+
+    /** Code d'entrée lisible : « ABCD-EFGH-JKLM ». */
+    protected function checkinCodeFormatted(): Attribute
+    {
+        return Attribute::get(fn () => implode('-', str_split((string) $this->checkin_code, 4)));
+    }
+
+    /** Le billet d'entrée n'est délivré qu'aux invités ayant confirmé leur présence. */
+    public function hasTicket(): bool
+    {
+        return $this->rsvp_status === RsvpStatus::Confirme;
+    }
+
+    /**
+     * Enregistre l'arrivée à l'entrée. Renvoie false si l'invité était déjà
+     * entré (le QR code ne sert qu'une fois).
+     */
+    public function checkIn(?int $people = null): bool
+    {
+        // Mise à jour conditionnelle : deux scans simultanés ne peuvent pas passer tous les deux.
+        $updated = static::whereKey($this->id)->whereNull('checked_in_at')->update([
+            'checked_in_at' => now(),
+            'checked_in_people' => $people ?? $this->expected_people,
+        ]);
+
+        $this->refresh();
+
+        return $updated === 1;
     }
 
     /** Nombre de personnes attendues pour cet invité (lui + accompagnants). */

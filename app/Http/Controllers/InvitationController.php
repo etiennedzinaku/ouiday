@@ -7,9 +7,12 @@ use App\Http\Requests\RsvpRequest;
 use App\Models\Event;
 use App\Models\Guest;
 use App\Support\ThemePalette;
+use App\Support\TicketPdf;
+use App\Support\TicketQr;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Page invité publique : /i/{token}.
@@ -45,6 +48,8 @@ class InvitationController extends Controller
             'guestbook' => $wedding->guestbookMessages(),
             // Couleurs personnalisées éventuelles, par-dessus le thème.
             'palette' => ThemePalette::build($wedding->theme, $wedding->custom_colors),
+            // Billet d'entrée affiché sur la page, uniquement pour les confirmés.
+            'ticketQr' => $guest->hasTicket() ? TicketQr::svg($guest) : null,
         ])->render();
 
         // Page personnelle : jamais mise en cache par un intermédiaire.
@@ -71,6 +76,22 @@ class InvitationController extends Controller
         );
 
         return $redirect->with('rsvp_saved', true);
+    }
+
+    /**
+     * Invitation PDF avec billet d'entrée (QR code), réservée aux invités
+     * qui ont confirmé leur présence.
+     */
+    public function ticket(Guest $guest): SymfonyResponse
+    {
+        abort_unless($guest->wedding->is_active, 404);
+
+        if (! $guest->hasTicket()) {
+            return redirect()->to(route('invitation.show', $guest->token).'#reponse')
+                ->withErrors(['rsvp_status' => 'Votre billet d\'entrée sera disponible dès que vous aurez confirmé votre présence.']);
+        }
+
+        return TicketPdf::download($guest);
     }
 
     /**

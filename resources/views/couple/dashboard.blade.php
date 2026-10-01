@@ -97,6 +97,44 @@
         </div>
     </section>
 
+    {{-- Accueil le jour J : lien et PIN à transmettre au protocole. --}}
+    @php
+        $checkinMessage = "Bonjour ! Voici l'accès à l'accueil des invités du mariage de {$wedding->couple_names}.\n"
+            ."Lien : {$wedding->checkin_url}\nCode PIN : {$wedding->checkin_pin}\n"
+            .'Ouvrez le lien le jour J, saisissez le code, puis scannez les QR codes des invités.';
+    @endphp
+    <section class="card mt-8 flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-center" x-data="{ copied: false }">
+        <div class="flex-1">
+            <p class="eyebrow">Le jour J</p>
+            <h2 class="mt-2 font-serif text-3xl text-ink-900">L'accueil de vos invités</h2>
+            <p class="mt-2 max-w-xl text-ink-500">
+                Confiez ce lien et ce code à la personne de l'accueil. Elle scannera le QR code de chaque invité confirmé :
+                vous saurez exactement qui est arrivé.
+            </p>
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <a href="https://wa.me/?text={{ rawurlencode($checkinMessage) }}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-2 rounded-full bg-[#1F8F55] px-5 py-3 text-sm font-semibold text-white">
+                    Envoyer au protocole sur WhatsApp
+                </a>
+                <button type="button" class="rounded-full border border-ivory-300 px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400"
+                        x-on:click="navigator.clipboard.writeText(@js($wedding->checkin_url)); copied = true; setTimeout(() => copied = false, 2000)">
+                    <span x-show="!copied">Copier le lien</span><span x-show="copied" x-cloak>Lien copié ✓</span>
+                </button>
+                <a href="{{ $wedding->checkin_url }}" target="_blank" class="text-sm font-semibold text-gold-700 underline-offset-4 hover:underline">Ouvrir l'accueil</a>
+            </div>
+        </div>
+        <div class="flex gap-4 lg:w-80">
+            <div class="flex-1 rounded-2xl bg-ink-900 p-5 text-center text-ivory-50">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">Code PIN</p>
+                <p class="mt-2 font-serif text-4xl tracking-[0.18em]">{{ $wedding->checkin_pin }}</p>
+            </div>
+            <div class="flex-1 rounded-2xl bg-ivory-100 p-5 text-center">
+                <p class="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-700">Entrées</p>
+                <p class="mt-2 font-serif text-4xl text-ink-900">{{ $checkin['people_in'] }}<span class="text-xl text-ink-400">/{{ $checkin['expected_people'] }}</span></p>
+            </div>
+        </div>
+    </section>
+
     <div class="mt-8 grid gap-8 lg:grid-cols-5">
         {{-- Programme en frise chronologique. --}}
         <section class="card p-6 sm:p-8 lg:col-span-3">

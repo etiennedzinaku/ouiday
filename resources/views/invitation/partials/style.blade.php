@@ -418,3 +418,18 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
     *, *::before, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
     .js .arch-content > * { opacity: 1; }
 }
+
+/* ==================================================================
+ | Billet d'entrée (invités confirmés)
+ | ================================================================== */
+.ticket .ticket-qr {
+    width: min(64vw, 230px); margin: 4px auto 0; padding: 12px;
+    border-radius: 12px; background: #fff; color: #111;
+    box-shadow: 0 0 0 1px var(--line), 0 14px 30px -18px rgba(0,0,0,.5);
+}
+.ticket .ticket-qr svg { display: block; width: 100%; height: auto; }
+.ticket .ticket-code { margin-top: 14px; font-family: var(--font-title); font-size: 1.05rem; letter-spacing: .18em; color: var(--ink); }
+.ticket .ticket-people { margin-top: 4px; }
+.ticket .ticket-people strong { color: var(--ink); }
+.ticket .btn-primary { text-decoration: none; }
+.ticket .ticket-hint { margin-top: 12px; font-size: .85rem; font-style: italic; }

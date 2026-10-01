@@ -16,6 +16,15 @@
         font-variant-numeric: lining-nums;
     }
 
+    /* Un élément masqué reste masqué, même avec une classe d'affichage (flex, grid...). */
+    [hidden] {
+        display: none !important;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
     ::selection {
         @apply bg-gold-200 text-ink-900;
     }

@@ -7,6 +7,7 @@ use App\Enums\WeddingTheme;
 use App\Support\PhoneNumber;
 use Database\Factories\WeddingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,8 +27,9 @@ use Illuminate\Support\Str;
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
     'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
-    'gallery', 'guestbook_enabled', 'custom_colors',
+    'gallery', 'guestbook_enabled', 'custom_colors', 'checkin_pin',
 ])]
+#[Hidden(['checkin_key', 'checkin_pin'])]
 class Wedding extends Model
 {
     /** @use HasFactory<WeddingFactory> */
@@ -44,12 +46,14 @@ class Wedding extends Model
             'gallery' => 'array',
             'guestbook_enabled' => 'boolean',
             'custom_colors' => 'array',
+            // Chiffré en base, mais relisible par le couple pour le transmettre à l'accueil.
+            'checkin_pin' => 'encrypted',
         ];
     }
 
     /**
-     * Génère un slug unique (ex : « kossi-et-ella », « kossi-et-ella-2 »)
-     * si l'admin n'en a pas fourni.
+     * À la création : slug unique (ex : « kossi-et-ella-2 ») si l'admin n'en
+     * a pas fourni, clé secrète du lien « Accueil » et code PIN.
      */
     protected static function booted(): void
     {
@@ -57,7 +61,51 @@ class Wedding extends Model
             if (blank($wedding->slug)) {
                 $wedding->slug = static::uniqueSlug("{$wedding->groom_name} et {$wedding->bride_name}");
             }
+            $wedding->checkin_key ??= static::generateCheckinKey();
+            $wedding->checkin_pin ??= static::generatePin();
         });
+    }
+
+    /** Clé secrète de 24 caractères du lien « Accueil » (/accueil/{clé}). */
+    public static function generateCheckinKey(): string
+    {
+        do {
+            $key = Str::random(24);
+        } while (static::where('checkin_key', $key)->exists());
+
+        return $key;
+    }
+
+    /** Code PIN à 6 chiffres. */
+    public static function generatePin(): string
+    {
+        return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** Lien à donner à la personne chargée de l'accueil le jour J. */
+    protected function checkinUrl(): Attribute
+    {
+        return Attribute::get(fn () => url('/accueil/'.$this->checkin_key));
+    }
+
+    /**
+     * Entrées le jour J : invités arrivés, personnes entrées, personnes attendues.
+     *
+     * @return array{guests_in:int, people_in:int, expected_people:int}
+     */
+    public function checkinStats(): array
+    {
+        $row = $this->guests()->toBase()
+            ->selectRaw('SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END) as guests_in')
+            ->selectRaw('COALESCE(SUM(checked_in_people), 0) as people_in')
+            ->selectRaw('SUM(CASE WHEN rsvp_status = ? THEN 1 + companions_count ELSE 0 END) as expected_people', [RsvpStatus::Confirme->value])
+            ->first();
+
+        return [
+            'guests_in' => (int) $row->guests_in,
+            'people_in' => (int) $row->people_in,
+            'expected_people' => (int) $row->expected_people,
+        ];
     }
 
     public static function uniqueSlug(string $source): string

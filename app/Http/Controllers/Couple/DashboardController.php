@@ -41,6 +41,7 @@ class DashboardController extends Controller
             'stats' => $wedding->stats(),
             'daysLeft' => $daysLeft,
             'latestMessages' => $latestMessages,
+            'checkin' => $wedding->checkinStats(),
         ]);
     }
 }

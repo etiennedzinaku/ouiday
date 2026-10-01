@@ -35,5 +35,14 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(30)->by('rsvp-ip:'.$request->ip()),
             ];
         });
+
+        /*
+         | Code PIN de la page Accueil : 5 essais par minute et par appareil.
+         | Le lien lui-même est déjà une clé secrète de 24 caractères ; pas de
+         | limite globale, pour qu'un tiers ne puisse pas bloquer l'accueil le jour J.
+         */
+        RateLimiter::for('checkin-pin', function (Request $request) {
+            return Limit::perMinute(5)->by('checkin-pin:'.$request->route()?->originalParameter('wedding').'|'.$request->ip());
+        });
     }
 }

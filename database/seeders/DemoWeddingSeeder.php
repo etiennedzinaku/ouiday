@@ -65,7 +65,13 @@ class DemoWeddingSeeder extends Seeder
                 .'Pour ceux qui souhaitent nous gâter, ou qui nous suivront de loin, voici nos numéros.',
 
             'guestbook_enabled' => true,
+
+            // Accueil le jour J : PIN fixe pour la démonstration (à changer en production).
+            'checkin_pin' => '123456',
         ]);
+
+        // Lien « Accueil » fixe pour la démonstration (24 caractères).
+        $wedding->forceFill(['checkin_key' => 'DEMOaccueilKossiElla2026'])->save();
 
         // Les 4 temps forts du mariage, du jeudi au samedi.
         $events = collect([

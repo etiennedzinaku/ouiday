@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\CheckinController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // Page d'accueil publique (remplacée par la landing page en phase 6).
@@ -24,10 +26,37 @@ Route::get('/i/{guest:token}/agenda/{event}.ics', [InvitationController::class, 
     ->whereNumber('event')
     ->name('invitation.calendar');
 
+// Invitation PDF avec billet d'entrée (invités confirmés uniquement).
+Route::get('/i/{guest:token}/invitation.pdf', [InvitationController::class, 'ticket'])
+    ->where('guest', '[A-Za-z0-9]{32}')
+    ->middleware('throttle:20,1')
+    ->name('invitation.ticket');
+
 Route::post('/i/{guest:token}', [InvitationController::class, 'respond'])
     ->where('guest', '[A-Za-z0-9]{32}')
     ->middleware('throttle:rsvp')
     ->name('invitation.respond');
+
+// Page « billet » ouverte quand on scanne un QR code avec un appareil photo ordinaire.
+Route::get('/billet/{code}', [TicketController::class, 'show'])
+    ->where('code', '[A-Za-z0-9-]{12,16}')
+    ->middleware('throttle:60,1')
+    ->name('ticket.show');
+
+/*
+| Accueil des invités le jour J : lien secret + code PIN, sans compte.
+*/
+Route::prefix('/accueil/{wedding:checkin_key}')
+    ->where(['wedding' => '[A-Za-z0-9]{24}'])
+    ->name('checkin.')
+    ->group(function () {
+        Route::get('/', [CheckinController::class, 'show'])->name('show');
+        Route::post('/', [CheckinController::class, 'unlock'])->middleware('throttle:checkin-pin')->name('unlock');
+        Route::post('/quitter', [CheckinController::class, 'lock'])->name('lock');
+        Route::post('/scan', [CheckinController::class, 'scan'])->middleware('throttle:240,1')->name('scan');
+        Route::get('/recherche', [CheckinController::class, 'search'])->middleware('throttle:120,1')->name('search');
+        Route::post('/invites/{guest}', [CheckinController::class, 'admitGuest'])->middleware('throttle:240,1')->name('admit');
+    });
 
 /*
 | Après connexion, Breeze redirige vers « dashboard » : on aiguille
