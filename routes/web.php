@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,19 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+/*
+| Invitation d'un invité : accès uniquement par son lien unique, sans compte.
+| Le jeton fait exactement 32 caractères alphanumériques.
+*/
+Route::get('/i/{guest:token}', [InvitationController::class, 'show'])
+    ->where('guest', '[A-Za-z0-9]{32}')
+    ->name('invitation.show');
+
+Route::post('/i/{guest:token}', [InvitationController::class, 'respond'])
+    ->where('guest', '[A-Za-z0-9]{32}')
+    ->middleware('throttle:rsvp')
+    ->name('invitation.respond');
 
 /*
 | Après connexion, Breeze redirige vers « dashboard » : on aiguille

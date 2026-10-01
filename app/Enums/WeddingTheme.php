@@ -24,6 +24,33 @@ enum WeddingTheme: string
         };
     }
 
+    /**
+     * Polices Google Fonts du thème (une seule requête, display=swap pour
+     * afficher le texte immédiatement, même en 3G).
+     */
+    public function fontsUrl(): string
+    {
+        $families = match ($this) {
+            self::RoyalKente => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
+            // Thèmes finalisés en phase 3 : polices provisoires.
+            self::EleganceOr => 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Pinyon+Script&family=Lora:ital,wght@0,400;1,400',
+            self::JardinFloral => 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Parisienne&family=Lora:ital,wght@0,400;1,400',
+        };
+
+        return "https://fonts.googleapis.com/css2?{$families}&display=swap";
+    }
+
+    /**
+     * Dossier Blade du thème (variables CSS + ornements). Tant qu'un thème
+     * n'est pas construit, on retombe sur Royal Kente.
+     */
+    public function view(string $part): string
+    {
+        $view = "invitation.themes.{$this->value}.{$part}";
+
+        return view()->exists($view) ? $view : "invitation.themes.royal_kente.{$part}";
+    }
+
     public function description(): string
     {
         return match ($this) {
