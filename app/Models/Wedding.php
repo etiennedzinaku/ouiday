@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RsvpStatus;
 use App\Enums\WeddingTheme;
+use App\Support\PhoneNumber;
 use Database\Factories\WeddingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +24,9 @@ use Illuminate\Support\Str;
     'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'theme',
     'welcome_message', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
+    'groom_family', 'bride_family',
+    'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
+    'gallery', 'guestbook_enabled',
 ])]
 class Wedding extends Model
 {
@@ -36,6 +40,9 @@ class Wedding extends Model
             'rsvp_deadline' => 'datetime',
             'is_active' => 'boolean',
             'theme' => WeddingTheme::class,
+            'mobile_money' => 'array',
+            'gallery' => 'array',
+            'guestbook_enabled' => 'boolean',
         ];
     }
 
@@ -110,6 +117,63 @@ class Wedding extends Model
     protected function musicUrl(): Attribute
     {
         return Attribute::get(fn () => $this->music_file ? Storage::disk('public')->url($this->music_file) : null);
+    }
+
+    /** Ex : « AMOUZOU et LAWSON » (null si aucune famille renseignée). */
+    protected function familiesLine(): Attribute
+    {
+        return Attribute::get(function () {
+            $families = array_map(Str::upper(...), array_filter([$this->groom_family, $this->bride_family]));
+
+            return $families ? implode(' et ', $families) : null;
+        });
+    }
+
+    /** URL publiques des photos de la galerie. */
+    protected function galleryUrls(): Attribute
+    {
+        return Attribute::get(fn () => collect($this->gallery ?? [])
+            ->filter()
+            ->map(fn (string $path) => Storage::disk('public')->url($path))
+            ->values()
+            ->all());
+    }
+
+    public function hasPracticalInfo(): bool
+    {
+        return filled($this->practical_info) || filled($this->protocol_phone);
+    }
+
+    /** Numéros Mobile Money valides uniquement. */
+    public function mobileMoneyAccounts(): array
+    {
+        return collect($this->mobile_money ?? [])
+            ->filter(fn ($account) => filled($account['number'] ?? null))
+            ->values()
+            ->all();
+    }
+
+    protected function protocolPhone(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value) => PhoneNumber::normalize($value));
+    }
+
+    /**
+     * Mots publics des invités confirmés, pour le livre d'or (si activé).
+     */
+    public function guestbookMessages(int $limit = 30)
+    {
+        if (! $this->guestbook_enabled) {
+            return collect();
+        }
+
+        return $this->guests()
+            ->where('rsvp_status', RsvpStatus::Confirme)
+            ->where('message_is_public', true)
+            ->whereNotNull('message_to_couple')
+            ->latest('responded_at')
+            ->limit($limit)
+            ->get(['id', 'display_name', 'message_to_couple', 'responded_at']);
     }
 
     /** Les invités peuvent-ils encore répondre ou modifier leur réponse ? */

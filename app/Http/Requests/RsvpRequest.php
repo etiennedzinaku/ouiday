@@ -25,6 +25,7 @@ class RsvpRequest extends FormRequest
             'rsvp_status' => ['required', Rule::in([RsvpStatus::Confirme->value, RsvpStatus::Decline->value])],
             'companions_count' => ['nullable', 'integer', 'min:0', 'max:'.$guest->max_companions],
             'message_to_couple' => ['nullable', 'string', 'max:500'],
+            'message_is_public' => ['nullable', 'boolean'],
         ];
     }
 

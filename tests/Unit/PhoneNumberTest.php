@@ -28,6 +28,12 @@ class PhoneNumberTest extends TestCase
         $this->assertSame($expected, PhoneNumber::normalize($raw));
     }
 
+    public function test_affichage_lisible(): void
+    {
+        $this->assertSame('+228 90 12 34 56', PhoneNumber::format('90123456'));
+        $this->assertSame('+33612345678', PhoneNumber::format('+33 6 12 34 56 78'));
+    }
+
     public function test_format_whatsapp_sans_plus(): void
     {
         $this->assertSame('22890123456', PhoneNumber::forWhatsApp('90 12 34 56'));

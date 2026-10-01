@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
+use App\Models\Event;
 use App\Models\Guest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 
 /**
  * Page invité publique : /i/{token}.
@@ -39,6 +41,7 @@ class InvitationController extends Controller
             'countdownTarget' => $countdownTarget,
             'rsvpOpen' => $wedding->isRsvpOpen(),
             'justAnswered' => session('rsvp_saved', false),
+            'guestbook' => $wedding->guestbookMessages(),
         ])->render();
 
         // Page personnelle : jamais mise en cache par un intermédiaire.
@@ -61,8 +64,24 @@ class InvitationController extends Controller
             RsvpStatus::from($request->validated('rsvp_status')),
             (int) $request->validated('companions_count', 0),
             $request->validated('message_to_couple'),
+            $request->boolean('message_is_public'),
         );
 
         return $redirect->with('rsvp_saved', true);
+    }
+
+    /**
+     * Fichier agenda (.ics) d'un événement, pour iPhone et autres calendriers.
+     * Seulement pour un événement auquel l'invité est convié.
+     */
+    public function calendar(Guest $guest, Event $event): Response
+    {
+        abort_unless($guest->wedding->is_active, 404);
+        abort_unless($guest->events()->whereKey($event->id)->exists(), 404);
+
+        return response($event->toIcs($guest->wedding->couple_names), 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug($event->title).'.ics"',
+        ]);
     }
 }

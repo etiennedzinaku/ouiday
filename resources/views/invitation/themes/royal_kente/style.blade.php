@@ -1,14 +1,14 @@
 {{--
-    Thème ROYAL KENTE : or, vert profond, terre.
-    Ce fichier ne contient que des variables et des ornements : la mise en
-    page vient du gabarit commun (invitation/partials/style).
+    Thème ROYAL KENTE : émeraude profond, ivoire, or et terre.
+    Ce fichier ne contient que des variables : la mise en page et les
+    animations viennent du gabarit commun (invitation/partials/style).
 --}}
 :root {
     /* Fonds */
     --bg: #0B2E24;
-    --bg-2: #072019;
+    --bg-2: #061B15;
     --on-bg: #F6EBD4;
-    --muted-on-bg: rgba(246, 235, 212, .68);
+    --muted-on-bg: rgba(246, 235, 212, .7);
 
     /* Papier des cartes */
     --paper: #F8EFDC;
@@ -23,6 +23,9 @@
     --accent-dark: #9C7420;
     --accent-2: #1E6B47;
     --accent-3: #B5532A;
+
+    /* Or « feuille » des grands titres, avec reflet animé. */
+    --gold-foil: linear-gradient(100deg, #B88A2C 0%, #F6DC8E 22%, #D9AE45 40%, #FFF3C4 50%, #D9AE45 60%, #F6DC8E 78%, #B88A2C 100%);
 
     /* Typographies */
     --font-script: 'Great Vibes', cursive;
@@ -43,23 +46,8 @@
     /* Sceau de cire doré */
     --seal: radial-gradient(circle at 35% 30%, #F6DC8E 0%, #D9AE45 38%, #9C7420 100%);
     --seal-ink: #3A2A08;
-}
 
-/* Le titre principal (prénoms) en dégradé doré. */
-.names {
-    background: linear-gradient(180deg, #F6DC8E 0%, #D9AE45 55%, #B88A2C 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-/* Rabat de l'enveloppe bordé d'une bande kente. */
-.env-flap::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 12px;
-    border-radius: 6px 6px 0 0;
-    background: var(--band);
-    opacity: .9;
+    /* Particules d'or qui flottent et pétales de célébration. */
+    --dust: 240, 210, 126;
+    --petals: #D9AE45, #F0D27E, #F8EFDC, #B5532A, #1E6B47;
 }

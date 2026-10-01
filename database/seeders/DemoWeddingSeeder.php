@@ -46,6 +46,25 @@ class DemoWeddingSeeder extends Seeder
                 .'Ella a dit oui avant même la fin de la question. Aujourd\'hui, nous voulons écrire la suite avec vous.',
             'rsvp_deadline' => Carbon::parse('2026-12-05 23:59:59'),
             'is_active' => true,
+
+            'groom_family' => 'Amouzou',
+            'bride_family' => 'Lawson',
+
+            'practical_info' => "Un parking gardé est disponible à l'Hôtel 2 Février.\n"
+                ."La réception est réservée aux adultes : merci de votre compréhension.\n"
+                ."Merci d'arriver 30 minutes avant la bénédiction nuptiale.\n"
+                .'Les photos sont les bienvenues, sauf pendant la cérémonie à la cathédrale.',
+            'protocol_name' => 'Edem',
+            'protocol_phone' => '97 88 99 00',
+
+            'mobile_money' => [
+                ['operator' => 'Flooz', 'number' => '96 12 34 56', 'name' => 'Kossi Amouzou'],
+                ['operator' => 'Mixx by Yas', 'number' => '90 65 43 21', 'name' => 'Ella Lawson'],
+            ],
+            'gift_message' => "Votre présence est notre plus beau cadeau.\n"
+                .'Pour ceux qui souhaitent nous gâter, ou qui nous suivront de loin, voici nos numéros.',
+
+            'guestbook_enabled' => true,
         ]);
 
         // Les 4 temps forts du mariage, du jeudi au samedi.
@@ -90,6 +109,8 @@ class DemoWeddingSeeder extends Seeder
         $all = ['dot', 'mairie', 'religieux', 'reception'];
         $ceremonies = ['religieux', 'reception'];
 
+        $tables = ['Table 1 · Baobab', 'Table 2 · Iroko', 'Table 3 · Karité', 'Table 4 · Néré', 'Table 5 · Fromager'];
+
         $guests = [
             ['Famille Mensah Kodjo', 'Famille Mensah', '90 12 34 56', 3, RsvpStatus::EnAttente, 0, null, null, $all],
             ['Afi Lawson', 'Afi', '91 23 45 67', 1, RsvpStatus::Confirme, 1, 12, 'Félicitations mes chéris ! Que Dieu bénisse votre union 🙏', $all],
@@ -129,13 +150,19 @@ class DemoWeddingSeeder extends Seeder
 
             $openedAt = $openedDaysAgo === null ? null : now()->subDays($openedDaysAgo)->setTime(rand(7, 22), rand(0, 59));
 
+            $isConfirmed = $status === RsvpStatus::Confirme;
+
             $guest->forceFill([
                 'rsvp_status' => $status,
                 'companions_count' => $companions,
                 'message_to_couple' => $message,
+                // Les confirmés ayant laissé un mot ont accepté le livre d'or.
+                'message_is_public' => $isConfirmed && $message !== null,
                 'invitation_opened_at' => $openedAt,
                 // Réponse donnée quelques heures après l'ouverture.
                 'responded_at' => $status === RsvpStatus::EnAttente ? null : $openedAt?->copy()->addHours(rand(1, 30)),
+                // Tables nommées d'après des arbres du Togo.
+                'table_name' => $isConfirmed || $i === 0 ? $tables[$i % count($tables)] : null,
             ])->save();
 
             $guest->events()->attach($events->only($eventKeys)->pluck('id'));

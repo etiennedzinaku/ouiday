@@ -135,6 +135,75 @@ class InvitationTest extends TestCase
         $this->post("/i/{$guest->token}", ['rsvp_status' => 'confirme'])->assertTooManyRequests();
     }
 
+    public function test_les_familles_et_les_sections_facultatives(): void
+    {
+        $wedding = Wedding::factory()->create([
+            'groom_family' => 'Amouzou',
+            'bride_family' => 'Lawson',
+            'practical_info' => "Parking gardé\nRéception réservée aux adultes",
+            'protocol_phone' => '97 88 99 00',
+            'mobile_money' => [['operator' => 'Flooz', 'number' => '96 12 34 56']],
+        ]);
+
+        $this->get('/i/'.$this->guest(wedding: $wedding)->token)
+            ->assertSee('AMOUZOU et LAWSON')
+            ->assertSee('Réception réservée aux adultes')
+            ->assertSee('wa.me/22897889900', false)
+            ->assertSee('+228 96 12 34 56')
+            ->assertSee('Woezɔ');
+    }
+
+    public function test_les_sections_vides_sont_masquees(): void
+    {
+        $this->get('/i/'.$this->guest()->token)
+            ->assertDontSee('class="families"', false)
+            ->assertDontSee('Infos pratiques')
+            ->assertDontSee('Contribuer à notre foyer')
+            ->assertDontSee('class="guestbook"', false);
+    }
+
+    public function test_le_livre_d_or_n_affiche_que_les_mots_publics(): void
+    {
+        $wedding = Wedding::factory()->create(['guestbook_enabled' => true]);
+        $public = $this->guest(['display_name' => 'Afi'], $wedding);
+        $public->respond(RsvpStatus::Confirme, 0, 'Mot public', true);
+        $private = Guest::factory()->for($wedding)->create(['display_name' => 'Komla']);
+        $private->respond(RsvpStatus::Confirme, 0, 'Mot privé', false);
+
+        $this->get("/i/{$public->token}")
+            ->assertSee('class="guestbook"', false)
+            ->assertSee('Mot public')
+            ->assertDontSee('Mot privé');
+    }
+
+    public function test_le_numero_de_table_apparait_une_fois_confirme(): void
+    {
+        $guest = $this->guest(['table_name' => 'Table 3 · Karité']);
+
+        $this->get("/i/{$guest->token}")->assertDontSee('Table 3');
+
+        $guest->respond(RsvpStatus::Confirme);
+        $this->get("/i/{$guest->token}")->assertSee('Table 3 · Karité');
+    }
+
+    public function test_fichier_agenda_pour_un_evenement_de_l_invite(): void
+    {
+        $wedding = Wedding::factory()->create();
+        $mine = Event::factory()->for($wedding)->create(['title' => 'Réception', 'starts_at' => '2026-12-19 19:30']);
+        $other = Event::factory()->for($wedding)->create();
+        $guest = $this->guest(wedding: $wedding);
+        $guest->events()->attach($mine);
+
+        $this->get("/i/{$guest->token}/agenda/{$mine->id}.ics")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/calendar; charset=utf-8')
+            ->assertSee('DTSTART:20261219T193000Z', false)
+            ->assertSee('TRIGGER:-P1D', false);
+
+        // Un événement auquel l'invité n'est pas convié reste inaccessible.
+        $this->get("/i/{$guest->token}/agenda/{$other->id}.ics")->assertNotFound();
+    }
+
     public function test_la_musique_n_est_jamais_en_lecture_automatique(): void
     {
         $guest = $this->guest(wedding: Wedding::factory()->create(['music_file' => 'music/test.mp3']));

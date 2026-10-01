@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  * Le jeton, le statut et les dates de réponse/ouverture ne sont pas
  * « fillable » : ils ne doivent jamais venir directement d'un formulaire.
  */
-#[Fillable(['wedding_id', 'full_name', 'display_name', 'phone', 'max_companions'])]
+#[Fillable(['wedding_id', 'full_name', 'display_name', 'phone', 'max_companions', 'table_name'])]
 #[Hidden(['token'])]
 class Guest extends Model
 {
@@ -46,6 +46,7 @@ class Guest extends Model
             'companions_count' => 'integer',
             'responded_at' => 'datetime',
             'invitation_opened_at' => 'datetime',
+            'message_is_public' => 'boolean',
         ];
     }
 
@@ -149,16 +150,20 @@ class Guest extends Model
      * Enregistre la réponse de l'invité. Le nombre d'accompagnants est
      * toujours borné par max_companions, et remis à 0 en cas de refus.
      */
-    public function respond(RsvpStatus $status, int $companions = 0, ?string $message = null): void
+    public function respond(RsvpStatus $status, int $companions = 0, ?string $message = null, bool $messageIsPublic = false): void
     {
         $companions = $status === RsvpStatus::Confirme
             ? max(0, min($companions, $this->max_companions))
             : 0;
 
+        $message = filled($message) ? trim($message) : null;
+
         $this->forceFill([
             'rsvp_status' => $status,
             'companions_count' => $companions,
-            'message_to_couple' => filled($message) ? trim($message) : null,
+            'message_to_couple' => $message,
+            // Le livre d'or n'affiche un mot qu'avec l'accord explicite de l'invité.
+            'message_is_public' => $message !== null && $messageIsPublic,
             'responded_at' => now(),
         ])->save();
     }

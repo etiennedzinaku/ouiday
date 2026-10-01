@@ -31,10 +31,9 @@ enum WeddingTheme: string
     public function fontsUrl(): string
     {
         $families = match ($this) {
-            self::RoyalKente => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
-            // Thèmes finalisés en phase 3 : polices provisoires.
-            self::EleganceOr => 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Pinyon+Script&family=Lora:ital,wght@0,400;1,400',
-            self::JardinFloral => 'family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Parisienne&family=Lora:ital,wght@0,400;1,400',
+            // Thèmes finalisés en phase 3 : en attendant, mêmes polices que Royal Kente
+            // (dont ils réutilisent les variables).
+            self::RoyalKente, self::EleganceOr, self::JardinFloral => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
         };
 
         return "https://fonts.googleapis.com/css2?{$families}&display=swap";

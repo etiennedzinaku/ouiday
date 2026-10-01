@@ -19,6 +19,11 @@ Route::get('/i/{guest:token}', [InvitationController::class, 'show'])
     ->where('guest', '[A-Za-z0-9]{32}')
     ->name('invitation.show');
 
+Route::get('/i/{guest:token}/agenda/{event}.ics', [InvitationController::class, 'calendar'])
+    ->where('guest', '[A-Za-z0-9]{32}')
+    ->whereNumber('event')
+    ->name('invitation.calendar');
+
 Route::post('/i/{guest:token}', [InvitationController::class, 'respond'])
     ->where('guest', '[A-Za-z0-9]{32}')
     ->middleware('throttle:rsvp')

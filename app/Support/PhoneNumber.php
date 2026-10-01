@@ -46,6 +46,20 @@ class PhoneNumber
     }
 
     /**
+     * Affichage lisible : « +228 90 12 34 56 » pour le Togo, sinon tel quel.
+     */
+    public static function format(?string $phone): ?string
+    {
+        $normalized = self::normalize($phone);
+
+        if ($normalized && preg_match('/^\+228(\d{2})(\d{2})(\d{2})(\d{2})$/', $normalized, $m)) {
+            return "+228 {$m[1]} {$m[2]} {$m[3]} {$m[4]}";
+        }
+
+        return $normalized;
+    }
+
+    /**
      * Version sans « + » attendue par les liens wa.me.
      */
     public static function forWhatsApp(?string $phone): ?string
