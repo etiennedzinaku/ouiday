@@ -145,7 +145,7 @@ class DemoWeddingSeeder extends Seeder
 
             // Le premier invité porte le jeton fixe de l'invitation de démo.
             if ($i === 0) {
-                $guest->token = config('ouiday.demo_token');
+                $guest->token = config('ouiday.demo_tokens.royal_kente');
             }
 
             $openedAt = $openedDaysAgo === null ? null : now()->subDays($openedDaysAgo)->setTime(rand(7, 22), rand(0, 59));

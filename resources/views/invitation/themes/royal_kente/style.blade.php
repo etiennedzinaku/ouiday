@@ -24,6 +24,18 @@
     --accent-2: #1E6B47;
     --accent-3: #B5532A;
 
+    /* Couleur des grands titres sur le fond, et accent en RGB (transparences). */
+    --title: #F0D27E;
+    --accent-rgb: 217, 174, 69;
+
+    /* Surfaces translucides (livre d'or, bouton musique). */
+    --glass: rgba(0, 0, 0, .22);
+    --glass-strong: rgba(6, 27, 21, .85);
+
+    /* Cartes de contribution Mobile Money. */
+    --card-gradient: linear-gradient(135deg, #8E6A1C 0%, #D9AE45 35%, #F6DC8E 50%, #C9972B 68%, #8E6A1C 100%);
+    --card-ink: #2A1E06;
+
     /* Or « feuille » des grands titres, avec reflet animé. */
     --gold-foil: linear-gradient(100deg, #B88A2C 0%, #F6DC8E 22%, #D9AE45 40%, #FFF3C4 50%, #D9AE45 60%, #F6DC8E 78%, #B88A2C 100%);
 

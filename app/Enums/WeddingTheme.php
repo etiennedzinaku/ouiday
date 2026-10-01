@@ -31,12 +31,30 @@ enum WeddingTheme: string
     public function fontsUrl(): string
     {
         $families = match ($this) {
-            // Thèmes finalisés en phase 3 : en attendant, mêmes polices que Royal Kente
-            // (dont ils réutilisent les variables).
-            self::RoyalKente, self::EleganceOr, self::JardinFloral => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
+            self::RoyalKente => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
+            self::EleganceOr => 'family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400',
+            self::JardinFloral => 'family=Parisienne&family=Playfair+Display:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;1,400',
         };
 
         return "https://fonts.googleapis.com/css2?{$families}&display=swap";
+    }
+
+    /** Le thème est-il sur fond sombre ? (contraste des couleurs personnalisées) */
+    public function isDark(): bool
+    {
+        return $this === self::RoyalKente;
+    }
+
+    /**
+     * Couleur de la barre du navigateur mobile (balise theme-color).
+     */
+    public function browserColor(): string
+    {
+        return match ($this) {
+            self::RoyalKente => '#061B15',
+            self::EleganceOr => '#FBF8F2',
+            self::JardinFloral => '#FBF3F1',
+        };
     }
 
     /**

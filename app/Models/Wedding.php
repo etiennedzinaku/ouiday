@@ -26,7 +26,7 @@ use Illuminate\Support\Str;
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
     'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
-    'gallery', 'guestbook_enabled',
+    'gallery', 'guestbook_enabled', 'custom_colors',
 ])]
 class Wedding extends Model
 {
@@ -43,6 +43,7 @@ class Wedding extends Model
             'mobile_money' => 'array',
             'gallery' => 'array',
             'guestbook_enabled' => 'boolean',
+            'custom_colors' => 'array',
         ];
     }
 

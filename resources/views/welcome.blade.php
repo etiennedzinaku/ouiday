@@ -8,7 +8,7 @@
 
     // Le lien de démo n'apparaît que lorsque la page invité existe (phase 2).
     $demoUrl = Route::has('invitation.show')
-        ? route('invitation.show', config('ouiday.demo_token'))
+        ? route('invitation.show', config('ouiday.demo_tokens.royal_kente'))
         : null;
 @endphp
 <!DOCTYPE html>
@@ -119,17 +119,19 @@
                         [\App\Enums\WeddingTheme::EleganceOr, 'bg-[#F7F1E5]', 'bg-gradient-to-r from-[#E9DCC0] via-[#B98E3E] to-[#E9DCC0]', 'text-[#8A6A2F]'],
                         [\App\Enums\WeddingTheme::JardinFloral, 'bg-[#FBEFF1]', 'bg-gradient-to-r from-[#F6D6DA] via-[#C7B8E0] to-[#DDE8D5]', 'text-[#9C5B6E]'],
                     ] as [$theme, $bg, $band, $accent])
-                        <article class="card overflow-hidden">
+                        {{-- Chaque carte ouvre l'invitation de démonstration du thème. --}}
+                        <a href="{{ route('invitation.show', config('ouiday.demo_tokens.'.$theme->value)) }}" class="card group block overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-lift">
                             <div class="{{ $bg }} relative flex aspect-[5/3] flex-col items-center justify-center">
                                 <div class="{{ $band }} absolute inset-x-0 top-0 h-2.5"></div>
-                                <p class="font-serif text-4xl italic {{ $accent }}">K &amp; E</p>
-                                <p class="mt-2 text-[0.6rem] font-semibold uppercase tracking-[0.3em] {{ $accent }} opacity-80">19 · 12 · 2026</p>
+                                <p class="font-serif text-4xl italic {{ $accent }}">{{ ['royal_kente' => 'K & E', 'elegance_or' => 'Y & A', 'jardin_floral' => 'E & D'][$theme->value] }}</p>
+                                <p class="mt-2 text-[0.6rem] font-semibold uppercase tracking-[0.3em] {{ $accent }} opacity-80">Voir la démo</p>
                             </div>
                             <div class="p-7">
                                 <h3 class="font-serif text-2xl text-ink-900">{{ $theme->label() }}</h3>
                                 <p class="mt-2 text-ink-500">{{ $theme->description() }}</p>
+                                <p class="mt-4 text-sm font-semibold text-gold-700">Ouvrir l'invitation <span class="inline-block transition group-hover:translate-x-1">→</span></p>
                             </div>
-                        </article>
+                        </a>
                     @endforeach
                 </div>
             </div>

@@ -44,7 +44,7 @@
     {{-- Empêche la traduction automatique de déformer les textes des mariés. --}}
     <meta name="google" content="notranslate">
     <meta name="referrer" content="no-referrer">
-    <meta name="theme-color" content="#061B15">
+    <meta name="theme-color" content="{{ $palette['browser'] ?? $theme->browserColor() }}">
     <meta name="description" content="{{ $couple }} vous invitent à célébrer leur mariage le {{ $dateLong }}.">
 
     {{-- Aperçu du lien partagé sur WhatsApp. --}}
@@ -64,6 +64,8 @@
 
     <style>
         @include($theme->view('style'))
+        {{-- Couleurs personnalisées du mariage (hexadécimaux validés), par-dessus le thème. --}}
+        {!! $palette['css'] !!}
         @include('invitation.partials.style')
     </style>
 </head>

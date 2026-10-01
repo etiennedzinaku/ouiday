@@ -21,6 +21,8 @@ body {
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    /* Chiffres alignés (certaines polices dessinent un 9 qui descend). */
+    font-variant-numeric: lining-nums;
 }
 img { max-width: 100%; display: block; }
 a { color: inherit; }
@@ -34,7 +36,7 @@ p { margin: 0; }
 .script { font-family: var(--font-script); font-weight: 400; line-height: 1.1; }
 .divider { display: block; width: 200px; max-width: 64%; height: 22px; margin: 20px auto; color: var(--accent); }
 .section-head { text-align: center; }
-.section-title { margin: 4px 0 0; font-size: clamp(2.8rem, 13vw, 3.6rem); color: var(--accent-light); }
+.section-title { margin: 4px 0 0; font-size: clamp(2.8rem, 13vw, 3.6rem); color: var(--title); }
 
 /* ==================================================================
  | Animations d'entrée (seulement avec JavaScript)
@@ -95,7 +97,7 @@ p { margin: 0; }
 
 .woezo { font-style: italic; font-size: 1.35rem; color: var(--accent); }
 .envelope-screen .for { font-size: .95rem; color: var(--muted-on-bg); }
-.envelope-screen .guest-name { margin: 2px 0 clamp(56px, 10vh, 96px); font-size: clamp(2.6rem, 11vw, 3.6rem); color: var(--accent-light); }
+.envelope-screen .guest-name { margin: 2px 0 clamp(56px, 10vh, 96px); font-size: clamp(2.6rem, 11vw, 3.6rem); color: var(--title); }
 .envelope-screen > p { transition: opacity .5s ease; }
 .envelope-screen.is-opening > p { opacity: 0; }
 
@@ -213,26 +215,26 @@ p { margin: 0; }
 .ring { position: relative; display: flex; flex-direction: column; align-items: center; }
 .ring svg { width: 100%; max-width: 84px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 2; }
-.ring .track { stroke: rgba(217,174,69,.18); }
-.ring .value { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); transition: stroke-dashoffset .9s cubic-bezier(.3,.8,.3,1); filter: drop-shadow(0 0 4px rgba(240,210,126,.5)); }
-.ring .num { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; max-width: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-size: clamp(1.25rem, 6vw, 1.6rem); color: var(--accent-light); font-variant-numeric: tabular-nums; }
+.ring .track { stroke: rgba(var(--accent-rgb),.18); }
+.ring .value { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); transition: stroke-dashoffset .9s cubic-bezier(.3,.8,.3,1); filter: drop-shadow(0 0 4px rgba(var(--accent-rgb),.5)); }
+.ring .num { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; max-width: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-size: clamp(1.25rem, 6vw, 1.6rem); color: var(--title); font-variant-numeric: tabular-nums; }
 .ring .lbl { margin-top: 6px; font-size: .58rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-on-bg); }
-.countdown .done { margin-top: 16px; font-size: 2.8rem; color: var(--accent-light); }
+.countdown .done { margin-top: 16px; font-size: 2.8rem; color: var(--title); }
 
 /* ==================================================================
  | 4. Programme : frise qui se trace au défilement
  | ================================================================== */
 .program { position: relative; z-index: 1; padding: 20px 0 30px; }
 .timeline { position: relative; margin: 26px 0 0; padding: 0 0 0 58px; list-style: none; }
-.timeline-line { position: absolute; left: 21px; top: 10px; bottom: 30px; width: 2px; background: rgba(217,174,69,.18); border-radius: 2px; }
-.timeline-line span { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, var(--accent-light), var(--accent)); transform-origin: top; transform: scaleY(var(--fill, 1)); border-radius: 2px; box-shadow: 0 0 10px rgba(240,210,126,.5); }
+.timeline-line { position: absolute; left: 21px; top: 10px; bottom: 30px; width: 2px; background: rgba(var(--accent-rgb),.18); border-radius: 2px; }
+.timeline-line span { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, var(--accent-light), var(--accent)); transform-origin: top; transform: scaleY(var(--fill, 1)); border-radius: 2px; box-shadow: 0 0 10px rgba(var(--accent-rgb),.5); }
 .js .timeline-line span { transform: scaleY(var(--fill, 0)); }
 .event { position: relative; margin-bottom: 22px; }
 .event-dot {
     position: absolute; left: -58px; top: 14px;
     width: 44px; height: 44px; padding: 10px; border-radius: 50%;
-    background: var(--bg); border: 1.5px solid var(--accent); color: var(--accent-light);
-    box-shadow: 0 0 0 5px var(--bg-2), 0 0 18px rgba(217,174,69,.35);
+    background: var(--bg); border: 1.5px solid var(--accent); color: var(--title);
+    box-shadow: 0 0 0 5px var(--bg-2), 0 0 18px rgba(var(--accent-rgb),.35);
 }
 .event-dot .icon { width: 100%; height: 100%; }
 .event-card {
@@ -344,7 +346,7 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .marquee { margin-top: 20px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .marquee-track { display: flex; gap: 14px; width: max-content; animation: marquee calc(var(--count) * 7s) linear infinite; }
 .marquee:active .marquee-track, .marquee:hover .marquee-track { animation-play-state: paused; }
-.note { width: 260px; margin: 0; padding: 20px; border-radius: 6px; background: rgba(0,0,0,.22); border: 1px solid rgba(217,174,69,.3); }
+.note { width: 260px; margin: 0; padding: 20px; border-radius: 6px; background: var(--glass); border: 1px solid rgba(var(--accent-rgb),.3); }
 .note blockquote { margin: 0; font-style: italic; color: var(--on-bg); }
 .note figcaption { margin-top: 10px; font-family: var(--font-title); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
 
@@ -358,8 +360,8 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
     position: relative; overflow: hidden;
     padding: 22px 22px 18px; border-radius: 16px; aspect-ratio: 1.75;
     display: flex; flex-direction: column; justify-content: space-between;
-    background: linear-gradient(135deg, #8E6A1C 0%, #D9AE45 35%, #F6DC8E 50%, #C9972B 68%, #8E6A1C 100%);
-    color: #2A1E06; box-shadow: 0 24px 40px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.5);
+    background: var(--card-gradient);
+    color: var(--card-ink); box-shadow: 0 24px 40px -22px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5);
 }
 .gold-card::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; }
 .gold-card-top { display: flex; justify-content: space-between; align-items: center; }
@@ -376,7 +378,7 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
  | ================================================================== */
 .footer { position: relative; z-index: 1; padding: 50px 20px 70px; text-align: center; }
 .footer .corner { width: 80px; height: 80px; opacity: .7; }
-.footer-names { margin-top: 8px; font-size: clamp(3rem, 14vw, 3.8rem); color: var(--accent-light); }
+.footer-names { margin-top: 8px; font-size: clamp(3rem, 14vw, 3.8rem); color: var(--title); }
 .footer .made { font-size: .75rem; color: var(--muted-on-bg); }
 .footer .made a { color: var(--accent); text-decoration: none; }
 
@@ -386,7 +388,7 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .fab-music, .fab-reply { position: fixed; z-index: 40; bottom: max(16px, env(safe-area-inset-bottom)); }
 .fab-music {
     left: 16px; width: 50px; height: 50px; padding: 12px; border-radius: 50%;
-    border: 1px solid rgba(217,174,69,.6); background: rgba(6,27,21,.85); color: var(--accent-light);
+    border: 1px solid rgba(var(--accent-rgb),.6); background: var(--glass-strong); color: var(--title);
     cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 10px 24px -10px rgba(0,0,0,.6);
 }
 .fab-music svg { width: 100%; height: 100%; }

@@ -114,6 +114,6 @@ class ModelsTest extends TestCase
         $wedding = Wedding::where('slug', 'kossi-et-ella')->firstOrFail();
         $this->assertCount(4, $wedding->events);
         $this->assertSame(20, $wedding->guests()->count());
-        $this->assertNotNull(Guest::where('token', config('ouiday.demo_token'))->first());
+        $this->assertNotNull(Guest::where('token', config('ouiday.demo_tokens.royal_kente'))->first());
     }
 }

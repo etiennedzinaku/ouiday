@@ -23,6 +23,6 @@ class DatabaseSeeder extends Seeder
             'role' => UserRole::Admin,
         ]);
 
-        $this->call(DemoWeddingSeeder::class);
+        $this->call([DemoWeddingSeeder::class, ThemeShowcaseSeeder::class]);
     }
 }

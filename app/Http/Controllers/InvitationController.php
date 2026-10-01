@@ -6,6 +6,7 @@ use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Support\ThemePalette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -42,6 +43,8 @@ class InvitationController extends Controller
             'rsvpOpen' => $wedding->isRsvpOpen(),
             'justAnswered' => session('rsvp_saved', false),
             'guestbook' => $wedding->guestbookMessages(),
+            // Couleurs personnalisées éventuelles, par-dessus le thème.
+            'palette' => ThemePalette::build($wedding->theme, $wedding->custom_colors),
         ])->render();
 
         // Page personnelle : jamais mise en cache par un intermédiaire.
