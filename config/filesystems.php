@@ -41,7 +41,8 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Adresse relative : les fichiers fonctionnent quelle que soit l'adresse du site (local, tunnel, production).
+            'url' => '/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
