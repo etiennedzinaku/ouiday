@@ -3,6 +3,10 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\CheckinController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
+use App\Http\Controllers\Couple\ExportController;
+use App\Http\Controllers\Couple\GuestController;
+use App\Http\Controllers\Couple\ImportController;
+use App\Http\Controllers\Couple\MessageController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
@@ -82,6 +86,22 @@ Route::middleware(['auth', 'role:couple'])
     ->name('couple.')
     ->group(function () {
         Route::get('/', CoupleDashboardController::class)->name('dashboard');
+
+        // Invités : liste, ajout, modification, suppression, envoi WhatsApp.
+        Route::get('/invites', [GuestController::class, 'index'])->name('guests.index');
+        Route::get('/invites/ajouter', [GuestController::class, 'create'])->name('guests.create');
+        Route::post('/invites', [GuestController::class, 'store'])->name('guests.store');
+        Route::get('/invites/importer', [ImportController::class, 'create'])->name('guests.import');
+        Route::post('/invites/importer', [ImportController::class, 'store'])->name('guests.import.store');
+        Route::get('/invites/modele-excel', [ImportController::class, 'template'])->name('guests.template');
+        Route::get('/invites/export', ExportController::class)->name('guests.export');
+        Route::put('/invites/message-whatsapp', [GuestController::class, 'updateTemplate'])->name('guests.template.update');
+        Route::get('/invites/{guest}/modifier', [GuestController::class, 'edit'])->name('guests.edit');
+        Route::put('/invites/{guest}', [GuestController::class, 'update'])->name('guests.update');
+        Route::delete('/invites/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
+        Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
+
+        Route::get('/messages', MessageController::class)->name('messages');
     });
 
 Route::middleware('auth')->group(function () {

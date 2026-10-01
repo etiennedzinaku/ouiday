@@ -57,6 +57,7 @@ class Guest extends Model
             'message_is_public' => 'boolean',
             'checked_in_at' => 'datetime',
             'checked_in_people' => 'integer',
+            'invitation_sent_at' => 'datetime',
         ];
     }
 
@@ -197,6 +198,28 @@ class Guest extends Model
         }
     }
 
+    /** Filtres de la liste des invités du couple (clé d'URL => libellé). */
+    public const FILTERS = [
+        'confirme' => 'Confirmés',
+        'en_attente' => 'En attente',
+        'decline' => 'Déclinés',
+        'non_envoye' => 'Pas encore envoyées',
+        'non_ouvert' => 'Pas encore ouvertes',
+        'arrive' => 'Arrivés',
+    ];
+
+    /** Applique un filtre de la liste (voir FILTERS) ; une valeur inconnue est ignorée. */
+    public function scopeFilter(Builder $query, ?string $filter): void
+    {
+        match ($filter) {
+            'confirme', 'en_attente', 'decline' => $query->where('rsvp_status', $filter),
+            'non_envoye' => $query->whereNull('invitation_sent_at'),
+            'non_ouvert' => $query->whereNull('invitation_opened_at'),
+            'arrive' => $query->whereNotNull('checked_in_at'),
+            default => null,
+        };
+    }
+
     /** Recherche par nom, nom affiché ou téléphone. */
     public function scopeSearch(Builder $query, ?string $term): void
     {
@@ -209,8 +232,14 @@ class Guest extends Model
         $query->where(function (Builder $q) use ($term) {
             $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
             $q->where('full_name', 'like', $like)
-                ->orWhere('display_name', 'like', $like)
-                ->orWhere('phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%');
+                ->orWhere('display_name', 'like', $like);
+
+            // Recherche par numéro seulement si le texte contient des chiffres
+            // (sinon « %% » correspondrait à tous les invités ayant un téléphone).
+            $digits = preg_replace('/\D+/', '', $term);
+            if (strlen($digits) >= 3) {
+                $q->orWhere('phone', 'like', '%'.$digits.'%');
+            }
         });
     }
 

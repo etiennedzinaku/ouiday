@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'theme',
-    'welcome_message', 'love_story', 'cover_photo', 'music_file',
+    'welcome_message', 'whatsapp_template', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
     'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
@@ -239,7 +239,7 @@ class Wedding extends Model
     /**
      * Statistiques des réponses, calculées en une seule requête SQL.
      *
-     * @return array{total:int, confirmed:int, declined:int, pending:int, expected_people:int, opened:int}
+     * @return array{total:int, confirmed:int, declined:int, pending:int, expected_people:int, opened:int, sent:int}
      */
     public function stats(): array
     {
@@ -251,6 +251,7 @@ class Wedding extends Model
             // Personnes attendues = chaque invité confirmé + ses accompagnants.
             ->selectRaw('SUM(CASE WHEN rsvp_status = ? THEN 1 + companions_count ELSE 0 END) as expected_people', [RsvpStatus::Confirme->value])
             ->selectRaw('SUM(CASE WHEN invitation_opened_at IS NOT NULL THEN 1 ELSE 0 END) as opened')
+            ->selectRaw('SUM(CASE WHEN invitation_sent_at IS NOT NULL THEN 1 ELSE 0 END) as sent')
             ->first();
 
         return [
@@ -260,6 +261,7 @@ class Wedding extends Model
             'pending' => (int) $row->pending,
             'expected_people' => (int) $row->expected_people,
             'opened' => (int) $row->opened,
+            'sent' => (int) $row->sent,
         ];
     }
 }

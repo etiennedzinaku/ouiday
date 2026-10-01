@@ -4,7 +4,16 @@
     // Liens du menu selon le rôle (complétés dans les phases 4 et 5).
     $links = $user->isAdmin()
         ? [['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => 'admin.*']]
-        : [['label' => 'Mon mariage', 'route' => 'couple.dashboard', 'active' => 'couple.*']];
+        : [
+            ['label' => 'Mon mariage', 'route' => 'couple.dashboard', 'active' => 'couple.dashboard'],
+            ['label' => 'Invités', 'route' => 'couple.guests.index', 'active' => 'couple.guests.*'],
+            ['label' => 'Messages', 'route' => 'couple.messages', 'active' => 'couple.messages'],
+        ];
+
+    // Compte couple sans mariage rattaché : seul le tableau de bord a du sens.
+    if ($user->isCouple() && ! $user->wedding) {
+        $links = array_slice($links, 0, 1);
+    }
 
     $initials = collect(preg_split('/[\s&]+/', $user->name, -1, PREG_SPLIT_NO_EMPTY))
         ->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');

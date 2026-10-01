@@ -98,6 +98,7 @@ class ModelsTest extends TestCase
             'pending' => 2,
             'expected_people' => 4, // 1 + 2 accompagnants, puis 1
             'opened' => 4,
+            'sent' => 0,
         ], $wedding->stats());
     }
 

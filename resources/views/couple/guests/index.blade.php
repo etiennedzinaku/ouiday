@@ -1,0 +1,202 @@
+{{-- Liste des invités du couple : filtres, recherche, envoi WhatsApp, actions. --}}
+@php
+    use App\Enums\RsvpStatus;
+    use App\Support\WhatsAppMessage;
+
+    $pill = [
+        'confirme' => 'bg-sage-50 text-sage-700',
+        'decline' => 'bg-clay-50 text-clay-700',
+        'en_attente' => 'bg-amber-50 text-amber-700',
+    ];
+    $import = session('import');
+@endphp
+
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="eyebrow">{{ $wedding->couple_names }}</p>
+                <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Vos <span class="italic text-gold-600">invités</span></h1>
+                <p class="mt-2 text-ink-500">{{ $total }} invitation{{ $total > 1 ? 's' : '' }} · {{ $stats['sent'] }} envoyée{{ $stats['sent'] > 1 ? 's' : '' }} · {{ $stats['expected_people'] }} personne{{ $stats['expected_people'] > 1 ? 's' : '' }} attendue{{ $stats['expected_people'] > 1 ? 's' : '' }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('couple.guests.create') }}" class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
+                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+                    Ajouter
+                </a>
+                <a href="{{ route('couple.guests.import') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Importer Excel</a>
+                <a href="{{ route('couple.guests.export') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Exporter</a>
+            </div>
+        </div>
+    </x-slot>
+
+    {{-- Messages de confirmation et compte rendu d'import. --}}
+    @if (session('status'))
+        <div class="mb-6 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">{{ session('status') }}</div>
+    @endif
+    @if ($import)
+        <div class="card mb-6 p-5">
+            <p class="font-semibold text-ink-900">Import terminé</p>
+            <p class="mt-1 text-sm text-ink-600">
+                <strong class="text-sage-700">{{ $import['created'] }}</strong> invité(s) ajouté(s)
+                @if ($import['skipped']) · {{ $import['skipped'] }} doublon(s) ignoré(s) @endif
+                @if ($import['error_count']) · <span class="text-clay-700">{{ $import['error_count'] }} ligne(s) en erreur</span> @endif
+            </p>
+            @if ($import['errors'])
+                <ul class="mt-3 space-y-1 text-sm text-clay-700">
+                    @foreach ($import['errors'] as $error)
+                        <li>• {{ $error }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    @endif
+
+    {{-- Message WhatsApp personnalisable. --}}
+    <details class="card group mb-6 overflow-hidden" @if ($errors->has('whatsapp_template')) open @endif>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-5 sm:px-6">
+            <span class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#1F8F55]/10 text-[#1F8F55] [&>svg]:h-5 [&>svg]:w-5">
+                    @include('invitation.partials.whatsapp-icon')
+                </span>
+                <span>
+                    <span class="block font-semibold text-ink-900">Votre message WhatsApp</span>
+                    <span class="block text-sm text-ink-500">Le texte envoyé avec chaque invitation, à personnaliser</span>
+                </span>
+            </span>
+            <svg class="h-5 w-5 text-ink-400 transition group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
+        </summary>
+        <form method="POST" action="{{ route('couple.guests.template.update') }}" class="grid gap-6 border-t border-ivory-200 p-5 sm:px-6 lg:grid-cols-2">
+            @csrf
+            @method('PUT')
+            <div>
+                <textarea name="whatsapp_template" rows="9" class="w-full rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">{{ old('whatsapp_template', $template) }}</textarea>
+                <x-input-error :messages="$errors->get('whatsapp_template')" class="mt-2" />
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <x-primary-button class="py-2.5">Enregistrer</x-primary-button>
+                    <button type="submit" name="whatsapp_template" value="" class="rounded-full px-4 py-2.5 text-sm font-semibold text-ink-500 hover:text-ink-900">Revenir au texte par défaut</button>
+                </div>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">Repères remplacés automatiquement</p>
+                <ul class="mt-3 space-y-2 text-sm">
+                    @foreach (WhatsAppMessage::PLACEHOLDERS as $code => $label)
+                        <li class="flex gap-3"><code class="rounded-md bg-ivory-100 px-2 py-0.5 font-mono text-xs text-gold-700">{{ $code }}</code><span class="text-ink-600">{{ $label }}</span></li>
+                    @endforeach
+                </ul>
+                <p class="mt-4 text-xs text-ink-400">Si vous oubliez {lien}, il est ajouté automatiquement à la fin.</p>
+            </div>
+        </form>
+    </details>
+
+    {{-- Filtres et recherche. --}}
+    <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0 [&::-webkit-scrollbar]:hidden">
+            <a href="{{ route('couple.guests.index', array_filter(['q' => $search])) }}"
+               @class(['shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50' => ! $filter, 'bg-white text-ink-600 ring-1 ring-ivory-200 hover:ring-gold-300' => $filter])>
+                Tous <span class="opacity-60">{{ $total }}</span>
+            </a>
+            @foreach (\App\Models\Guest::FILTERS as $key => $label)
+                <a href="{{ route('couple.guests.index', array_filter(['filtre' => $key, 'q' => $search])) }}"
+                   @class(['shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50' => $filter === $key, 'bg-white text-ink-600 ring-1 ring-ivory-200 hover:ring-gold-300' => $filter !== $key])>
+                    {{ $label }} <span class="opacity-60">{{ $counts[$key] }}</span>
+                </a>
+            @endforeach
+        </nav>
+        <form method="GET" class="relative lg:w-72">
+            @if ($filter) <input type="hidden" name="filtre" value="{{ $filter }}"> @endif
+            <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
+            <input type="search" name="q" value="{{ $search }}" placeholder="Nom ou téléphone…"
+                   class="w-full rounded-full border-ivory-300 bg-white py-2.5 pl-11 pr-4 text-sm focus:border-gold-400 focus:ring-gold-100">
+        </form>
+    </div>
+
+    {{-- Liste. --}}
+    @if ($guests->isEmpty())
+        <div class="card px-6 py-16 text-center">
+            <x-application-logo class="mx-auto h-12 w-auto text-gold-300" />
+            @if ($total === 0)
+                <p class="mt-5 font-serif text-3xl text-ink-900">Votre liste est vide</p>
+                <p class="mx-auto mt-2 max-w-md text-ink-500">Ajoutez vos invités un par un, ou importez-les d'un coup depuis un fichier Excel.</p>
+                <div class="mt-6 flex justify-center gap-3">
+                    <a href="{{ route('couple.guests.create') }}" class="rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-ivory-50">Ajouter un invité</a>
+                    <a href="{{ route('couple.guests.import') }}" class="rounded-full border border-ivory-300 px-5 py-3 text-sm font-semibold text-ink-800">Importer Excel</a>
+                </div>
+            @else
+                <p class="mt-5 font-serif text-2xl text-ink-900">Aucun invité ne correspond</p>
+                <a href="{{ route('couple.guests.index') }}" class="mt-4 inline-block text-sm font-semibold text-gold-700 hover:underline">Voir tous les invités</a>
+            @endif
+        </div>
+    @else
+        <div class="space-y-3">
+            @foreach ($guests as $guest)
+                <article class="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:gap-6" x-data="{ confirmDelete: false, copied: false }">
+                    {{-- Identité. --}}
+                    <div class="flex min-w-0 flex-1 items-start gap-4">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 font-serif text-lg text-ink-900">
+                            {{ mb_strtoupper(mb_substr($guest->display_name, 0, 1)) }}
+                        </span>
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="truncate font-semibold text-ink-900">{{ $guest->display_name }}</h2>
+                                <span class="pill {{ $pill[$guest->rsvp_status->value] }}">{{ $guest->rsvp_status->label() }}</span>
+                                @if ($guest->checked_in_at)
+                                    <span class="pill bg-ink-900 text-ivory-50">Arrivé·e {{ $guest->checked_in_at->format('H\hi') }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-0.5 truncate text-sm text-ink-500">
+                                {{ $guest->full_name }}@if ($guest->phone) · {{ \App\Support\PhoneNumber::format($guest->phone) }}@endif
+                            </p>
+                            <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-400">
+                                <span>{{ $guest->max_companions ? '+ '.$guest->max_companions.' accompagnant'.($guest->max_companions > 1 ? 's' : '').' max' : 'Invitation individuelle' }}</span>
+                                @if ($guest->rsvp_status === RsvpStatus::Confirme)<span class="font-semibold text-sage-700">{{ $guest->expected_people }} personne{{ $guest->expected_people > 1 ? 's' : '' }}</span>@endif
+                                @if ($guest->table_name)<span>{{ $guest->table_name }}</span>@endif
+                                <span>{{ $guest->events->pluck('title')->join(' · ') ?: 'Aucun événement' }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    {{-- Suivi de l'invitation. --}}
+                    <div class="flex gap-5 text-xs text-ink-500 lg:w-56">
+                        <span @class(['flex items-center gap-1.5', 'text-sage-700' => $guest->invitation_sent_at])>
+                            <span @class(['h-2 w-2 rounded-full', 'bg-sage-500' => $guest->invitation_sent_at, 'bg-ivory-300' => ! $guest->invitation_sent_at])></span>
+                            {{ $guest->invitation_sent_at ? 'Envoyée' : 'Non envoyée' }}
+                        </span>
+                        <span @class(['flex items-center gap-1.5', 'text-sage-700' => $guest->invitation_opened_at])>
+                            <span @class(['h-2 w-2 rounded-full', 'bg-sage-500' => $guest->invitation_opened_at, 'bg-ivory-300' => ! $guest->invitation_opened_at])></span>
+                            {{ $guest->invitation_opened_at ? 'Ouverte' : 'Non ouverte' }}
+                        </span>
+                    </div>
+
+                    {{-- Actions. --}}
+                    <div class="flex flex-wrap items-center gap-2" x-show="!confirmDelete">
+                        <a href="{{ route('couple.guests.whatsapp', $guest) }}" target="_blank" rel="noopener"
+                           class="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1F8F55] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#187446] sm:flex-none">
+                            <span class="inline-block h-4 w-4 [&>svg]:h-full [&>svg]:w-full">@include('invitation.partials.whatsapp-icon')</span>
+                            {{ $guest->invitation_sent_at ? 'Renvoyer' : 'Envoyer' }}
+                        </a>
+                        <button type="button" title="Copier le lien de l'invitation"
+                                class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400"
+                                x-on:click="navigator.clipboard.writeText(@js($guest->invitation_url)); copied = true; setTimeout(() => copied = false, 1800)">
+                            <span x-show="!copied">Lien</span><span x-show="copied" x-cloak>Copié ✓</span>
+                        </button>
+                        <a href="{{ route('couple.guests.edit', $guest) }}" class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400">Modifier</a>
+                        <button type="button" x-on:click="confirmDelete = true" class="rounded-full px-3 py-2.5 text-sm text-clay-700 hover:bg-clay-50" title="Supprimer">
+                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.44c-.8.08-1.58.18-2.36.3a.75.75 0 1 0 .22 1.49l.15-.02.84 10.52A2.75 2.75 0 0 0 7.59 19h4.82a2.75 2.75 0 0 0 2.74-2.52l.84-10.52.15.02a.75.75 0 0 0 .22-1.49c-.78-.12-1.57-.22-2.36-.3v-.44A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.67.03 2.5.08v-.33c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.33C8.33 4.03 9.16 4 10 4Z" clip-rule="evenodd"/></svg>
+                        </button>
+                    </div>
+                    {{-- Confirmation de suppression (sans fenêtre du navigateur). --}}
+                    <form method="POST" action="{{ route('couple.guests.destroy', $guest) }}" class="flex flex-wrap items-center gap-2" x-show="confirmDelete" x-cloak>
+                        @csrf
+                        @method('DELETE')
+                        <span class="text-sm text-ink-600">Supprimer {{ $guest->display_name }} ?</span>
+                        <button class="rounded-full bg-clay-500 px-4 py-2 text-sm font-semibold text-white">Supprimer</button>
+                        <button type="button" x-on:click="confirmDelete = false" class="rounded-full px-3 py-2 text-sm text-ink-600">Annuler</button>
+                    </form>
+                </article>
+            @endforeach
+        </div>
+
+        <div class="mt-6">{{ $guests->links() }}</div>
+    @endif
+</x-app-layout>

@@ -88,13 +88,31 @@
                 <div class="h-full rounded-full bg-gradient-to-r from-gold-400 to-gold-600" style="width: {{ $openRate }}%"></div>
             </div>
             <p class="mt-4 text-sm text-ink-500">
+                {{ $stats['sent'] }} envoyée(s) sur WhatsApp.
                 @if ($stats['total'] - $stats['opened'] > 0)
-                    {{ $stats['total'] - $stats['opened'] }} invité(s) n'ont pas encore ouvert leur lien.
+                    {{ $stats['total'] - $stats['opened'] }} pas encore ouverte(s).
                 @else
-                    Tous vos invités ont ouvert leur invitation.
+                    Toutes ont été ouvertes.
                 @endif
             </p>
         </div>
+    </section>
+
+    {{-- Raccourcis vers la gestion des invités. --}}
+    <section class="mt-6 grid gap-3 sm:grid-cols-3">
+        @foreach ([
+            ['couple.guests.index', ['filtre' => 'non_envoye'], 'Envoyer les invitations', ($stats['total'] - $stats['sent']).' pas encore envoyée(s)'],
+            ['couple.guests.index', ['filtre' => 'en_attente'], 'Relancer les retardataires', $stats['pending'].' en attente de réponse'],
+            ['couple.guests.create', [], 'Ajouter un invité', 'ou importer une liste Excel'],
+        ] as [$route, $params, $label, $hint])
+            <a href="{{ route($route, $params) }}" class="card group flex items-center justify-between gap-4 p-5 transition hover:shadow-lift">
+                <span>
+                    <span class="block font-semibold text-ink-900">{{ $label }}</span>
+                    <span class="block text-sm text-ink-500">{{ $hint }}</span>
+                </span>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ivory-100 text-gold-700 transition group-hover:bg-ink-900 group-hover:text-ivory-50">→</span>
+            </a>
+        @endforeach
     </section>
 
     {{-- Accueil le jour J : lien et PIN à transmettre au protocole. --}}
