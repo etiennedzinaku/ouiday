@@ -17,6 +17,10 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // Rôle du compte : admin (gérant) ou couple. Les invités n'ont pas de compte.
+            $table->string('role', 20)->default('couple')->index();
+            // Téléphone de contact (format +228...), utile à l'admin pour joindre le couple.
+            $table->string('phone', 20)->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
