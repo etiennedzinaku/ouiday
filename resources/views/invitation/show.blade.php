@@ -54,6 +54,13 @@
     <meta property="og:title" content="{{ $couple }} vous invitent à leur mariage">
     <meta property="og:description" content="{{ $dateLong }} · Invitation personnelle pour {{ $guest->display_name }}.">
     <meta property="og:url" content="{{ url()->current() }}">
+    @if ($wedding->cover_photo_url)
+        {{-- Photo de couverture : affichée dans l'aperçu du lien sur WhatsApp. --}}
+        <meta property="og:image" content="{{ url($wedding->cover_photo_url) }}">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+    @endif
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,6 +77,10 @@
     </style>
 </head>
 <body class="{{ $justAnswered ? '' : 'is-locked' }}">
+    @if ($preview ?? false)
+        {{-- Aperçu admin : bandeau visible, réponses désactivées. --}}
+        <div style="position:fixed;top:0;left:0;right:0;z-index:70;padding:8px 12px;background:#1C1714;color:#F0D27E;font:600 12px/1.4 system-ui,sans-serif;text-align:center;letter-spacing:.06em">APERÇU · les réponses sont désactivées</div>
+    @endif
 
     {{-- Poussière d'or flottante (canvas léger, désactivé si « réduire les animations »). --}}
     <canvas class="dust" data-dust aria-hidden="true"></canvas>
@@ -348,7 +359,7 @@
                             @endif
                         </div>
 
-                        <button type="submit" class="btn-primary">Envoyer ma réponse</button>
+                        <button type="submit" class="btn-primary" @disabled($preview ?? false)>Envoyer ma réponse</button>
                     </form>
                 @else
                     <p class="closed">Les réponses sont closes depuis le {{ $wedding->rsvp_deadline->translatedFormat('j F Y') }}. Pour toute question, contactez directement les mariés.</p>

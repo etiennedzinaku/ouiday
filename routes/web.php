@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\CoupleAccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\PreviewController;
+use App\Http\Controllers\Admin\WeddingController;
 use App\Http\Controllers\CheckinController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\Couple\ExportController;
@@ -78,6 +82,27 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
+
+        // Mariages : création, fiche en sections, activation.
+        Route::get('/mariages/nouveau', [WeddingController::class, 'create'])->name('weddings.create');
+        Route::post('/mariages', [WeddingController::class, 'store'])->name('weddings.store');
+        Route::get('/mariages/{wedding}', [WeddingController::class, 'edit'])->name('weddings.edit');
+        Route::put('/mariages/{wedding}/informations', [WeddingController::class, 'updateInfo'])->name('weddings.info');
+        Route::put('/mariages/{wedding}/apparence', [WeddingController::class, 'updateDesign'])->name('weddings.design');
+        Route::put('/mariages/{wedding}/contenus', [WeddingController::class, 'updateContent'])->name('weddings.content');
+        Route::post('/mariages/{wedding}/medias', [WeddingController::class, 'updateMedia'])->name('weddings.media');
+        Route::put('/mariages/{wedding}/acces', [WeddingController::class, 'updateAccess'])->name('weddings.access');
+        Route::patch('/mariages/{wedding}/activation', [WeddingController::class, 'toggle'])->name('weddings.toggle');
+        Route::get('/mariages/{wedding}/apercu', PreviewController::class)->name('weddings.preview');
+
+        // Programme du mariage.
+        Route::post('/mariages/{wedding}/evenements', [EventController::class, 'store'])->name('events.store');
+        Route::put('/mariages/{wedding}/evenements/{event}', [EventController::class, 'update'])->name('events.update');
+        Route::delete('/mariages/{wedding}/evenements/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+
+        // Compte de connexion du couple.
+        Route::post('/mariages/{wedding}/compte-couple', [CoupleAccountController::class, 'store'])->name('couple-account.store');
+        Route::post('/mariages/{wedding}/compte-couple/mot-de-passe', [CoupleAccountController::class, 'resetPassword'])->name('couple-account.reset');
     });
 
 // Espace du couple.

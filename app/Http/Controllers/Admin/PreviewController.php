@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\WeddingTheme;
+use App\Http\Controllers\Controller;
+use App\Models\Guest;
+use App\Models\Wedding;
+use App\Support\ThemePalette;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * Aperçu d'une invitation pour l'admin, avec un invité fictif.
+ *
+ * Le thème et les couleurs peuvent être passés dans l'URL (?theme=&accent=
+ * &background=) : la fiche admin affiche ainsi l'aperçu en direct pendant
+ * le choix des couleurs, sans rien enregistrer.
+ */
+class PreviewController extends Controller
+{
+    /** Jeton fictif (32 caractères) : les liens générés restent valides mais ne mènent à rien. */
+    private const FAKE_TOKEN = 'APERCUouidayAPERCUouidayAPERCU00';
+
+    public function __invoke(Request $request, Wedding $wedding): Response
+    {
+        $this->authorize('update', $wedding);
+
+        $preview = clone $wedding;
+        if ($theme = WeddingTheme::tryFrom((string) $request->query('theme'))) {
+            $preview->theme = $theme;
+        }
+        if ($request->hasAny(['accent', 'background'])) {
+            $preview->custom_colors = array_filter([
+                'accent' => ThemePalette::hex($request->query('accent')),
+                'background' => ThemePalette::hex($request->query('background')),
+            ]);
+        }
+
+        $guest = new Guest(['display_name' => 'Famille Mensah', 'full_name' => 'Famille Mensah', 'max_companions' => 2]);
+        $guest->token = self::FAKE_TOKEN;
+        $guest->setRelation('wedding', $preview);
+        $guest->setRelation('events', $wedding->events);
+
+        $events = $wedding->events;
+
+        $html = view('invitation.show', [
+            'guest' => $guest,
+            'wedding' => $preview,
+            'events' => $events,
+            'theme' => $preview->theme,
+            'countdownTarget' => $events->first()?->starts_at ?? $preview->wedding_date->copy()->setTime(10, 0),
+            'rsvpOpen' => true,
+            'justAnswered' => false,
+            'guestbook' => $wedding->guestbookMessages(),
+            'palette' => ThemePalette::build($preview->theme, $preview->custom_colors),
+            'ticketQr' => null,
+            'preview' => true,
+        ])->render();
+
+        return response($html)->header('Cache-Control', 'no-store');
+    }
+}
