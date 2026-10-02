@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\InvitationLayout;
 use App\Enums\WeddingTheme;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
@@ -13,7 +14,7 @@ use Illuminate\Http\Response;
 /**
  * Aperçu d'une invitation pour l'admin, avec un invité fictif.
  *
- * Le thème et les couleurs peuvent être passés dans l'URL (?theme=&accent=
+ * Le style, le thème et les couleurs peuvent être passés dans l'URL (?layout=&theme=&accent=
  * &background=) : la fiche admin affiche ainsi l'aperçu en direct pendant
  * le choix des couleurs, sans rien enregistrer.
  */
@@ -29,6 +30,9 @@ class PreviewController extends Controller
         $preview = clone $wedding;
         if ($theme = WeddingTheme::tryFrom((string) $request->query('theme'))) {
             $preview->theme = $theme;
+        }
+        if ($layout = InvitationLayout::tryFrom((string) $request->query('layout'))) {
+            $preview->layout = $layout;
         }
         if ($request->hasAny(['accent', 'background'])) {
             $preview->custom_colors = array_filter([

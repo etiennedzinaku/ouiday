@@ -81,6 +81,7 @@
             <form id="apparence" method="POST" action="{{ route('admin.weddings.design', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8"
                   x-data="{
                       theme: @js(old('theme', $wedding->theme->value)),
+                      layout: @js(old('layout', $wedding->layout->value)),
                       useAccent: @js((bool) old('use_accent', isset($colors['accent']))),
                       accent: @js(old('accent', $colors['accent'] ?? '#B08D4A')),
                       useBg: @js((bool) old('use_background', isset($colors['background']))),
@@ -91,7 +92,7 @@
                       refresh() {
                           clearTimeout(this.timer);
                           this.timer = setTimeout(() => {
-                              const p = new URLSearchParams({ theme: this.theme });
+                              const p = new URLSearchParams({ theme: this.theme, layout: this.layout });
                               if (this.useAccent) p.set('accent', this.accent);
                               if (this.useBg) p.set('background', this.bg);
                               if (!this.useAccent && !this.useBg) p.set('accent', '');
@@ -99,14 +100,24 @@
                           }, 350);
                       },
                   }"
-                  x-init="refresh(); $watch('theme', () => refresh()); $watch('useAccent', () => refresh()); $watch('accent', () => refresh()); $watch('useBg', () => refresh()); $watch('bg', () => refresh())">
+                  x-init="refresh(); $watch('theme', () => refresh()); $watch('layout', () => refresh()); $watch('useAccent', () => refresh()); $watch('accent', () => refresh()); $watch('useBg', () => refresh()); $watch('bg', () => refresh())">
                 @csrf @method('PUT')
                 <p class="eyebrow">Apparence</p>
-                <h2 class="mt-1 font-serif text-3xl text-ink-900">Thème et couleurs</h2>
+                <h2 class="mt-1 font-serif text-3xl text-ink-900">Style, thème et couleurs</h2>
 
                 <div class="mt-6 grid gap-8 xl:grid-cols-[1fr_20rem]">
                     <div class="space-y-8">
-                        @include('admin.weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme'])
+                        <div>
+                            <x-input-label value="Style de l'invitation" />
+                            <p class="mt-1 text-sm text-ink-500">La façon dont l'invitation se déroule. Chaque style fonctionne avec chaque thème.</p>
+                            @include('admin.weddings.partials.layout-picker', ['selected' => old('layout', $wedding->layout->value), 'model' => 'layout'])
+                            <x-input-error :messages="$errors->get('layout')" class="mt-2" />
+                        </div>
+
+                        <div>
+                            <x-input-label value="Thème" />
+                            @include('admin.weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme'])
+                        </div>
 
                         <div>
                             <x-input-label value="Couleurs personnalisées (facultatif)" />

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\InvitationLayout;
 use App\Enums\WeddingTheme;
 use App\Http\Controllers\Controller;
 use App\Models\Wedding;
@@ -94,6 +95,7 @@ class WeddingController extends Controller
 
         $data = $request->validate([
             'theme' => ['required', Rule::enum(WeddingTheme::class)],
+            'layout' => ['required', Rule::enum(InvitationLayout::class)],
             'accent' => ['nullable', 'regex:/^#?[0-9a-fA-F]{6}$/'],
             'background' => ['nullable', 'regex:/^#?[0-9a-fA-F]{6}$/'],
         ], [
@@ -106,7 +108,7 @@ class WeddingController extends Controller
             'background' => $request->boolean('use_background') ? ThemePalette::hex($data['background'] ?? null) : null,
         ]);
 
-        $wedding->update(['theme' => $data['theme'], 'custom_colors' => $colors ?: null]);
+        $wedding->update(['theme' => $data['theme'], 'layout' => $data['layout'], 'custom_colors' => $colors ?: null]);
 
         return $this->saved($wedding, 'apparence');
     }

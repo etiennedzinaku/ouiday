@@ -91,16 +91,17 @@ if (root) {
         beep(status);
         if (result.stats) updateStats(result.stats);
 
-        // Succès : retour automatique au scan ; sinon on attend un toucher.
-        clearTimeout(show.timer);
-        if (status === 'ok') show.timer = setTimeout(hide, 3200);
+        // Le résultat reste à l'écran : l'accueil passe au suivant avec le bouton.
+        overlay.querySelector('[data-r-next]').focus({ preventScroll: true });
     }
 
     function hide() {
         overlay.hidden = true;
         busy = false;
+        // Le billet encore devant la caméra ne doit pas être relu aussitôt (« Déjà entré »).
+        lastTime = Date.now();
     }
-    overlay.addEventListener('click', hide);
+    overlay.querySelector('[data-r-next]').addEventListener('click', hide);
 
     function updateStats(stats) {
         root.querySelector('[data-people-in]').textContent = stats.people_in;

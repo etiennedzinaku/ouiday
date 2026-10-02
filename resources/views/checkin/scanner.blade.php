@@ -78,6 +78,11 @@
         <p class="mt-4 text-3xl font-semibold text-white" data-r-people></p>
         <p class="mt-2 text-xl text-white/90" data-r-table></p>
         <p class="mt-6 text-lg text-white/90" data-r-message></p>
-        <p class="mt-10 text-sm text-white/70">Touchez l'écran pour continuer</p>
+        {{-- Le résultat reste affiché jusqu'à ce que l'accueil passe au suivant. --}}
+        <button type="button" data-r-next
+                class="mt-12 inline-flex min-h-16 w-full max-w-xs items-center justify-center gap-3 rounded-full bg-white px-8 py-4 text-lg font-bold text-ink-900 shadow-xl shadow-black/20 transition active:scale-95">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>
+            Scanner le suivant
+        </button>
     </div>
 @endsection

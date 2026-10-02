@@ -1,0 +1,44 @@
+{{-- 4. Le programme (uniquement les événements de l'invité). --}}
+@if ($events->isNotEmpty())
+    <section class="program" id="programme">
+        <div class="section-head" data-reveal="up">
+            <p class="eyebrow">Le programme</p>
+            <h2 class="section-title script">Les grands moments</h2>
+            @include($theme->view('divider'))
+        </div>
+
+        <ol class="timeline" data-timeline>
+            <span class="timeline-line" aria-hidden="true"><span data-timeline-fill></span></span>
+            @foreach ($events as $event)
+                <li class="event" data-reveal="{{ $loop->odd ? 'left' : 'right' }}">
+                    <span class="event-dot" aria-hidden="true">
+                        @include('invitation.partials.event-icon', ['type' => $event->type])
+                    </span>
+                    <article class="event-card">
+                        <p class="event-when">{{ ucfirst($event->starts_at->translatedFormat('l j F')) }}</p>
+                        <p class="event-time">{{ $event->starts_at->format('H\hi') }}</p>
+                        <h3>{{ $event->title }}</h3>
+                        <p class="venue">{{ $event->venue_name }}</p>
+                        @if ($event->address)
+                            <p class="address">{{ $event->address }}</p>
+                        @endif
+                        @if ($event->dress_code)
+                            <p class="dress"><span>Tenue</span> {{ $event->dress_code }}</p>
+                        @endif
+                        <div class="event-actions">
+                            <a href="{{ $event->directions_url }}" target="_blank" rel="noopener noreferrer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                                Itinéraire
+                            </a>
+                            {{-- Google Agenda par défaut (Android) ; le script bascule vers le .ics sur iPhone. --}}
+                            <a href="{{ $event->googleCalendarUrl($couple) }}" data-ics="{{ route('invitation.calendar', [$guest->token, $event]) }}" target="_blank" rel="noopener noreferrer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+                                Agenda
+                            </a>
+                        </div>
+                    </article>
+                </li>
+            @endforeach
+        </ol>
+    </section>
+@endif

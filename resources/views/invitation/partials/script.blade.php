@@ -7,6 +7,8 @@
     'use strict';
 
     var body = document.body;
+    // Style de déroulement : « defile », « stories » ou « livret ».
+    var layout = body.getAttribute('data-layout') || 'defile';
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var storageKey = 'ouiday-opened-{{ $guest->id }}';
     var hero = document.querySelector('[data-reveal="hero"]');
@@ -18,6 +20,7 @@
         body.classList.remove('is-locked');
         body.classList.add('is-revealed');
         if (hero) hero.classList.add('is-in');
+        if (window.ouidayAfterReveal) window.ouidayAfterReveal();
     }
 
     /* ---------------------------------------------------------------
@@ -39,6 +42,8 @@
             envelope.classList.add('is-open');
             screen.classList.add('is-opening');
             try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+            // Le toucher de l'enveloppe autorise le navigateur à lancer la musique.
+            playMusic();
 
             // Sceau → rabat → carte ; puis l'annonce apparaît sous les pétales.
             setTimeout(function () {
@@ -49,7 +54,8 @@
             }, reduceMotion ? 0 : 2100);
             setTimeout(function () { screen.remove(); }, reduceMotion ? 50 : 2900);
         });
-    } else {
+    } else if (!document.querySelector('[data-book-cover]')) {
+        // Le livret attend l'ouverture de sa couverture (voir plus bas).
         reveal();
     }
 
@@ -57,7 +63,9 @@
      | Entrée en scène au défilement (fondu, zoom, glissé, flou).
      | --------------------------------------------------------------- */
     var revealables = document.querySelectorAll('[data-reveal]:not([data-reveal="hero"])');
-    if ('IntersectionObserver' in window && !reduceMotion) {
+    if (layout !== 'defile' && !reduceMotion) {
+        // Stories et livret : chaque page entre en scène quand elle s'affiche (voir plus bas).
+    } else if ('IntersectionObserver' in window && !reduceMotion) {
         var observer = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
@@ -83,6 +91,7 @@
     var ticking = false;
 
     function onScroll() {
+        if (layout !== 'defile') { ticking = false; return; }
         var vh = window.innerHeight;
         var max = document.documentElement.scrollHeight - vh;
         if (progressBar) progressBar.style.transform = 'scaleX(' + (max > 0 ? window.scrollY / max : 0) + ')';
@@ -228,7 +237,7 @@
      | Après l'envoi : retour sur la réponse, coche dessinée, pétales.
      | --------------------------------------------------------------- */
     var answer = document.getElementById('reponse');
-    if (answer && location.hash === '#reponse') {
+    if (answer && location.hash === '#reponse' && layout === 'defile') {
         // On attend les polices : leur chargement décale la mise en page.
         var goToAnswer = function () { answer.scrollIntoView({ block: 'start' }); answer.classList.add('is-in'); };
         goToAnswer();
@@ -319,22 +328,201 @@
     });
 
     /* ---------------------------------------------------------------
-     | Musique : démarre uniquement sur action de l'invité.
+     | Musique : démarre quand l'invité ouvre l'enveloppe (un geste de
+     | sa part, condition des navigateurs), puis bouton lecture / pause.
      | --------------------------------------------------------------- */
     var audio = document.querySelector('[data-music]');
     var musicBtn = document.querySelector('[data-music-toggle]');
+
+    function playMusic() {
+        if (!audio || !musicBtn || !audio.paused) return;
+        audio.volume = 0;
+        audio.play().then(function () {
+            musicBtn.classList.add('is-playing');
+            musicBtn.setAttribute('aria-pressed', 'true');
+            // Montée douce du volume plutôt qu'un démarrage brutal.
+            var v = 0, fade = setInterval(function () {
+                v = Math.min(1, v + 0.05);
+                audio.volume = v;
+                if (v >= 1) clearInterval(fade);
+            }, 80);
+        }).catch(function () { audio.volume = 1; });
+    }
+
     if (audio && musicBtn) {
         musicBtn.addEventListener('click', function () {
             if (audio.paused) {
-                audio.play().then(function () {
-                    musicBtn.classList.add('is-playing');
-                    musicBtn.setAttribute('aria-pressed', 'true');
-                }).catch(function () {});
+                playMusic();
             } else {
                 audio.pause();
                 musicBtn.classList.remove('is-playing');
                 musicBtn.setAttribute('aria-pressed', 'false');
             }
         });
+    }
+
+    /* ---------------------------------------------------------------
+     | Styles « stories » et « livret » : outils communs.
+     | --------------------------------------------------------------- */
+    // La page qui vient de s'afficher entre en scène.
+    function enter(page) {
+        page.querySelectorAll('[data-reveal]').forEach(function (el) {
+            if (el.getAttribute('data-reveal') !== 'hero') el.classList.add('is-in');
+        });
+    }
+    // « Répondre » s'affiche partout sauf sur la page de réponse.
+    function syncFab(name) {
+        if (fabReply) fabReply.classList.toggle('is-visible', name !== 'rsvp' && !body.classList.contains('is-locked'));
+    }
+    // Un geste sur un élément interactif ne doit pas changer de page.
+    function isInteractive(target) {
+        return target.closest('a, button, input, textarea, select, label, form, .marquee, .ticket-qr');
+    }
+    // Navigation au toucher (gauche = retour), au glissé et au clavier.
+    function bindNavigation(zone, go) {
+        zone.addEventListener('click', function (e) {
+            if (body.classList.contains('is-locked') || isInteractive(e.target)) return;
+            if (window.getSelection && String(window.getSelection())) return;
+            go(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
+        });
+        var x0 = null, y0 = null;
+        zone.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+        zone.addEventListener('touchend', function (e) {
+            if (x0 === null || body.classList.contains('is-locked')) return;
+            var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+            x0 = null;
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
+        }, { passive: true });
+        document.addEventListener('keydown', function (e) {
+            if (body.classList.contains('is-locked') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') go(1);
+            if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
+        });
+        if (fabReply) {
+            fabReply.addEventListener('click', function (e) { e.preventDefault(); window.ouidayGoTo('rsvp'); });
+        }
+    }
+    function startPage(container, names) {
+        var start = container.getAttribute('data-start') || (location.hash === '#reponse' ? 'rsvp' : null);
+        var i = start ? names.indexOf(start) : 0;
+        return i < 0 ? 0 : i;
+    }
+
+    /* ---------------------------------------------------------------
+     | Style « stories » : plein écran, page après page.
+     | --------------------------------------------------------------- */
+    var stories = document.querySelector('[data-stories]');
+    if (stories) {
+        var slides = Array.prototype.slice.call(stories.querySelectorAll('[data-slide]'));
+        var bars = Array.prototype.slice.call(stories.querySelectorAll('.stories-bar span'));
+        var hint = stories.querySelector('[data-stories-hint]');
+        var names = slides.map(function (s) { return s.getAttribute('data-slide'); });
+        var current = -1;
+
+        var show = function (i) {
+            i = Math.max(0, Math.min(slides.length - 1, i));
+            if (i === current) return;
+            slides.forEach(function (s, k) {
+                s.classList.toggle('is-active', k === i);
+                s.classList.toggle('is-past', k < i);
+            });
+            bars.forEach(function (b, k) {
+                b.classList.toggle('is-done', k < i);
+                b.classList.toggle('is-current', k === i);
+            });
+            slides[i].scrollTop = 0;
+            enter(slides[i]);
+            if (hint && current >= 0) hint.classList.add('is-hidden');
+            current = i;
+            syncFab(names[i]);
+        };
+
+        window.ouidayGoTo = function (name) { show(names.indexOf(name)); };
+        window.ouidayAfterReveal = function () { syncFab(names[current]); };
+        bindNavigation(stories, function (step) { show(current + step); });
+        show(startPage(stories, names));
+        if (stories.getAttribute('data-start')) enter(slides[current]);
+    }
+
+    /* ---------------------------------------------------------------
+     | Style « livret » : couverture à volets, pages qui se tournent.
+     | --------------------------------------------------------------- */
+    var book = document.querySelector('[data-book]');
+    if (book) {
+        var leaves = Array.prototype.slice.call(book.querySelectorAll('[data-leaf]'));
+        var leafNames = leaves.map(function (l) { return l.getAttribute('data-leaf'); });
+        var cover = book.querySelector('[data-book-cover]');
+        var counter = book.querySelector('[data-book-count]');
+        var prevBtn = book.querySelector('[data-book-prev]');
+        var nextBtn = book.querySelector('[data-book-next]');
+        var page = 0;
+        var TURN = reduceMotion ? 0 : 1400;
+
+        var settle = function (i) {
+            var inner = leaves[i].querySelector('.page-inner');
+            if (inner) inner.scrollTop = 0;
+            enter(leaves[i]);
+            counter.textContent = (i + 1) + ' / ' + leaves.length;
+            prevBtn.disabled = i === 0;
+            nextBtn.disabled = i === leaves.length - 1;
+            syncFab(leafNames[i]);
+        };
+
+        // Les feuilles tournées s'empilent à gauche, les autres restent à droite.
+        var turnTo = function (i, instant) {
+            i = Math.max(0, Math.min(leaves.length - 1, i));
+            if (i === page) { settle(i); return; }
+            var forward = i > page, from = page;
+            page = i;
+            var steps = Math.abs(i - from);
+            for (var n = 0; n < steps; n++) {
+                (function (k, delay) {
+                    var leaf = leaves[k];
+                    if (instant) {
+                        leaf.style.transition = 'none';
+                        leaf.classList.toggle('is-turned', forward);
+                        leaf.style.zIndex = forward ? 10 + k : 60 - k;
+                        leaf.offsetWidth;
+                        leaf.style.transition = '';
+                        return;
+                    }
+                    setTimeout(function () {
+                        leaf.classList.add('is-turning');
+                        if (forward) {
+                            leaf.classList.add('is-turned');
+                            setTimeout(function () { leaf.style.zIndex = 10 + k; }, TURN / 2);
+                        } else {
+                            leaf.style.zIndex = 100 + k;
+                            leaf.classList.remove('is-turned');
+                            setTimeout(function () { leaf.style.zIndex = 60 - k; }, TURN);
+                        }
+                        setTimeout(function () { leaf.classList.remove('is-turning'); }, TURN);
+                    }, delay);
+                })(forward ? from + n : from - 1 - n, n * 140);
+            }
+            settle(i);
+        };
+
+        window.ouidayGoTo = function (name) { var k = leafNames.indexOf(name); if (k >= 0) turnTo(k); };
+        window.ouidayAfterReveal = function () { syncFab(leafNames[page]); };
+        prevBtn.addEventListener('click', function () { turnTo(page - 1); });
+        nextBtn.addEventListener('click', function () { turnTo(page + 1); });
+        bindNavigation(book.querySelector('[data-book-stage]'), function (step) { turnTo(page + step); });
+
+        var openCover = function (instant) {
+            if (!cover) { reveal(); return; }
+            try { sessionStorage.setItem(storageKey, '1'); } catch (e) {}
+            if (instant) { cover.remove(); reveal(); return; }
+            cover.classList.add('is-open');
+            playMusic();
+            setTimeout(function () { reveal(); enter(leaves[page]); if (!reduceMotion) petals(70, 3000); }, reduceMotion ? 0 : 250);
+            setTimeout(function () { cover.classList.add('is-gone'); }, reduceMotion ? 50 : 1600);
+        };
+
+        var first = startPage(book, leafNames);
+        if (first > 0) turnTo(first, true); else settle(0);
+        if (cover && alreadyOpened()) openCover(true);
+        else if (cover) cover.querySelector('[data-book-open]').addEventListener('click', function () { openCover(false); });
+        else reveal();
     }
 })();

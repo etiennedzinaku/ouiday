@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InvitationLayout;
 use App\Enums\RsvpStatus;
 use App\Models\Event;
 use App\Models\Guest;
@@ -42,6 +43,45 @@ class InvitationTest extends TestCase
         $this->get("/i/{$guest->token}");
 
         $this->assertNotNull($guest->fresh()->invitation_opened_at);
+    }
+
+    public function test_style_stories_une_page_par_section_avec_enveloppe(): void
+    {
+        $guest = $this->guest(wedding: Wedding::factory()->create(['layout' => InvitationLayout::Stories, 'love_story' => null]));
+
+        $this->get("/i/{$guest->token}")
+            ->assertOk()
+            ->assertSee('data-layout="stories"', false)
+            ->assertSee('data-stories', false)
+            ->assertSee('data-slide="hero"', false)
+            ->assertSee('data-slide="rsvp"', false)
+            ->assertDontSee('data-slide="story"', false)   // section vide : pas de page
+            ->assertSee('data-envelope', false)
+            ->assertSee('Serez-vous des nôtres', false);
+    }
+
+    public function test_style_livret_couverture_a_volets_sans_enveloppe(): void
+    {
+        $guest = $this->guest(wedding: Wedding::factory()->create(['layout' => InvitationLayout::Livret]));
+
+        $this->get("/i/{$guest->token}")
+            ->assertOk()
+            ->assertSee('class="book-cover"', false)
+            ->assertSee('data-leaf="hero"', false)
+            ->assertSee('Pour Famille Mensah')
+            ->assertDontSee('class="envelope-screen"', false);
+    }
+
+    public function test_apres_la_reponse_le_livret_s_ouvre_sur_la_page_de_reponse(): void
+    {
+        $guest = $this->guest(wedding: Wedding::factory()->create(['layout' => InvitationLayout::Livret]));
+
+        $this->post("/i/{$guest->token}", ['rsvp_status' => 'confirme', 'companions_count' => 1]);
+
+        $this->get("/i/{$guest->token}")->assertOk(); // la session flash n'est lue qu'une fois
+        $this->withSession(['rsvp_saved' => true])->get("/i/{$guest->token}")
+            ->assertSee('data-start="rsvp"', false)
+            ->assertDontSee('class="book-cover"', false);
     }
 
     public function test_l_apercu_fabrique_par_whatsapp_ne_compte_pas_comme_une_ouverture(): void

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InvitationLayout;
 use App\Enums\RsvpStatus;
 use App\Enums\WeddingTheme;
 use App\Support\PhoneNumber;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  * (noms, textes, médias, thème) : le gabarit Blade reste générique.
  */
 #[Fillable([
-    'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'theme',
+    'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'theme', 'layout',
     'welcome_message', 'whatsapp_template', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
@@ -35,6 +36,10 @@ class Wedding extends Model
     /** @use HasFactory<WeddingFactory> */
     use HasFactory;
 
+    protected $attributes = [
+        'layout' => 'defile',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -42,6 +47,7 @@ class Wedding extends Model
             'rsvp_deadline' => 'datetime',
             'is_active' => 'boolean',
             'theme' => WeddingTheme::class,
+            'layout' => InvitationLayout::class,
             'mobile_money' => 'array',
             'gallery' => 'array',
             'guestbook_enabled' => 'boolean',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InvitationLayout;
 use App\Enums\UserRole;
 use App\Enums\WeddingTheme;
 use App\Models\Event;
@@ -55,14 +56,15 @@ class AdminWeddingsTest extends TestCase
     {
         $wedding = Wedding::factory()->create(['theme' => WeddingTheme::RoyalKente]);
 
-        $this->actingAs($this->admin)->get("/admin/mariages/{$wedding->id}")->assertOk()->assertSee('Thème et couleurs');
+        $this->actingAs($this->admin)->get("/admin/mariages/{$wedding->id}")->assertOk()->assertSee('Style, thème et couleurs');
 
-        // Apparence : thème + couleurs personnalisées (valeur cochée uniquement).
+        // Apparence : style, thème + couleurs personnalisées (valeur cochée uniquement).
         $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/apparence", [
-            'theme' => 'jardin_floral', 'use_accent' => '1', 'accent' => '7a1f3d', 'background' => '#123456',
+            'layout' => 'livret', 'theme' => 'jardin_floral', 'use_accent' => '1', 'accent' => '7a1f3d', 'background' => '#123456',
         ])->assertRedirect();
         $wedding->refresh();
         $this->assertSame(WeddingTheme::JardinFloral, $wedding->theme);
+        $this->assertSame(InvitationLayout::Livret, $wedding->layout);
         $this->assertSame(['accent' => '#7A1F3D'], $wedding->custom_colors);
 
         // Contenus : Mobile Money normalisé, lignes vides ignorées.
