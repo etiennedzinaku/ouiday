@@ -6,10 +6,13 @@ use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
 use App\Models\Event;
 use App\Models\Guest;
+use App\Support\LinkPreviewBot;
+use App\Support\OgImage;
 use App\Support\ThemePalette;
 use App\Support\TicketPdf;
 use App\Support\TicketQr;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -22,14 +25,17 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class InvitationController extends Controller
 {
-    public function show(Guest $guest): Response
+    public function show(Request $request, Guest $guest): Response
     {
         $wedding = $guest->wedding;
 
         // Mariage désactivé par l'admin : l'invitation n'est plus accessible.
         abort_unless($wedding->is_active, 404);
 
-        $guest->markAsOpened();
+        // WhatsApp charge la page pour fabriquer l'aperçu du lien : ce n'est pas l'invité.
+        if (! LinkPreviewBot::is($request)) {
+            $guest->markAsOpened();
+        }
 
         // Uniquement les événements auxquels CET invité est convié.
         $events = $guest->events;
@@ -48,6 +54,8 @@ class InvitationController extends Controller
             'guestbook' => $wedding->guestbookMessages(),
             // Couleurs personnalisées éventuelles, par-dessus le thème.
             'palette' => ThemePalette::build($wedding->theme, $wedding->custom_colors),
+            // Image de l'aperçu du lien sur WhatsApp (prénoms, date, thème).
+            'ogImage' => OgImage::forWedding($wedding),
             // Billet d'entrée affiché sur la page, uniquement pour les confirmés.
             'ticketQr' => $guest->hasTicket() ? TicketQr::svg($guest) : null,
         ])->render();

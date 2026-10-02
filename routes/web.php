@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\PreviewController;
 use App\Http\Controllers\Admin\WeddingController;
 use App\Http\Controllers\CheckinController;
+use App\Http\Controllers\Couple\BulkSendController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\Couple\ExportController;
 use App\Http\Controllers\Couple\GuestController;
@@ -14,12 +15,20 @@ use App\Http\Controllers\Couple\MessageController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
+use App\Models\Guest;
+use App\Support\OgImage;
 use Illuminate\Support\Facades\Route;
 
-// Page d'accueil publique (remplacée par la landing page en phase 6).
+// Page d'accueil publique (landing page).
 Route::get('/', function () {
-    return view('welcome');
-});
+    // Mariage de démonstration Royal Kente : son aperçu WhatsApp illustre la page.
+    $demo = Guest::with('wedding')->firstWhere('token', config('ouiday.demo_tokens.royal_kente'))?->wedding;
+
+    return view('welcome', [
+        'ogImage' => OgImage::forBrand(),
+        'demoPreview' => $demo ? OgImage::forWedding($demo) : null,
+    ]);
+})->name('home');
 
 /*
 | Invitation d'un invité : accès uniquement par son lien unique, sans compte.
@@ -120,11 +129,13 @@ Route::middleware(['auth', 'role:couple'])
         Route::post('/invites/importer', [ImportController::class, 'store'])->name('guests.import.store');
         Route::get('/invites/modele-excel', [ImportController::class, 'template'])->name('guests.template');
         Route::get('/invites/export', ExportController::class)->name('guests.export');
+        Route::get('/invites/envoi', BulkSendController::class)->name('guests.send');
         Route::put('/invites/message-whatsapp', [GuestController::class, 'updateTemplate'])->name('guests.template.update');
         Route::get('/invites/{guest}/modifier', [GuestController::class, 'edit'])->name('guests.edit');
         Route::put('/invites/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::delete('/invites/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
         Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
+        Route::post('/invites/{guest}/envoyee', [GuestController::class, 'markSent'])->name('guests.sent');
 
         Route::get('/messages', MessageController::class)->name('messages');
     });

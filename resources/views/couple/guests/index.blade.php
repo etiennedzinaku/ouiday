@@ -1,6 +1,7 @@
 {{-- Liste des invités du couple : filtres, recherche, envoi WhatsApp, actions. --}}
 @php
     use App\Enums\RsvpStatus;
+    use App\Support\PhoneNumber;
     use App\Support\WhatsAppMessage;
 
     $pill = [
@@ -20,6 +21,12 @@
                 <p class="mt-2 text-ink-500">{{ $total }} invitation{{ $total > 1 ? 's' : '' }} · {{ $stats['sent'] }} envoyée{{ $stats['sent'] > 1 ? 's' : '' }} · {{ $stats['expected_people'] }} personne{{ $stats['expected_people'] > 1 ? 's' : '' }} attendue{{ $stats['expected_people'] > 1 ? 's' : '' }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
+                @if ($total > 0)
+                    <a href="{{ route('couple.guests.send', $counts['non_envoye'] ? ['groupe' => 'non_envoye'] : []) }}" class="inline-flex items-center gap-2 rounded-full bg-[#1F8F55] px-5 py-3 text-sm font-semibold text-white shadow-soft hover:bg-[#187446]">
+                        @include('partials.whatsapp-icon', ['class' => 'h-4 w-4'])
+                        Envoi en série
+                    </a>
+                @endif
                 <a href="{{ route('couple.guests.create') }}" class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
                     Ajouter
@@ -130,7 +137,7 @@
     @else
         <div class="space-y-3">
             @foreach ($guests as $guest)
-                <article class="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:gap-6" x-data="{ confirmDelete: false, copied: false }">
+                <article class="card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:gap-6" x-data="{ confirmDelete: false, copied: false, sent: @js((bool) $guest->invitation_sent_at) }">
                     {{-- Identité. --}}
                     <div class="flex min-w-0 flex-1 items-start gap-4">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-gold-200 to-gold-400 font-serif text-lg text-ink-900">
@@ -158,9 +165,9 @@
 
                     {{-- Suivi de l'invitation. --}}
                     <div class="flex gap-5 text-xs text-ink-500 lg:w-56">
-                        <span @class(['flex items-center gap-1.5', 'text-sage-700' => $guest->invitation_sent_at])>
-                            <span @class(['h-2 w-2 rounded-full', 'bg-sage-500' => $guest->invitation_sent_at, 'bg-ivory-300' => ! $guest->invitation_sent_at])></span>
-                            {{ $guest->invitation_sent_at ? 'Envoyée' : 'Non envoyée' }}
+                        <span class="flex items-center gap-1.5" :class="sent && 'text-sage-700'">
+                            <span class="h-2 w-2 rounded-full" :class="sent ? 'bg-sage-500' : 'bg-ivory-300'"></span>
+                            <span x-text="sent ? 'Envoyée' : 'Non envoyée'">{{ $guest->invitation_sent_at ? 'Envoyée' : 'Non envoyée' }}</span>
                         </span>
                         <span @class(['flex items-center gap-1.5', 'text-sage-700' => $guest->invitation_opened_at])>
                             <span @class(['h-2 w-2 rounded-full', 'bg-sage-500' => $guest->invitation_opened_at, 'bg-ivory-300' => ! $guest->invitation_opened_at])></span>
@@ -170,10 +177,12 @@
 
                     {{-- Actions. --}}
                     <div class="flex flex-wrap items-center gap-2" x-show="!confirmDelete">
+                        {{-- Sans JavaScript, le lien passe par le serveur ; sinon, choix de l'application (WhatsApp / Business). --}}
                         <a href="{{ route('couple.guests.whatsapp', $guest) }}" target="_blank" rel="noopener"
+                           x-on:click.prevent="$store.wa.send({ phone: @js(PhoneNumber::forWhatsApp($guest->phone)), text: @js(WhatsAppMessage::render($guest, $wedding)), markUrl: @js(route('couple.guests.sent', $guest)), onSent: () => sent = true })"
                            class="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1F8F55] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#187446] sm:flex-none">
                             <span class="inline-block h-4 w-4 [&>svg]:h-full [&>svg]:w-full">@include('invitation.partials.whatsapp-icon')</span>
-                            {{ $guest->invitation_sent_at ? 'Renvoyer' : 'Envoyer' }}
+                            <span x-text="sent ? 'Renvoyer' : 'Envoyer'">{{ $guest->invitation_sent_at ? 'Renvoyer' : 'Envoyer' }}</span>
                         </a>
                         <button type="button" title="Copier le lien de l'invitation"
                                 class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400"
@@ -199,4 +208,6 @@
 
         <div class="mt-6">{{ $guests->links() }}</div>
     @endif
+
+    <x-whatsapp-picker />
 </x-app-layout>

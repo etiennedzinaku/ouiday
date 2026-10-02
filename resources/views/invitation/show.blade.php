@@ -54,13 +54,25 @@
     <meta property="og:title" content="{{ $couple }} vous invitent à leur mariage">
     <meta property="og:description" content="{{ $dateLong }} · Invitation personnelle pour {{ $guest->display_name }}.">
     <meta property="og:url" content="{{ url()->current() }}">
-    @if ($wedding->cover_photo_url)
-        {{-- Photo de couverture : affichée dans l'aperçu du lien sur WhatsApp. --}}
-        <meta property="og:image" content="{{ url($wedding->cover_photo_url) }}">
+    @php
+        // Image générée (prénoms, date, couleurs du thème, sur la photo s'il y en a une) ;
+        // à défaut, la photo de couverture brute.
+        $ogImage = ($ogImage ?? null) ?: ($wedding->cover_photo_url ? url($wedding->cover_photo_url) : null);
+    @endphp
+    @if ($ogImage)
+        <meta property="og:image" content="{{ $ogImage }}">
+        @if (str_starts_with($ogImage, 'https://'))
+            <meta property="og:image:secure_url" content="{{ $ogImage }}">
+        @endif
+        <meta property="og:image:type" content="image/jpeg">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Invitation au mariage de {{ $couple }}, {{ $dateLong }}">
         <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:image" content="{{ $ogImage }}">
     @endif
+    <meta name="twitter:title" content="{{ $couple }} vous invitent à leur mariage">
+    <meta name="twitter:description" content="{{ $dateLong }} · Invitation personnelle pour {{ $guest->display_name }}.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -65,3 +65,82 @@
         @apply h-1.5 w-1.5 rounded-full bg-current;
     }
 }
+
+/*
+| Page d'accueil publique (landing). Animations légères, coupées si
+| l'utilisateur a demandé à réduire les animations.
+*/
+@layer components {
+    /* Texte doré « feuille d'or ». */
+    .lp-gold-text {
+        background: linear-gradient(100deg, #B98E3E 0%, #F0D27E 30%, #D4B26A 50%, #F6E7B8 62%, #B98E3E 100%);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: lp-shine 7s linear infinite;
+    }
+
+    /* Bande kente (séparateur). */
+    .lp-kente {
+        background: repeating-linear-gradient(90deg, #D4B26A 0 28px, #1C1714 28px 34px, #1E6B47 34px 62px, #1C1714 62px 68px, #B5532A 68px 96px, #1C1714 96px 102px);
+    }
+
+    /* Apparition au défilement (uniquement si JavaScript est actif). */
+    .js .reveal {
+        opacity: 0;
+        transform: translateY(28px);
+        transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform .9s cubic-bezier(.2, .7, .2, 1);
+        transition-delay: var(--delay, 0s);
+    }
+    .js .reveal.is-visible {
+        opacity: 1;
+        transform: none;
+    }
+
+    .lp-float { animation: lp-float 6s ease-in-out infinite; }
+    .lp-float-slow { animation: lp-float 8s ease-in-out infinite reverse; }
+
+    /* Ruban des moments du mariage, qui défile en continu. */
+    .lp-marquee { animation: lp-marquee 38s linear infinite; }
+
+    /* Enveloppe animée du téléphone : le rabat s'ouvre, la carte sort, puis tout se referme. */
+    .lp-envelope { position: relative; aspect-ratio: 4 / 3; perspective: 900px; }
+    .lp-envelope > * { position: absolute; }
+    .lp-env-back { inset: 0; border-radius: .9rem; background: #E2D3B8; box-shadow: 0 25px 50px -20px rgba(0, 0, 0, .6); }
+    .lp-env-card { left: 7%; right: 7%; top: 8%; bottom: 8%; z-index: 2; border-radius: .6rem; animation: lp-card 9s cubic-bezier(.6, 0, .3, 1) infinite; }
+    .lp-env-front { inset: 0; z-index: 3; border-radius: .9rem; background: linear-gradient(180deg, #F3EADA, #EFE5D3); clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%); }
+    .lp-env-flap { left: 0; right: 0; top: 0; height: 58%; z-index: 4; background: linear-gradient(180deg, #E8DCC4, #DCCBAC); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; animation: lp-flap 9s cubic-bezier(.6, 0, .3, 1) infinite; }
+    .lp-env-seal { left: 50%; top: 54%; z-index: 5; animation: lp-seal 9s ease infinite; }
+
+    /* Accordéon de la FAQ. */
+    .lp-faq summary::-webkit-details-marker { display: none; }
+    .lp-faq[open] .lp-faq-icon { transform: rotate(45deg); }
+}
+
+@keyframes lp-shine { to { background-position: 200% center; } }
+@keyframes lp-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes lp-marquee { to { transform: translateX(-50%); } }
+@keyframes lp-flap {
+    0%, 12% { transform: rotateX(0); z-index: 4; }
+    17% { z-index: 1; }
+    24%, 78% { transform: rotateX(180deg); z-index: 1; }
+    84% { z-index: 4; }
+    90%, 100% { transform: rotateX(0); z-index: 4; }
+}
+@keyframes lp-card {
+    0%, 22% { transform: translateY(0); }
+    36%, 70% { transform: translateY(-52%); }
+    82%, 100% { transform: translateY(0); }
+}
+@keyframes lp-seal {
+    0%, 8% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    14%, 88% { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
+    96%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-gold-text, .lp-float, .lp-float-slow, .lp-marquee, .lp-env-card, .lp-env-flap, .lp-env-seal { animation: none !important; }
+    .lp-env-seal { transform: translate(-50%, -50%); }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+}

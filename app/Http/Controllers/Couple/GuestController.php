@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Couple;
 use App\Http\Requests\GuestRequest;
 use App\Models\Guest;
 use App\Support\WhatsAppMessage;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -119,6 +120,20 @@ class GuestController extends CoupleController
         $guest->forceFill(['invitation_sent_at' => now()])->saveQuietly();
 
         return redirect()->away(WhatsAppMessage::url($guest, $wedding));
+    }
+
+    /**
+     * Note l'envoi d'une invitation ouverte dans WhatsApp depuis la page
+     * (choix de l'application, envoi en série), sans quitter la page.
+     */
+    public function markSent(Request $request, Guest $guest): JsonResponse
+    {
+        $wedding = $this->wedding($request);
+        $this->guestOf($wedding, $guest);
+
+        $guest->forceFill(['invitation_sent_at' => now()])->saveQuietly();
+
+        return response()->json(['sent_at' => $guest->invitation_sent_at->toIso8601String()]);
     }
 
     /** Modèle du message WhatsApp, personnalisable par le couple. */

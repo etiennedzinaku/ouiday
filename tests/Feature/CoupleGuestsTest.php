@@ -141,6 +141,47 @@ class CoupleGuestsTest extends TestCase
         $this->assertStringContainsString($guest->invitation_url, $text); // lien ajouté automatiquement
     }
 
+    public function test_l_envoi_depuis_la_page_est_note_sans_la_quitter(): void
+    {
+        $guest = Guest::factory()->for($this->wedding)->create();
+
+        $this->actingAs($this->couple)->postJson("/mon-mariage/invites/{$guest->id}/envoyee")
+            ->assertOk()->assertJsonStructure(['sent_at']);
+
+        $this->assertNotNull($guest->fresh()->invitation_sent_at);
+    }
+
+    public function test_impossible_de_noter_l_envoi_pour_l_invite_d_un_autre_mariage(): void
+    {
+        $other = Guest::factory()->create();
+
+        $this->actingAs($this->couple)->postJson("/mon-mariage/invites/{$other->id}/envoyee")->assertNotFound();
+        $this->assertNull($other->fresh()->invitation_sent_at);
+    }
+
+    public function test_envoi_en_serie_par_groupe(): void
+    {
+        Guest::factory()->for($this->wedding)->create(['display_name' => 'Tante Yawa', 'phone' => '90 12 34 56']);
+        Guest::factory()->for($this->wedding)->create(['display_name' => 'Komla', 'invitation_sent_at' => now()]);
+        Guest::factory()->create(['display_name' => 'Invité secret']);
+
+        // Sans groupe choisi : les compteurs, pas encore de file.
+        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi')
+            ->assertOk()->assertSee('Pas encore envoyées')->assertDontSee('Tante Yawa');
+
+        // Pas encore envoyées : seulement Tante Yawa, avec son message prêt.
+        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi?groupe=non_envoye')
+            ->assertOk()
+            ->assertSee('Tante Yawa')
+            ->assertSee('22890123456')
+            ->assertDontSee('Komla')
+            ->assertDontSee('Invité secret');
+
+        // Tout le monde : les deux invités du couple, jamais ceux d'un autre mariage.
+        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi?groupe=tous')
+            ->assertSee('Tante Yawa')->assertSee('Komla')->assertDontSee('Invité secret');
+    }
+
     /* ---------------- Import / export ---------------- */
 
     public function test_import_csv_avec_doublons_et_erreurs(): void

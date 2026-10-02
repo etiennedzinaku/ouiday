@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Guest;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class InvitationTest extends TestCase
@@ -41,6 +42,53 @@ class InvitationTest extends TestCase
         $this->get("/i/{$guest->token}");
 
         $this->assertNotNull($guest->fresh()->invitation_opened_at);
+    }
+
+    public function test_l_apercu_fabrique_par_whatsapp_ne_compte_pas_comme_une_ouverture(): void
+    {
+        $guest = $this->guest();
+
+        foreach (['WhatsApp/2.24.12.78 A', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'TelegramBot (like TwitterBot)'] as $agent) {
+            $this->withHeader('User-Agent', $agent)->get("/i/{$guest->token}")->assertOk();
+        }
+        $this->assertNull($guest->fresh()->invitation_opened_at);
+
+        // Le navigateur du téléphone, lui, compte.
+        $this->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 13; TECNO KI5q) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36')
+            ->get("/i/{$guest->token}");
+        $this->assertNotNull($guest->fresh()->invitation_opened_at);
+    }
+
+    public function test_l_apercu_du_lien_a_une_image_aux_prenoms_des_maries(): void
+    {
+        $guest = $this->guest();
+        $wedding = $guest->wedding;
+
+        $this->get("/i/{$guest->token}")
+            ->assertSee('/storage/weddings/'.$wedding->id.'/og-', false)
+            ->assertSee('og:image:alt', false);
+
+        $files = Storage::disk('public')->files("weddings/{$wedding->id}");
+        $this->assertCount(1, $files);
+        [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($files[0]));
+        $this->assertSame([1200, 630], [$width, $height]);
+    }
+
+    public function test_l_image_d_apercu_est_renouvelee_quand_les_prenoms_changent(): void
+    {
+        $guest = $this->guest();
+        $wedding = $guest->wedding;
+
+        $this->get("/i/{$guest->token}");
+        $before = Storage::disk('public')->files("weddings/{$wedding->id}");
+
+        $wedding->update(['bride_name' => 'Elena']);
+        $this->get("/i/{$guest->token}");
+        $after = Storage::disk('public')->files("weddings/{$wedding->id}");
+
+        // Nouveau nom de fichier (WhatsApp recharge l'image), l'ancienne est supprimée.
+        $this->assertCount(1, $after);
+        $this->assertNotSame($before, $after);
     }
 
     public function test_un_jeton_inconnu_ou_mal_forme_donne_404(): void
