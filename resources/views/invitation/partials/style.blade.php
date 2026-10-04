@@ -208,18 +208,46 @@ p { margin: 0; }
 .welcome .sign { margin-top: 20px; font-size: 2rem; color: var(--accent-dark); }
 
 /* ==================================================================
- | 3. Compte à rebours en anneaux dorés
+ | 3. Compte à rebours : tuiles bordées d'or, chiffres qui défilent
  | ================================================================== */
 .countdown { position: relative; z-index: 1; padding: 24px 0 54px; text-align: center; }
-.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 22px; }
-.ring { position: relative; display: flex; flex-direction: column; align-items: center; }
-.ring svg { width: 100%; max-width: 84px; transform: rotate(-90deg); }
-.ring circle { fill: none; stroke-width: 2; }
-.ring .track { stroke: rgba(var(--accent-rgb),.18); }
-.ring .value { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); transition: stroke-dashoffset .9s cubic-bezier(.3,.8,.3,1); filter: drop-shadow(0 0 4px rgba(var(--accent-rgb),.5)); }
-.ring .num { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; max-width: 84px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-size: clamp(1.25rem, 6vw, 1.6rem); color: var(--title); font-variant-numeric: tabular-nums; }
-.ring .lbl { margin-top: 6px; font-size: .58rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted-on-bg); }
+.cd { display: flex; align-items: flex-start; justify-content: center; gap: 10px; margin-top: 26px; }
+.cd-unit { flex: 1; max-width: 92px; display: flex; flex-direction: column; align-items: center; }
+.cd-tile {
+    position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid transparent; border-radius: 16px;
+    /* Fond papier, bordure en feuille d'or. */
+    background: linear-gradient(180deg, var(--paper), var(--paper-2)) padding-box, var(--gold-foil) border-box;
+    background-size: 100% 100%, 300% 100%;
+    box-shadow: 0 18px 34px -20px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.6);
+    animation: shimmerBorder 9s linear infinite;
+}
+/* Lumière douce sur le haut de la tuile, comme une carte satinée. */
+.cd-tile::before { content: ''; position: absolute; inset: 0 0 45% 0; border-radius: 15px 15px 40% 40% / 15px 15px 18px 18px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); pointer-events: none; }
+/* Reflet qui glisse sur la tuile. */
+.cd-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-120%); animation: tileSheen 6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+.cd-num {
+    position: relative; z-index: 1;
+    font-family: var(--font-title); font-size: clamp(1.7rem, 8.6vw, 2.5rem); line-height: 1; font-variant-numeric: tabular-nums;
+    background: var(--gold-foil); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 7s linear infinite;
+}
+/* Nouveau chiffre : il descend en place, net, depuis un léger flou. */
+.cd-num.is-rolling { animation: cdRoll .6s cubic-bezier(.2,.8,.2,1), shimmer 7s linear infinite; }
+.cd-lbl { margin-top: 9px; font-family: var(--font-title); font-size: .6rem; letter-spacing: .24em; text-transform: uppercase; color: var(--muted-on-bg); }
+/* La seconde bat comme un cœur. */
+.cd-unit--seconds .cd-tile { animation: shimmerBorder 9s linear infinite, beat 1s ease-in-out infinite; }
+.cd-date { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 26px; font-family: var(--font-title); font-size: 1.25rem; letter-spacing: .32em; color: var(--title); }
+.cd-date i { width: 26px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
 .countdown .done { margin-top: 16px; font-size: 2.8rem; color: var(--title); }
+/* Les tuiles se lèvent une à une à l'apparition de la section. */
+.js .countdown .cd-unit { opacity: 0; transform: translateY(18px) scale(.94); transition: opacity .8s ease, transform .9s cubic-bezier(.3,1.3,.5,1); transition-delay: calc(var(--delay, 0s) + .2s); }
+.js .countdown.is-in .cd-unit { opacity: 1; transform: none; }
+@keyframes cdRoll { from { opacity: 0; transform: translateY(-55%); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes shimmerBorder { from { background-position: 0 0, 200% 0; } to { background-position: 0 0, -200% 0; } }
+@keyframes tileSheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes beat { 0%, 100% { box-shadow: 0 18px 34px -20px rgba(0,0,0,.55), 0 0 0 0 rgba(var(--accent-rgb), .0); } 30% { box-shadow: 0 18px 34px -20px rgba(0,0,0,.55), 0 0 0 5px rgba(var(--accent-rgb), .18); } }
 
 /* ==================================================================
  | 4. Programme : frise qui se trace au défilement

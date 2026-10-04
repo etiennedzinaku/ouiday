@@ -1,18 +1,26 @@
-{{-- 3. Compte à rebours. --}}
+{{--
+    3. Compte à rebours : tuiles bordées d'or dont les chiffres défilent
+    comme un compteur, seconde qui pulse, et la date gravée en dessous.
+--}}
 <section class="countdown" data-reveal="up" aria-label="Compte à rebours">
     <p class="eyebrow">Le grand jour approche</p>
     <h2 class="section-title script">Plus que…</h2>
-    <div class="rings" data-countdown="{{ $countdownTarget->toIso8601String() }}" @if ($past) hidden @endif>
-        @foreach ([['days', 'Jours', $diff->days, 365], ['hours', 'Heures', $diff->h, 24], ['minutes', 'Minutes', $diff->i, 60], ['seconds', 'Secondes', $diff->s, 60]] as [$unit, $label, $value, $max])
-            <div class="ring" style="--p: {{ $past ? 0 : min(1, $value / $max) }}">
-                <svg viewBox="0 0 64 64" aria-hidden="true">
-                    <circle class="track" cx="32" cy="32" r="28"/>
-                    <circle class="value" cx="32" cy="32" r="28" pathLength="1" data-ring="{{ $unit }}" data-max="{{ $max }}"/>
-                </svg>
-                <span class="num" data-unit="{{ $unit }}">{{ $unit === 'days' ? $value : sprintf('%02d', $value) }}</span>
-                <span class="lbl">{{ $label }}</span>
+
+    <div class="cd" data-countdown="{{ $countdownTarget->toIso8601String() }}" @if ($past) hidden @endif>
+        @foreach ([['days', 'Jours', $diff->days], ['hours', 'Heures', $diff->h], ['minutes', 'Minutes', $diff->i], ['seconds', 'Secondes', $diff->s]] as [$unit, $label, $value])
+            <div class="cd-unit cd-unit--{{ $unit }}" style="--delay: {{ $loop->index * .12 }}s">
+                <div class="cd-tile">
+                    <span class="cd-num" data-unit="{{ $unit }}">{{ $past ? '0' : ($unit === 'days' ? $value : sprintf('%02d', $value)) }}</span>
+                </div>
+                <span class="cd-lbl">{{ $label }}</span>
             </div>
         @endforeach
     </div>
+
+    {{-- La date, gravée entre deux filets. --}}
+    <p class="cd-date" aria-label="{{ $dateLong }}">
+        <span>{{ $date->format('d') }}</span><i aria-hidden="true"></i><span>{{ $date->format('m') }}</span><i aria-hidden="true"></i><span>{{ $date->format('Y') }}</span>
+    </p>
+
     <p class="done script" data-countdown-done @unless ($past) hidden @endunless>C'est le grand jour&nbsp;!</p>
 </section>

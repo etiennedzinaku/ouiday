@@ -14,6 +14,7 @@ enum WeddingTheme: string
     case RoyalKente = 'royal_kente';
     case EleganceOr = 'elegance_or';
     case JardinFloral = 'jardin_floral';
+    case MokaChampagne = 'moka_champagne';
 
     public function label(): string
     {
@@ -21,6 +22,7 @@ enum WeddingTheme: string
             self::RoyalKente => 'Royal Kente',
             self::EleganceOr => 'Élégance Or',
             self::JardinFloral => 'Jardin Floral',
+            self::MokaChampagne => 'Moka Champagne',
         };
     }
 
@@ -34,6 +36,7 @@ enum WeddingTheme: string
             self::RoyalKente => 'family=Cinzel:wght@500;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;1,400',
             self::EleganceOr => 'family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400',
             self::JardinFloral => 'family=Parisienne&family=Playfair+Display:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;1,400',
+            self::MokaChampagne => 'family=Allura&family=Italiana&family=EB+Garamond:ital,wght@0,400;0,500;1,400',
         };
 
         return "https://fonts.googleapis.com/css2?{$families}&display=swap";
@@ -54,6 +57,7 @@ enum WeddingTheme: string
             self::RoyalKente => '#061B15',
             self::EleganceOr => '#FBF8F2',
             self::JardinFloral => '#FBF3F1',
+            self::MokaChampagne => '#F7F2EB',
         };
     }
 
@@ -74,6 +78,7 @@ enum WeddingTheme: string
             self::RoyalKente => 'Or, vert profond et terre, motifs inspirés des pagnes kente.',
             self::EleganceOr => 'Ivoire, blanc cassé et doré, typographie raffinée.',
             self::JardinFloral => 'Pastels et fleurs, ambiance douce et romantique.',
+            self::MokaChampagne => 'Blanc nuage, moka et champagne : la palette tendance.',
         };
     }
 }

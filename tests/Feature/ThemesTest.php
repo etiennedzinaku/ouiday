@@ -19,6 +19,7 @@ class ThemesTest extends TestCase
             'Royal Kente' => [WeddingTheme::RoyalKente, 'Cinzel', '#061B15'],
             'Élégance Or' => [WeddingTheme::EleganceOr, 'Pinyon+Script', '#FBF8F2'],
             'Jardin Floral' => [WeddingTheme::JardinFloral, 'Parisienne', '#FBF3F1'],
+            'Moka Champagne' => [WeddingTheme::MokaChampagne, 'Allura', '#F7F2EB'],
         ];
     }
 

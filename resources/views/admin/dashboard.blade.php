@@ -5,6 +5,7 @@
         'royal_kente' => 'from-[#C9A227] via-[#1F5135] to-[#7A3E1D]',
         'elegance_or' => 'from-[#F7F1E5] via-[#E9DCC0] to-[#B98E3E]',
         'jardin_floral' => 'from-[#F6D6DA] via-[#E8EEDF] to-[#C7B8E0]',
+        'moka_champagne' => 'from-[#F7F2EB] via-[#CFAE98] to-[#6F4E3D]',
     ];
 @endphp
 

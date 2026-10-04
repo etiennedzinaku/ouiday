@@ -37,6 +37,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    @include('partials.favicons')
     <title>{{ $couple }} · Invitation pour {{ $guest->display_name }}</title>
 
     {{-- Lien personnel : jamais indexé, jamais transmis aux sites externes (Google Maps...). --}}

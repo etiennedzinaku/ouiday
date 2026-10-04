@@ -161,8 +161,9 @@ class CoupleGuestsTest extends TestCase
 
     public function test_envoi_en_serie_par_groupe(): void
     {
-        Guest::factory()->for($this->wedding)->create(['display_name' => 'Tante Yawa', 'phone' => '90 12 34 56']);
-        Guest::factory()->for($this->wedding)->create(['display_name' => 'Komla', 'invitation_sent_at' => now()]);
+        // Noms complets fixés : un nom tiré au hasard pourrait contenir « Komla ».
+        Guest::factory()->for($this->wedding)->create(['display_name' => 'Tante Yawa', 'full_name' => 'Yawa Agbodjan', 'phone' => '90 12 34 56']);
+        Guest::factory()->for($this->wedding)->create(['display_name' => 'Komla', 'full_name' => 'Komla Amouzou', 'invitation_sent_at' => now()]);
         Guest::factory()->create(['display_name' => 'Invité secret']);
 
         // Sans groupe choisi : les compteurs, pas encore de file.

@@ -70,6 +70,13 @@ class TicketPdf
                 'accent' => '#C88A94', 'accent_dark' => '#A0606C', 'title' => '#A0606C',
                 'band' => ['#C88A94', '#FBF3F1', '#6F8F72', '#FBF3F1', '#E9B9C0', '#FBF3F1'],
             ],
+            WeddingTheme::MokaChampagne => [
+                'fonts' => ['title' => ['Italiana', 'Italiana-Regular.ttf'], 'script' => ['Allura', 'Allura-Regular.ttf'], 'body' => ['EB Garamond', 'EBGaramond-Regular.ttf'], 'italic' => ['EB Garamond', 'EBGaramond-Italic.ttf']],
+                'bg' => '#F7F2EB', 'on_bg' => '#3B2A22', 'muted' => '#7A6253',
+                'paper' => '#FFFDF9', 'ink' => '#3B2A22', 'ink_soft' => '#7A6253',
+                'accent' => '#A47864', 'accent_dark' => '#6F4E3D', 'title' => '#6F4E3D',
+                'band' => ['#A47864', '#F7F2EB', '#C9A97C', '#F7F2EB'],
+            ],
         };
 
         // Couleurs personnalisées : mêmes règles de contraste que sur la page invité.

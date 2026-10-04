@@ -150,26 +150,31 @@
     }
 
     /* ---------------------------------------------------------------
-     | Compte à rebours : chiffres et anneaux dorés.
+     | Compte à rebours : chaque chiffre qui change défile en place.
      | --------------------------------------------------------------- */
     var countdown = document.querySelector('[data-countdown]');
     if (countdown && !countdown.hidden) {
         var target = new Date(countdown.getAttribute('data-countdown')).getTime();
-        var get = function (u) {
-            return { num: countdown.querySelector('[data-unit="' + u + '"]'), ring: countdown.querySelector('[data-ring="' + u + '"]') };
-        };
-        var units = { days: get('days'), hours: get('hours'), minutes: get('minutes'), seconds: get('seconds') };
+        var units = {};
+        ['days', 'hours', 'minutes', 'seconds'].forEach(function (u) {
+            units[u] = countdown.querySelector('[data-unit="' + u + '"]');
+        });
         var pad = function (n) { return String(n).padStart(2, '0'); };
-        var set = function (u, value, max) {
-            units[u].num.textContent = u === 'days' ? value : pad(value);
-            units[u].ring.parentNode.parentNode.style.setProperty('--p', Math.min(1, value / max));
+        var set = function (u, value) {
+            var el = units[u], text = u === 'days' ? String(value) : pad(value);
+            if (!el || el.textContent === text) return;
+            el.textContent = text;
+            if (reduceMotion) return;
+            el.classList.remove('is-rolling');
+            void el.offsetWidth; // relance l'animation
+            el.classList.add('is-rolling');
         };
         var tick = function () {
             var diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
-            set('days', Math.floor(diff / 86400), 365);
-            set('hours', Math.floor(diff % 86400 / 3600), 24);
-            set('minutes', Math.floor(diff % 3600 / 60), 60);
-            set('seconds', diff % 60, 60);
+            set('days', Math.floor(diff / 86400));
+            set('hours', Math.floor(diff % 86400 / 3600));
+            set('minutes', Math.floor(diff % 3600 / 60));
+            set('seconds', diff % 60);
             if (diff === 0) {
                 countdown.hidden = true;
                 document.querySelector('[data-countdown-done]').hidden = false;
