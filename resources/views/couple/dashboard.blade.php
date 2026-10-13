@@ -1,4 +1,4 @@
-{{-- Tableau de bord du couple (la gestion des invités arrive en phase 4). --}}
+{{-- Tableau de bord du mariage : chiffres clés, alertes, réponses par événement, jour J. --}}
 @php
     $total = max($stats['total'], 1);
     $answered = $stats['confirmed'] + $stats['declined'];
@@ -7,6 +7,20 @@
 @endphp
 
 <x-app-layout>
+    @if (session('status'))
+        <div class="mb-6 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">{{ session('status') }}</div>
+    @endif
+
+    @include('couple.partials.plan-banner')
+
+    {{-- Alertes : liens transférés. --}}
+    @if ($sharedAlerts > 0)
+        <a href="{{ route('couple.guests.index', ['filtre' => 'transfere']) }}" class="mb-6 flex items-center justify-between gap-4 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-700 ring-1 ring-amber-500/20 transition hover:ring-amber-500/50">
+            <span><strong>⚠ {{ $sharedAlerts }} invitation{{ $sharedAlerts > 1 ? 's ont' : ' a' }} été ouverte{{ $sharedAlerts > 1 ? 's' : '' }} sur plusieurs téléphones.</strong> Le lien a peut-être été transféré : vérifiez, et créez un nouveau lien si besoin.</span>
+            <span aria-hidden="true">→</span>
+        </a>
+    @endif
+
     {{-- Bandeau : les mariés, la date et le compte à rebours. --}}
     <section class="pattern-lattice relative overflow-hidden rounded-[2rem] bg-ink-900 px-6 py-10 text-ivory-50 shadow-lift sm:px-12 sm:py-14">
         <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-500/15 blur-3xl"></div>
@@ -98,13 +112,23 @@
         </div>
     </section>
 
-    {{-- Raccourcis vers la gestion des invités. --}}
-    <section class="mt-6 grid gap-3 sm:grid-cols-3">
-        @foreach ([
-            ['couple.guests.index', ['filtre' => 'non_envoye'], 'Envoyer les invitations', ($stats['total'] - $stats['sent']).' pas encore envoyée(s)'],
-            ['couple.guests.index', ['filtre' => 'en_attente'], 'Relancer les retardataires', $stats['pending'].' en attente de réponse'],
+    {{-- Raccourcis : avant le mariage, l'envoi et les relances ; après, les remerciements et l'album. --}}
+    @php
+        $shortcuts = $isOver ? [
+            ['couple.guests.send', ['groupe' => 'merci'], 'Remercier vos invités', $checkin['guests_in'].' invité(s) venu(s), un message chacun'],
+            ['couple.album', [], 'L\'album photo', $photosCount.' photo(s) partagée(s) par vos invités'],
+            ['couple.gifts', [], 'La cagnotte', $giftsCount.' participation(s) déclarée(s)'],
+        ] : [
+            ['couple.guests.send', ['groupe' => 'non_envoye'], 'Envoyer les invitations', ($stats['total'] - $stats['sent']).' pas encore envoyée(s)'],
+            ['couple.guests.send', ['groupe' => 'en_attente'], 'Relancer les retardataires', $stats['pending'].' en attente de réponse'],
             ['couple.guests.create', [], 'Ajouter un invité', 'ou importer une liste Excel'],
-        ] as [$route, $params, $label, $hint])
+            ['couple.seating', [], 'Plan de tables', 'Placez vos invités dans la salle'],
+            ['couple.live', [], 'Le jour J en direct', 'Suivez les arrivées en temps réel'],
+            ['couple.gifts', [], 'La cagnotte', $giftsCount.' participation(s) déclarée(s)'],
+        ];
+    @endphp
+    <section class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach ($shortcuts as [$route, $params, $label, $hint])
             <a href="{{ route($route, $params) }}" class="card group flex items-center justify-between gap-4 p-5 transition hover:shadow-lift">
                 <span>
                     <span class="block font-semibold text-ink-900">{{ $label }}</span>
@@ -170,9 +194,15 @@
                         </p>
                         <h3 class="mt-1 font-serif text-2xl text-ink-900">{{ $event->title }}</h3>
                         <p class="mt-1 text-sm text-ink-600">{{ $event->venue_name }}@if ($event->address) <span class="text-ink-400">— {{ $event->address }}</span>@endif</p>
+                        @php $es = $eventStats[$event->id] ?? ['confirmed' => 0, 'declined' => 0, 'expected_people' => 0]; @endphp
                         <div class="mt-3 flex flex-wrap gap-2 text-xs">
                             <span class="rounded-full bg-ivory-100 px-3 py-1 font-medium text-ink-600">{{ $event->type->label() }}</span>
                             <span class="rounded-full bg-ivory-100 px-3 py-1 font-medium text-ink-600">{{ $event->guests_count }} invité(s) convié(s)</span>
+                            {{-- Réponse par événement : le compte exact pour le traiteur. --}}
+                            <span class="rounded-full bg-sage-50 px-3 py-1 font-semibold text-sage-700">{{ $es['expected_people'] }} personne{{ $es['expected_people'] > 1 ? 's' : '' }} attendue{{ $es['expected_people'] > 1 ? 's' : '' }}</span>
+                            @if ($es['declined'])
+                                <span class="rounded-full bg-clay-50 px-3 py-1 font-medium text-clay-700">{{ $es['declined'] }} absent{{ $es['declined'] > 1 ? 's' : '' }}</span>
+                            @endif
                             @if ($event->dress_code)
                                 <span class="rounded-full bg-gold-100 px-3 py-1 font-medium text-gold-700">{{ $event->dress_code }}</span>
                             @endif
@@ -206,4 +236,22 @@
             </div>
         </section>
     </div>
+
+    {{-- Préférences : e-mails à chaque réponse ou récapitulatif du soir. --}}
+    <form method="POST" action="{{ route('couple.settings') }}" class="card mt-8 flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+        @csrf @method('PUT')
+        <div>
+            <p class="eyebrow">Notifications</p>
+            <h2 class="mt-2 font-serif text-2xl text-ink-900">Être prévenus des réponses</h2>
+            <p class="mt-1 max-w-xl text-sm text-ink-500">Chaque réponse s'affiche dans la cloche, en haut de l'écran. Par e-mail ({{ Auth::user()->email }}), choisissez le rythme qui vous convient.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <select name="notify_mode" aria-label="Fréquence des e-mails" class="rounded-full border-ivory-300 bg-white py-2.5 pl-4 pr-10 text-sm font-semibold text-ink-800 focus:border-gold-400 focus:ring-gold-100">
+                @foreach (\App\Enums\NotifyMode::cases() as $mode)
+                    <option value="{{ $mode->value }}" @selected($wedding->notify_mode === $mode)>{{ $mode->label() }}</option>
+                @endforeach
+            </select>
+            <x-primary-button class="py-2.5">Enregistrer</x-primary-button>
+        </div>
+    </form>
 </x-app-layout>

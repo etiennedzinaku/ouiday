@@ -16,11 +16,15 @@ enum UserRole: string
     /** Les mariés : gèrent leurs invités et suivent les réponses. */
     case Couple = 'couple';
 
+    /** Organisateur de mariages (wedding planner) : gère plusieurs mariages. */
+    case Organisateur = 'organisateur';
+
     public function label(): string
     {
         return match ($this) {
             self::Admin => 'Administrateur',
             self::Couple => 'Couple',
+            self::Organisateur => 'Organisateur',
         };
     }
 }

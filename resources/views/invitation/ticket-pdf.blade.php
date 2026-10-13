@@ -13,9 +13,10 @@
     );
     $people = $guest->expected_people;
     $date = $wedding->wedding_date;
+    $isEnglish = app()->getLocale() === 'en';
 @endphp
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <title>Invitation · {{ $wedding->couple_names }} · {{ $guest->display_name }}</title>
@@ -81,30 +82,31 @@
     <div class="frame-inner"></div>
 
     <div class="page">
-        <p class="eyebrow">Invitation personnelle pour</p>
+        <p class="eyebrow">{{ __('Invitation personnelle pour') }}</p>
         <p class="guest">{{ $guest->display_name }}</p>
 
         @if ($wedding->families_line)
-            <p class="families">LES FAMILLES {{ $wedding->families_line }}</p>
-            <p class="intro">ont l'honneur et la joie de vous convier au mariage de leurs enfants</p>
+            <p class="families">{{ mb_strtoupper(__('Les familles')) }} {{ $wedding->families_line }}</p>
+            <p class="intro">{{ __('ont l\'honneur et la joie de vous convier au mariage de leurs enfants') }}</p>
         @endif
 
         <p class="names">{{ $wedding->couple_names }}</p>
         <div class="rule"></div>
-        <p class="date">{{ ucfirst($date->translatedFormat('l j F Y')) }}</p>
-        <p class="place">Lomé · Togo</p>
+        <p class="date">{{ $isEnglish ? $date->translatedFormat('l, F j, Y') : ucfirst($date->translatedFormat('l j F Y')) }}</p>
+        @if ($wedding->city)<p class="place">{{ $wedding->city }}</p>@endif
 
         <table class="ticket">
             <tr>
-                <td class="qr"><img src="{{ $qr }}" alt="QR code d'entrée"></td>
+                <td class="qr"><img src="{{ $qr }}" alt="{{ __('QR code d\'entrée') }}"></td>
                 <td class="ticket-info">
-                    <p class="ticket-title">Billet d'entrée</p>
-                    <p class="people">{{ $people }} personne{{ $people > 1 ? 's' : '' }}</p>
+                    <p class="ticket-title">{{ __('Billet d\'entrée') }}</p>
+                    <p class="people">{{ trans_choice(':count personne|:count personnes', $people, ['count' => $people]) }}</p>
                     @if ($guest->table_name)
                         <p class="table-name">{{ $guest->table_name }}</p>
                     @endif
                     <p class="code">{{ $guest->checkin_code_formatted }}</p>
-                    <p class="hint">À présenter à l'accueil, sur papier ou sur votre téléphone.</p>
+                    <p class="hint">{{ __('À présenter à l\'accueil, sur papier ou sur votre téléphone.') }}</p>
+                    <p class="hint"><strong>{{ __('Billet personnel · ne pas transférer') }}</strong></p>
                 </td>
             </tr>
         </table>
@@ -113,7 +115,7 @@
             <table class="program">
                 @foreach ($events as $event)
                     <tr>
-                        <td class="when">{{ ucfirst($event->starts_at->translatedFormat('D j M')) }} · {{ $event->starts_at->format('H\hi') }}</td>
+                        <td class="when">{{ $isEnglish ? $event->starts_at->translatedFormat('D, M j').' · '.$event->starts_at->format('g:i A') : ucfirst($event->starts_at->translatedFormat('D j M')).' · '.$event->starts_at->format('H\hi') }}</td>
                         <td class="what"><strong>{{ $event->title }}</strong><br><span class="venue">{{ $event->venue_name }}</span></td>
                     </tr>
                 @endforeach
@@ -122,7 +124,7 @@
     </div>
 
     <div class="footer">
-        <p>Invitation créée avec OuiDay</p>
+        <p>{{ __('Invitation créée avec') }} OuiDay</p>
     </div>
 
     <div class="band band-bottom">

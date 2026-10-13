@@ -2,8 +2,8 @@
 @if (filled($wedding->love_story))
     <section class="story">
         <div class="section-head" data-reveal="up">
-            <p class="eyebrow">Il était une fois</p>
-            <h2 class="section-title script">Notre histoire</h2>
+            <p class="eyebrow">{{ __('Il était une fois') }}</p>
+            <h2 class="section-title script">{{ __('Notre histoire') }}</h2>
             @include($theme->view('divider'))
         </div>
         <div class="story-text">

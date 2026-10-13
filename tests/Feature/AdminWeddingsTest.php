@@ -44,22 +44,39 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame(24, strlen($wedding->checkin_key));
     }
 
-    public function test_un_couple_ne_peut_pas_administrer(): void
+    public function test_un_couple_modifie_sa_fiche_mais_pas_celle_d_un_autre(): void
     {
-        $wedding = Wedding::factory()->create();
+        $wedding = Wedding::factory()->create(['theme' => WeddingTheme::RoyalKente]);
+        $other = Wedding::factory()->create();
 
-        $this->actingAs($wedding->user)->get("/admin/mariages/{$wedding->id}")->assertForbidden();
-        $this->actingAs($wedding->user)->put("/admin/mariages/{$wedding->id}/apparence", ['theme' => 'jardin_floral'])->assertForbidden();
+        $this->actingAs($wedding->user)->get("/mariages/{$wedding->id}")->assertOk();
+        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertRedirect();
+        $this->assertSame(WeddingTheme::JardinFloral, $wedding->fresh()->theme);
+
+        $this->actingAs($wedding->user)->get("/mariages/{$other->id}")->assertForbidden();
+        $this->actingAs($wedding->user)->put("/mariages/{$other->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertForbidden();
+    }
+
+    public function test_seul_l_admin_met_une_invitation_hors_ligne(): void
+    {
+        $wedding = Wedding::factory()->create(['is_active' => true]);
+
+        $this->actingAs($wedding->user)->patch("/admin/mariages/{$wedding->id}/activation")->assertForbidden();
+        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/acces", ['checkin_pin' => '135790'])->assertRedirect();
+
+        $wedding->refresh();
+        $this->assertTrue($wedding->is_active);
+        $this->assertSame('135790', $wedding->checkin_pin);
     }
 
     public function test_fiche_et_sections(): void
     {
         $wedding = Wedding::factory()->create(['theme' => WeddingTheme::RoyalKente]);
 
-        $this->actingAs($this->admin)->get("/admin/mariages/{$wedding->id}")->assertOk()->assertSee('Style, thème et couleurs');
+        $this->actingAs($this->admin)->get("/mariages/{$wedding->id}")->assertOk()->assertSee('Style, thème et couleurs');
 
         // Apparence : style, thème + couleurs personnalisées (valeur cochée uniquement).
-        $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/apparence", [
+        $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/apparence", [
             'layout' => 'livret', 'theme' => 'jardin_floral', 'use_accent' => '1', 'accent' => '7a1f3d', 'background' => '#123456',
         ])->assertRedirect();
         $wedding->refresh();
@@ -68,7 +85,7 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame(['accent' => '#7A1F3D'], $wedding->custom_colors);
 
         // Contenus : Mobile Money normalisé, lignes vides ignorées.
-        $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/contenus", [
+        $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/contenus", [
             'welcome_message' => 'Bienvenue !',
             'protocol_phone' => '97 88 99 00',
             'mobile_money' => [
@@ -84,12 +101,12 @@ class AdminWeddingsTest extends TestCase
         $this->assertTrue($wedding->guestbook_enabled);
 
         // Accès : PIN et désactivation.
-        $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/acces", ['checkin_pin' => '135790'])->assertRedirect();
+        $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/acces", ['checkin_pin' => '135790'])->assertRedirect();
         $wedding->refresh();
         $this->assertSame('135790', $wedding->checkin_pin);
         $this->assertFalse($wedding->is_active);
 
-        $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/acces", ['checkin_pin' => '12'])->assertSessionHasErrors('checkin_pin');
+        $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/acces", ['checkin_pin' => '12'])->assertSessionHasErrors('checkin_pin');
     }
 
     public function test_activation_rapide(): void
@@ -105,7 +122,7 @@ class AdminWeddingsTest extends TestCase
         $wedding = Wedding::factory()->create();
         $guest = Guest::factory()->for($wedding)->create();
 
-        $this->actingAs($this->admin)->post("/admin/mariages/{$wedding->id}/evenements", [
+        $this->actingAs($this->admin)->post("/mariages/{$wedding->id}/evenements", [
             'type' => 'dot', 'title' => 'Cérémonie de la dot', 'starts_at' => '2027-01-14T15:00',
             'venue_name' => 'Maison familiale', 'invite_everyone' => '1',
         ])->assertRedirect();
@@ -114,15 +131,15 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame('15:00', $event->starts_at->format('H:i'));
         $this->assertTrue($guest->events->contains($event)); // convié automatiquement
 
-        $this->actingAs($this->admin)->put("/admin/mariages/{$wedding->id}/evenements/{$event->id}", [
+        $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/evenements/{$event->id}", [
             'type' => 'dot', 'title' => 'Dot', 'starts_at' => '2027-01-14T16:00', 'venue_name' => 'Maison', 'google_maps_url' => 'javascript:alert(1)',
         ])->assertSessionHasErrors('google_maps_url');
 
         // Un événement d'un autre mariage n'est pas modifiable via cette fiche.
         $foreign = Event::factory()->create();
-        $this->actingAs($this->admin)->delete("/admin/mariages/{$wedding->id}/evenements/{$foreign->id}")->assertNotFound();
+        $this->actingAs($this->admin)->delete("/mariages/{$wedding->id}/evenements/{$foreign->id}")->assertNotFound();
 
-        $this->actingAs($this->admin)->delete("/admin/mariages/{$wedding->id}/evenements/{$event->id}")->assertRedirect();
+        $this->actingAs($this->admin)->delete("/mariages/{$wedding->id}/evenements/{$event->id}")->assertRedirect();
         $this->assertSame(0, $wedding->events()->count());
     }
 
@@ -130,7 +147,7 @@ class AdminWeddingsTest extends TestCase
     {
         $wedding = Wedding::factory()->create(['user_id' => null]);
 
-        $response = $this->actingAs($this->admin)->post("/admin/mariages/{$wedding->id}/compte-couple", [
+        $response = $this->actingAs($this->admin)->post("/mariages/{$wedding->id}/compte-couple", [
             'name' => 'Yao & Akossiwa', 'email' => 'yao@example.com', 'phone' => '90 11 22 33',
         ])->assertRedirect();
 
@@ -147,7 +164,7 @@ class AdminWeddingsTest extends TestCase
         $this->post('/login', ['email' => 'yao@example.com', 'password' => $credentials['password']])->assertRedirect('/dashboard');
 
         // Nouveau mot de passe.
-        $reset = $this->actingAs($this->admin)->post("/admin/mariages/{$wedding->id}/compte-couple/mot-de-passe");
+        $reset = $this->actingAs($this->admin)->post("/mariages/{$wedding->id}/compte-couple/mot-de-passe");
         $newPassword = $reset->getSession()->get('credentials')['password'];
         $this->assertTrue(Hash::check($newPassword, $user->fresh()->password));
         $this->assertFalse(Hash::check($credentials['password'], $user->fresh()->password));
@@ -158,7 +175,7 @@ class AdminWeddingsTest extends TestCase
         Storage::fake('public');
         $wedding = Wedding::factory()->create();
 
-        $this->actingAs($this->admin)->post("/admin/mariages/{$wedding->id}/medias", [
+        $this->actingAs($this->admin)->post("/mariages/{$wedding->id}/medias", [
             'cover_photo' => UploadedFile::fake()->image('photo.jpg', 2000, 3000),
             'music_file' => UploadedFile::fake()->create('chanson.mp3', 500, 'audio/mpeg'),
         ])->assertRedirect();
@@ -178,10 +195,10 @@ class AdminWeddingsTest extends TestCase
     {
         $wedding = Wedding::factory()->create(['theme' => WeddingTheme::RoyalKente]);
 
-        $this->actingAs($this->admin)->get("/admin/mariages/{$wedding->id}/apercu?theme=elegance_or&accent=7A1F3D")
+        $this->actingAs($this->admin)->get("/mariages/{$wedding->id}/apercu?theme=elegance_or&accent=7A1F3D")
             ->assertOk()
             ->assertSee('APERÇU', false)
-            ->assertSee('Pinyon+Script', false)
+            ->assertSee("font-family: 'Pinyon Script'", false)
             ->assertSee('--accent:#7A1F3D', false);
 
         // Rien n'est enregistré.

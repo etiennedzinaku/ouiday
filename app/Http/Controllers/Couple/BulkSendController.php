@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Envoi en série des invitations sur WhatsApp.
+ * Envoi en série sur WhatsApp : invitations, relances et remerciements.
  *
  * WhatsApp ne permet pas d'envoyer des messages personnalisés à plusieurs
  * personnes d'un coup depuis un lien (il faudrait l'API payante de Meta).
@@ -19,12 +19,15 @@ use Illuminate\View\View;
  */
 class BulkSendController extends CoupleController
 {
-    /** Groupes proposés : clé => [titre, description]. */
+    /**
+     * Groupes proposés : clé => [titre, description, filtre de la liste, type de message].
+     */
     public const SEGMENTS = [
-        'non_envoye' => ['Pas encore envoyées', 'Ceux qui n\'ont pas encore reçu leur invitation.'],
-        'en_attente' => ['Sans réponse', 'Relancer ceux qui n\'ont pas encore répondu.'],
-        'non_ouvert' => ['Pas encore ouvertes', 'Ceux qui n\'ont pas encore ouvert leur lien.'],
-        'tous' => ['Tout le monde', 'Toute votre liste, du premier au dernier.'],
+        'non_envoye' => ['Pas encore envoyées', 'Ceux qui n\'ont pas encore reçu leur invitation.', 'non_envoye', WhatsAppMessage::INVITATION],
+        'en_attente' => ['Relance des retardataires', 'Un petit rappel à ceux qui ont reçu l\'invitation mais n\'ont pas répondu.', 'relance', WhatsAppMessage::RELANCE],
+        'non_ouvert' => ['Pas encore ouvertes', 'Ceux qui n\'ont pas encore ouvert leur lien.', 'non_ouvert', WhatsAppMessage::INVITATION],
+        'tous' => ['Tout le monde', 'Toute votre liste, du premier au dernier.', null, WhatsAppMessage::INVITATION],
+        'merci' => ['Remerciements', 'Après le mariage : un merci aux invités venus, avec le lien de l\'album photo.', 'arrive', WhatsAppMessage::MERCI],
     ];
 
     public function __invoke(Request $request): View
@@ -32,10 +35,13 @@ class BulkSendController extends CoupleController
         $wedding = $this->wedding($request);
         $segment = array_key_exists($request->query('groupe'), self::SEGMENTS) ? $request->query('groupe') : null;
 
-        $counts = collect(self::SEGMENTS)->map(fn ($s, $key) => $wedding->guests()->filter($key === 'tous' ? null : $key)->count());
+        $counts = collect(self::SEGMENTS)->map(fn ($s) => $wedding->guests()->filter($s[2])->count());
+
+        $kind = $segment ? self::SEGMENTS[$segment][3] : WhatsAppMessage::INVITATION;
+        $sentColumn = WhatsAppMessage::sentColumn($kind);
 
         $queue = $segment === null ? collect() : $wedding->guests()
-            ->filter($segment === 'tous' ? null : $segment)
+            ->filter(self::SEGMENTS[$segment][2])
             ->orderBy('display_name')
             ->get()
             ->map(fn (Guest $guest) => [
@@ -44,9 +50,9 @@ class BulkSendController extends CoupleController
                 'fullName' => $guest->full_name,
                 'phoneLabel' => $guest->phone ? PhoneNumber::format($guest->phone) : null,
                 'phone' => PhoneNumber::forWhatsApp($guest->phone),
-                'text' => WhatsAppMessage::render($guest, $wedding),
-                'markUrl' => route('couple.guests.sent', $guest),
-                'alreadySent' => $guest->invitation_sent_at !== null,
+                'text' => WhatsAppMessage::render($guest, $wedding, $kind),
+                'markUrl' => route('couple.guests.sent', [$guest, 'type' => $kind]),
+                'alreadySent' => $guest->{$sentColumn} !== null,
             ])
             ->values();
 
@@ -55,6 +61,8 @@ class BulkSendController extends CoupleController
             'segment' => $segment,
             'counts' => $counts,
             'queue' => $queue,
+            'kind' => $kind,
+            'isOver' => $wedding->isOver(),
         ]);
     }
 }

@@ -11,8 +11,7 @@
         <meta name="robots" content="noindex">
         <title>@yield('title') · OuiDay</title>
         @include('partials.favicons')
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500i|manrope:400,600&display=swap" rel="stylesheet" />
+        @include('partials.fonts', ['set' => 'brand'])
         <style>
             *{box-sizing:border-box;margin:0}
             body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;

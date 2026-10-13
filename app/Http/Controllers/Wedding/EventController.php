@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Wedding;
 
 use App\Enums\EventType;
 use App\Http\Controllers\Controller;
@@ -70,7 +70,7 @@ class EventController extends Controller
 
     private function back(Wedding $wedding, string $message): RedirectResponse
     {
-        return redirect()->to(route('admin.weddings.edit', $wedding).'#programme')
+        return redirect()->to(route('weddings.edit', $wedding).'#programme')
             ->with('status', $message)
             ->with('section', 'programme');
     }

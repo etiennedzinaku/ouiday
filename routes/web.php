@@ -1,20 +1,34 @@
 <?php
 
-use App\Http\Controllers\Admin\CoupleAccountController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\EventController;
-use App\Http\Controllers\Admin\PreviewController;
-use App\Http\Controllers\Admin\WeddingController;
+use App\Http\Controllers\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Admin\WeddingController as AdminWeddingController;
+use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\CheckinController;
+use App\Http\Controllers\Couple\AlbumController as CoupleAlbumController;
 use App\Http\Controllers\Couple\BulkSendController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\Couple\ExportController;
+use App\Http\Controllers\Couple\GiftController;
 use App\Http\Controllers\Couple\GuestController;
 use App\Http\Controllers\Couple\ImportController;
+use App\Http\Controllers\Couple\LiveController;
 use App\Http\Controllers\Couple\MessageController;
+use App\Http\Controllers\Couple\PlanController;
+use App\Http\Controllers\Couple\SeatingController;
+use App\Http\Controllers\Couple\SettingsController;
+use App\Http\Controllers\Couple\TrashController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RegisterWeddingController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\Wedding\CoupleAccountController;
+use App\Http\Controllers\Wedding\EventController;
+use App\Http\Controllers\Wedding\PreviewController;
+use App\Http\Controllers\Wedding\WeddingController;
 use App\Models\Guest;
 use App\Support\OgImage;
 use Illuminate\Support\Facades\Route;
@@ -30,35 +44,50 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+// Langue des pages publiques (français / anglais), mémorisée un an.
+Route::get('/langue/{locale}', function (string $locale) {
+    return back()->withCookie(cookie()->forever('ouiday_lang', $locale));
+})->whereIn('locale', ['fr', 'en'])->name('locale');
+
+// Inscription : un couple (ou un organisateur) crée son compte et son invitation.
+Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+    Route::get('/inscription', [RegisterWeddingController::class, 'create'])->name('signup');
+    Route::post('/inscription', [RegisterWeddingController::class, 'store'])->name('signup.store');
+});
+
 /*
 | Invitation d'un invité : accès uniquement par son lien unique, sans compte.
 | Le jeton fait exactement 32 caractères alphanumériques.
 */
-Route::get('/i/{guest:token}', [InvitationController::class, 'show'])
-    ->where('guest', '[A-Za-z0-9]{32}')
-    ->name('invitation.show');
-
-Route::get('/i/{guest:token}/agenda/{event}.ics', [InvitationController::class, 'calendar'])
-    ->where('guest', '[A-Za-z0-9]{32}')
-    ->whereNumber('event')
-    ->name('invitation.calendar');
-
-// Invitation PDF avec billet d'entrée (invités confirmés uniquement).
-Route::get('/i/{guest:token}/invitation.pdf', [InvitationController::class, 'ticket'])
-    ->where('guest', '[A-Za-z0-9]{32}')
-    ->middleware('throttle:20,1')
-    ->name('invitation.ticket');
-
-Route::post('/i/{guest:token}', [InvitationController::class, 'respond'])
-    ->where('guest', '[A-Za-z0-9]{32}')
-    ->middleware('throttle:rsvp')
-    ->name('invitation.respond');
+Route::prefix('/i/{guest:token}')
+    ->where(['guest' => '[A-Za-z0-9]{32}'])
+    ->name('invitation.')
+    ->group(function () {
+        Route::get('/', [InvitationController::class, 'show'])->name('show');
+        Route::post('/', [InvitationController::class, 'respond'])->middleware('throttle:rsvp')->name('respond');
+        Route::get('/agenda/{event}.ics', [InvitationController::class, 'calendar'])->whereNumber('event')->name('calendar');
+        // Invitation PDF avec billet d'entrée (invités confirmés uniquement).
+        Route::get('/invitation.pdf', [InvitationController::class, 'ticket'])->middleware('throttle:20,1')->name('ticket');
+        // « J'ai participé à la cagnotte ».
+        Route::post('/cadeau', [InvitationController::class, 'gift'])->middleware('throttle:rsvp')->name('gift');
+        // Photos déposées dans l'album depuis l'invitation.
+        Route::post('/photos', [AlbumController::class, 'storeFromInvitation'])->middleware('throttle:30,1')->name('photos');
+    });
 
 // Page « billet » ouverte quand on scanne un QR code avec un appareil photo ordinaire.
 Route::get('/billet/{code}', [TicketController::class, 'show'])
     ->where('code', '[A-Za-z0-9-]{12,16}')
     ->middleware('throttle:60,1')
     ->name('ticket.show');
+
+// Album partagé : QR code posé sur les tables, ouvert à tous les invités présents.
+Route::prefix('/album/{wedding:album_key}')
+    ->where(['wedding' => '[A-Za-z0-9]{24}'])
+    ->name('album.')
+    ->group(function () {
+        Route::get('/', [AlbumController::class, 'show'])->name('show');
+        Route::post('/', [AlbumController::class, 'store'])->middleware('throttle:30,1')->name('store');
+    });
 
 /*
 | Accueil des invités le jour J : lien secret + code PIN, sans compte.
@@ -73,16 +102,27 @@ Route::prefix('/accueil/{wedding:checkin_key}')
         Route::post('/scan', [CheckinController::class, 'scan'])->middleware('throttle:240,1')->name('scan');
         Route::get('/recherche', [CheckinController::class, 'search'])->middleware('throttle:120,1')->name('search');
         Route::post('/invites/{guest}', [CheckinController::class, 'admitGuest'])->middleware('throttle:240,1')->name('admit');
+        // Mode hors ligne : liste des invités téléchargée, entrées envoyées au retour du réseau.
+        Route::get('/donnees', [CheckinController::class, 'offlineData'])->middleware('throttle:60,1')->name('data');
+        Route::post('/synchro', [CheckinController::class, 'sync'])->middleware('throttle:60,1')->name('sync');
+        Route::get('/sw.js', [CheckinController::class, 'serviceWorker'])->name('sw');
     });
+
+// Retour du prestataire de paiement (le statut est toujours revérifié auprès de lui).
+Route::get('/paiement/{payment}/retour', [PaymentController::class, 'callback'])->name('payment.callback');
 
 /*
 | Après connexion, Breeze redirige vers « dashboard » : on aiguille
 | ensuite chaque compte vers son espace selon son rôle.
 */
 Route::get('/dashboard', function () {
-    return request()->user()->isAdmin()
-        ? redirect()->route('admin.dashboard')
-        : redirect()->route('couple.dashboard');
+    $user = request()->user();
+
+    return match (true) {
+        $user->isAdmin() => redirect()->route('admin.dashboard'),
+        $user->isOrganizer() => redirect()->route('organizer.dashboard'),
+        default => redirect()->route('couple.dashboard'),
+    };
 })->middleware('auth')->name('dashboard');
 
 // Espace administrateur (gérant de la plateforme).
@@ -91,31 +131,49 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
-
-        // Mariages : création, fiche en sections, activation.
-        Route::get('/mariages/nouveau', [WeddingController::class, 'create'])->name('weddings.create');
-        Route::post('/mariages', [WeddingController::class, 'store'])->name('weddings.store');
-        Route::get('/mariages/{wedding}', [WeddingController::class, 'edit'])->name('weddings.edit');
-        Route::put('/mariages/{wedding}/informations', [WeddingController::class, 'updateInfo'])->name('weddings.info');
-        Route::put('/mariages/{wedding}/apparence', [WeddingController::class, 'updateDesign'])->name('weddings.design');
-        Route::put('/mariages/{wedding}/contenus', [WeddingController::class, 'updateContent'])->name('weddings.content');
-        Route::post('/mariages/{wedding}/medias', [WeddingController::class, 'updateMedia'])->name('weddings.media');
-        Route::put('/mariages/{wedding}/acces', [WeddingController::class, 'updateAccess'])->name('weddings.access');
-        Route::patch('/mariages/{wedding}/activation', [WeddingController::class, 'toggle'])->name('weddings.toggle');
-        Route::get('/mariages/{wedding}/apercu', PreviewController::class)->name('weddings.preview');
-
-        // Programme du mariage.
-        Route::post('/mariages/{wedding}/evenements', [EventController::class, 'store'])->name('events.store');
-        Route::put('/mariages/{wedding}/evenements/{event}', [EventController::class, 'update'])->name('events.update');
-        Route::delete('/mariages/{wedding}/evenements/{event}', [EventController::class, 'destroy'])->name('events.destroy');
-
-        // Compte de connexion du couple.
-        Route::post('/mariages/{wedding}/compte-couple', [CoupleAccountController::class, 'store'])->name('couple-account.store');
-        Route::post('/mariages/{wedding}/compte-couple/mot-de-passe', [CoupleAccountController::class, 'resetPassword'])->name('couple-account.reset');
+        Route::get('/mariages/nouveau', [AdminWeddingController::class, 'create'])->name('weddings.create');
+        Route::post('/mariages', [AdminWeddingController::class, 'store'])->name('weddings.store');
+        Route::patch('/mariages/{wedding}/activation', [AdminWeddingController::class, 'toggle'])->name('weddings.toggle');
+        // Formule offerte ou payée en espèces.
+        Route::put('/mariages/{wedding}/formule', AdminPlanController::class)->name('weddings.plan');
     });
 
-// Espace du couple.
-Route::middleware(['auth', 'role:couple'])
+// Espace organisateur (wedding planner) : ses mariages.
+Route::middleware(['auth', 'role:organisateur'])
+    ->prefix('organisateur')
+    ->name('organizer.')
+    ->group(function () {
+        Route::get('/', [OrganizerDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/mariages', [OrganizerDashboardController::class, 'store'])->name('weddings.store');
+        Route::post('/mariages/{wedding}/gerer', [OrganizerDashboardController::class, 'select'])->name('weddings.select');
+    });
+
+/*
+| Fiche d'un mariage (textes, thème, programme, médias, accès) : admin,
+| couple et organisateur ; les droits sont vérifiés par WeddingPolicy.
+*/
+Route::middleware(['auth', 'role:admin,couple,organisateur'])
+    ->prefix('mariages/{wedding}')
+    ->name('weddings.')
+    ->group(function () {
+        Route::get('/', [WeddingController::class, 'edit'])->name('edit');
+        Route::put('/informations', [WeddingController::class, 'updateInfo'])->name('info');
+        Route::put('/apparence', [WeddingController::class, 'updateDesign'])->name('design');
+        Route::put('/contenus', [WeddingController::class, 'updateContent'])->name('content');
+        Route::post('/medias', [WeddingController::class, 'updateMedia'])->name('media');
+        Route::put('/acces', [WeddingController::class, 'updateAccess'])->name('access');
+        Route::get('/apercu', PreviewController::class)->name('preview');
+
+        Route::post('/evenements', [EventController::class, 'store'])->name('events.store');
+        Route::put('/evenements/{event}', [EventController::class, 'update'])->name('events.update');
+        Route::delete('/evenements/{event}', [EventController::class, 'destroy'])->name('events.destroy');
+
+        Route::post('/compte-couple', [CoupleAccountController::class, 'store'])->name('couple-account.store');
+        Route::post('/compte-couple/mot-de-passe', [CoupleAccountController::class, 'resetPassword'])->name('couple-account.reset');
+    });
+
+// Espace de gestion du mariage : le couple, ou l'organisateur sur le mariage choisi.
+Route::middleware(['auth', 'role:couple,organisateur'])
     ->prefix('mon-mariage')
     ->name('couple.')
     ->group(function () {
@@ -131,16 +189,56 @@ Route::middleware(['auth', 'role:couple'])
         Route::get('/invites/export', ExportController::class)->name('guests.export');
         Route::get('/invites/envoi', BulkSendController::class)->name('guests.send');
         Route::put('/invites/message-whatsapp', [GuestController::class, 'updateTemplate'])->name('guests.template.update');
+
+        // Corbeille : invités supprimés, restaurables pendant 30 jours.
+        Route::get('/invites/corbeille', [TrashController::class, 'index'])->name('guests.trash');
+        Route::post('/invites/corbeille/{guestId}', [TrashController::class, 'restore'])->whereNumber('guestId')->name('guests.restore');
+        Route::delete('/invites/corbeille/{guestId}', [TrashController::class, 'destroy'])->whereNumber('guestId')->name('guests.force-delete');
+
         Route::get('/invites/{guest}/modifier', [GuestController::class, 'edit'])->name('guests.edit');
         Route::put('/invites/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::delete('/invites/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
         Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
         Route::post('/invites/{guest}/envoyee', [GuestController::class, 'markSent'])->name('guests.sent');
+        Route::post('/invites/{guest}/nouveau-lien', [GuestController::class, 'regenerate'])->name('guests.regenerate');
 
         Route::get('/messages', MessageController::class)->name('messages');
+        Route::get('/cagnotte', GiftController::class)->name('gifts');
+
+        // Le jour J en direct.
+        Route::get('/jour-j', [LiveController::class, 'show'])->name('live');
+        Route::get('/jour-j/donnees', [LiveController::class, 'data'])->name('live.data');
+
+        // Plan de tables.
+        Route::get('/tables', [SeatingController::class, 'index'])->name('seating');
+        Route::post('/tables', [SeatingController::class, 'store'])->name('seating.store');
+        Route::put('/tables/{table}', [SeatingController::class, 'update'])->name('seating.update');
+        Route::patch('/tables/{table}/position', [SeatingController::class, 'move'])->name('seating.move');
+        Route::delete('/tables/{table}', [SeatingController::class, 'destroy'])->name('seating.destroy');
+        Route::patch('/tables/invites/{guest}', [SeatingController::class, 'assign'])->name('seating.assign');
+
+        // Album photo partagé : modération et téléchargement.
+        Route::get('/album', [CoupleAlbumController::class, 'index'])->name('album');
+        Route::patch('/album/{photo}', [CoupleAlbumController::class, 'toggle'])->name('album.toggle');
+        Route::delete('/album/{photo}', [CoupleAlbumController::class, 'destroy'])->name('album.destroy');
+        Route::get('/album/telecharger', [CoupleAlbumController::class, 'download'])->name('album.download');
+        Route::get('/album/qr-code', [CoupleAlbumController::class, 'qrCode'])->name('album.qr');
+
+        // Réglages : notifications, langue, mot de remerciement.
+        Route::put('/reglages', SettingsController::class)->name('settings');
+
+        // Formule et paiement.
+        Route::get('/formule', [PlanController::class, 'show'])->name('plan');
+        Route::post('/formule', [PlanController::class, 'checkout'])->name('plan.checkout');
+        Route::get('/formule/paiement/{payment}', [PlanController::class, 'simulation'])->name('plan.simulation');
+        Route::post('/formule/paiement/{payment}', [PlanController::class, 'confirmSimulation'])->name('plan.simulation.confirm');
     });
 
+// Notifications (cloche du menu) : couple, organisateur et admin.
 Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifications/lues', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
 });

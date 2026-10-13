@@ -1,14 +1,4 @@
 {{-- Espace admin : tous les mariages et leurs chiffres. --}}
-@php
-    // Pastille de couleur représentant chaque thème.
-    $swatches = [
-        'royal_kente' => 'from-[#C9A227] via-[#1F5135] to-[#7A3E1D]',
-        'elegance_or' => 'from-[#F7F1E5] via-[#E9DCC0] to-[#B98E3E]',
-        'jardin_floral' => 'from-[#F6D6DA] via-[#E8EEDF] to-[#C7B8E0]',
-        'moka_champagne' => 'from-[#F7F2EB] via-[#CFAE98] to-[#6F4E3D]',
-    ];
-@endphp
-
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -33,6 +23,10 @@
             ['À venir', $totals['upcoming']],
             ['Invités au total', $totals['guests']],
             ['Réponses reçues', $totals['answered']],
+            ['Formules payées', $totals['paid']],
+            ['Encaissé (FCFA)', number_format($totals['revenue'], 0, ',', ' ')],
+            ['Organisateurs', $totals['organizers']],
+            ['En essai', $totals['trial']],
         ] as [$label, $value])
             <div class="card p-5 sm:p-6">
                 <p class="eyebrow">{{ $label }}</p>
@@ -48,16 +42,25 @@
                 $rate = $wedding->guests_count ? round($answered / $wedding->guests_count * 100) : 0;
             @endphp
             <article @class(['card flex flex-col gap-6 p-6 transition hover:shadow-lift lg:flex-row lg:items-center', 'opacity-60' => ! $wedding->is_active])>
-                <a href="{{ route('admin.weddings.edit', $wedding) }}" class="flex min-w-0 flex-1 items-center gap-5">
-                    <span class="h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br {{ $swatches[$wedding->theme->value] ?? '' }} ring-1 ring-ivory-200"
-                          @if ($wedding->custom_colors) style="background: linear-gradient(135deg, {{ $wedding->custom_colors['background'] ?? '#FBF8F2' }} 0%, {{ $wedding->custom_colors['accent'] ?? '#B08D4A' }} 100%)" @endif
-                          title="{{ $wedding->theme->label() }}"></span>
+                <a href="{{ route('weddings.edit', $wedding) }}" class="flex min-w-0 flex-1 items-center gap-5">
+                    @php $swatch = $wedding->theme->preview(); @endphp
+                    <span class="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-1 ring-ivory-200"
+                          style="background: {{ $wedding->custom_colors ? 'linear-gradient(135deg, '.($wedding->custom_colors['background'] ?? '#FBF8F2').' 0%, '.($wedding->custom_colors['accent'] ?? '#B08D4A').' 100%)' : $swatch['bg'] }}"
+                          title="{{ $wedding->theme->label() }}">
+                        <span class="absolute inset-x-0 top-0 h-1.5" style="background: {{ $swatch['band'] }}"></span>
+                    </span>
                     <div class="min-w-0">
                         <h2 class="truncate font-serif text-3xl text-ink-900">{{ $wedding->couple_names }}</h2>
                         <p class="mt-0.5 text-sm text-ink-500">
                             {{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }} · {{ $wedding->theme->label() }}
                         </p>
-                        <p class="mt-0.5 truncate text-sm text-ink-400">{{ $wedding->user?->email ?? 'Pas encore de compte couple' }}</p>
+                        <p class="mt-0.5 truncate text-sm text-ink-400">
+                            {{ $wedding->user?->email ?? 'Pas encore de compte couple' }}
+                            @if ($wedding->organizer) · organisé par {{ $wedding->organizer->name }} @endif
+                        </p>
+                        <p class="mt-2 flex flex-wrap gap-2 text-xs">
+                            <span @class(['pill', 'bg-gold-100 text-gold-700' => $wedding->isPaid(), 'bg-amber-50 text-amber-700' => ! $wedding->isPaid()])>{{ $wedding->isPaid() ? $wedding->plan->label() : 'Essai' }}</span>
+                        </p>
                     </div>
                 </a>
 
@@ -83,7 +86,7 @@
                             {{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}
                         </button>
                     </form>
-                    <a href="{{ route('admin.weddings.edit', $wedding) }}" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer</a>
+                    <a href="{{ route('weddings.edit', $wedding) }}" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer</a>
                 </div>
             </article>
         @empty

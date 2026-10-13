@@ -101,12 +101,14 @@ class CoupleGuestsTest extends TestCase
         $this->assertSame('Table 4', $guest->table_name);
     }
 
-    public function test_supprimer_un_invite(): void
+    public function test_supprimer_un_invite_le_met_a_la_corbeille(): void
     {
         $guest = Guest::factory()->for($this->wedding)->create();
 
         $this->actingAs($this->couple)->delete("/mon-mariage/invites/{$guest->id}")->assertRedirect();
-        $this->assertNull($guest->fresh());
+
+        $this->assertSoftDeleted($guest);
+        $this->get("/i/{$guest->token}")->assertNotFound();
     }
 
     /* ---------------- WhatsApp ---------------- */

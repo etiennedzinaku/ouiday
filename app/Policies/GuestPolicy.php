@@ -6,7 +6,7 @@ use App\Models\Guest;
 use App\Models\User;
 
 /**
- * Droits sur un invité : l'admin, ou le couple propriétaire du mariage.
+ * Droits sur un invité : l'admin, le couple propriétaire du mariage ou son organisateur.
  * Empêche un couple d'accéder aux invités d'un autre mariage en
  * modifiant un identifiant dans l'URL.
  */
@@ -34,6 +34,8 @@ class GuestPolicy
 
     private function owns(User $user, Guest $guest): bool
     {
-        return $user->isCouple() && $guest->wedding()->value('user_id') === $user->id;
+        $wedding = $guest->wedding;
+
+        return $wedding !== null && $user->can('manageGuests', $wedding);
     }
 }

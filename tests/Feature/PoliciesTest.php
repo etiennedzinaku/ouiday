@@ -28,13 +28,32 @@ class PoliciesTest extends TestCase
         $this->assertFalse($couple->can('delete', $otherGuest));
     }
 
-    public function test_le_couple_ne_modifie_pas_les_reglages_du_mariage(): void
+    public function test_le_couple_modifie_son_invitation_mais_n_administre_pas(): void
     {
         $wedding = Wedding::factory()->create();
+        $other = Wedding::factory()->create();
 
         $this->assertTrue($wedding->user->can('view', $wedding));
-        $this->assertFalse($wedding->user->can('update', $wedding));
+        $this->assertTrue($wedding->user->can('update', $wedding));
+        $this->assertFalse($wedding->user->can('update', $other));
+        $this->assertFalse($wedding->user->can('administer', $wedding));
+        $this->assertFalse($wedding->user->can('manageCoupleAccount', $wedding));
         $this->assertFalse($wedding->user->can('create', Wedding::class));
+    }
+
+    public function test_l_organisateur_gere_uniquement_ses_mariages(): void
+    {
+        $organizer = User::factory()->organizer()->create();
+        $mine = Wedding::factory()->organizedBy($organizer)->create();
+        $other = Wedding::factory()->create();
+
+        $this->assertTrue($organizer->can('update', $mine));
+        $this->assertTrue($organizer->can('manageGuests', $mine));
+        $this->assertTrue($organizer->can('manageCoupleAccount', $mine));
+        $this->assertTrue($organizer->can('create', Wedding::class));
+        $this->assertFalse($organizer->can('update', $other));
+        $this->assertFalse($organizer->can('manageGuests', $other));
+        $this->assertFalse($organizer->can('administer', $mine));
     }
 
     public function test_l_admin_peut_tout_faire(): void

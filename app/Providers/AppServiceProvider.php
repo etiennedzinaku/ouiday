@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Support\Payments\FedaPayGateway;
+use App\Support\Payments\PaymentGateway;
+use App\Support\Payments\SimulationGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +17,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Prestataire de paiement : simulation tant que le site n'est pas en ligne, FedaPay ensuite.
+        $this->app->bind(PaymentGateway::class, function () {
+            $config = config('ouiday.payments');
+
+            return $config['provider'] === 'fedapay' && filled($config['fedapay']['secret_key'])
+                ? new FedaPayGateway($config['fedapay']['secret_key'], $config['fedapay']['environment'])
+                : new SimulationGateway;
+        });
     }
 
     /**
@@ -37,12 +47,20 @@ class AppServiceProvider extends ServiceProvider
         });
 
         /*
-         | Code PIN de la page Accueil : 5 essais par minute et par appareil.
-         | Le lien lui-même est déjà une clé secrète de 24 caractères ; pas de
-         | limite globale, pour qu'un tiers ne puisse pas bloquer l'accueil le jour J.
+         | Code PIN de la page Accueil :
+         | - 5 essais par minute et par appareil ;
+         | - 20 par minute pour le mariage, toutes adresses confondues : même
+         |   en changeant d'adresse IP, deviner un PIN à 6 chiffres prendrait
+         |   des semaines. Le lien est déjà une clé secrète de 24 caractères :
+         |   seul quelqu'un qui le connaît pourrait gêner l'accueil.
          */
         RateLimiter::for('checkin-pin', function (Request $request) {
-            return Limit::perMinute(5)->by('checkin-pin:'.$request->route()?->originalParameter('wedding').'|'.$request->ip());
+            $wedding = $request->route()?->originalParameter('wedding');
+
+            return [
+                Limit::perMinute(5)->by('checkin-pin:'.$wedding.'|'.$request->ip()),
+                Limit::perMinute(20)->by('checkin-pin-all:'.$wedding),
+            ];
         });
     }
 }

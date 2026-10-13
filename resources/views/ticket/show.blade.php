@@ -5,15 +5,14 @@
 --}}
 @php $people = $guest->expected_people; @endphp
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Billet d'entrée · {{ $wedding->couple_names }}</title>
+    <title>{{ __('Billet d\'entrée') }} · {{ $wedding->couple_names }}</title>
     @include('partials.favicons')
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500i,600|manrope:400,600&display=swap" rel="stylesheet" />
+    @include('partials.fonts', ['set' => 'brand'])
     <style>
         *{box-sizing:border-box;margin:0}
         body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FDFBF7;color:#2A221D;font-family:Manrope,system-ui,sans-serif;text-align:center}
@@ -29,13 +28,14 @@
 </head>
 <body>
     <main class="card">
-        <span class="ok">✓ Billet d'entrée valide</span>
-        <p class="eyebrow">Invité(e)</p>
+        <span class="ok">✓ {{ __('Billet d\'entrée valide') }}</span>
+        <p class="eyebrow">{{ __('Invité(e)') }}</p>
         <p class="guest">{{ $guest->display_name }}</p>
-        <p class="meta">{{ $people }} personne{{ $people > 1 ? 's' : '' }}@if ($guest->table_name) · {{ $guest->table_name }}@endif</p>
-        <p class="couple">Mariage de {{ $wedding->couple_names }}</p>
-        <p class="date">{{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</p>
-        <p class="hint">Présentez ce QR code à l'accueil le jour J : l'équipe le scannera pour vous faire entrer.</p>
+        <p class="meta">{{ trans_choice(':count personne|:count personnes', $people, ['count' => $people]) }}@if ($guest->table_name) · {{ __('Table') }} {{ $guest->table_name }}@endif</p>
+        <p class="couple">{{ __('Mariage de :couple', ['couple' => $wedding->couple_names]) }}</p>
+        <p class="date">{{ app()->getLocale() === 'en' ? $wedding->wedding_date->translatedFormat('l, F j, Y') : ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</p>
+        <p class="hint">{{ __('Présentez ce QR code à l\'accueil le jour J : l\'équipe le scannera pour vous faire entrer.') }}</p>
+        <p class="hint"><strong>{{ __('Billet personnel · ne pas transférer') }}</strong></p>
     </main>
 </body>
 </html>

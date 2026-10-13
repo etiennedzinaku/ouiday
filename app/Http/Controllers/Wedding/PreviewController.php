@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Wedding;
 
 use App\Enums\InvitationLayout;
 use App\Enums\WeddingTheme;

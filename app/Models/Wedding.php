@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use App\Enums\InvitationLayout;
+use App\Enums\NotifyMode;
 use App\Enums\RsvpStatus;
+use App\Enums\WeddingPlan;
 use App\Enums\WeddingTheme;
+use App\Support\CoverImage;
 use App\Support\PhoneNumber;
 use Database\Factories\WeddingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +18,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -23,14 +28,16 @@ use Illuminate\Support\Str;
  * (noms, textes, médias, thème) : le gabarit Blade reste générique.
  */
 #[Fillable([
-    'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'theme', 'layout',
+    'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'city', 'theme', 'layout',
     'welcome_message', 'whatsapp_template', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
     'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
     'gallery', 'guestbook_enabled', 'custom_colors', 'checkin_pin',
+    'whatsapp_reminder_template', 'whatsapp_thanks_template', 'thank_you_message',
+    'notify_mode', 'locale', 'local_greeting', 'album_enabled',
 ])]
-#[Hidden(['checkin_key', 'checkin_pin'])]
+#[Hidden(['checkin_key', 'checkin_pin', 'album_key'])]
 class Wedding extends Model
 {
     /** @use HasFactory<WeddingFactory> */
@@ -38,6 +45,10 @@ class Wedding extends Model
 
     protected $attributes = [
         'layout' => 'defile',
+        'city' => 'Lomé · Togo',
+        'notify_mode' => 'instant',
+        'locale' => 'fr',
+        'album_enabled' => true,
     ];
 
     protected function casts(): array
@@ -54,6 +65,10 @@ class Wedding extends Model
             'custom_colors' => 'array',
             // Chiffré en base, mais relisible par le couple pour le transmettre à l'accueil.
             'checkin_pin' => 'encrypted',
+            'plan' => WeddingPlan::class,
+            'paid_at' => 'datetime',
+            'notify_mode' => NotifyMode::class,
+            'album_enabled' => 'boolean',
         ];
     }
 
@@ -69,6 +84,7 @@ class Wedding extends Model
             }
             $wedding->checkin_key ??= static::generateCheckinKey();
             $wedding->checkin_pin ??= static::generatePin();
+            $wedding->album_key ??= Str::random(24);
         });
     }
 
@@ -86,6 +102,12 @@ class Wedding extends Model
     public static function generatePin(): string
     {
         return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** Lien de l'album partagé (QR code imprimé sur les tables). */
+    protected function albumUrl(): Attribute
+    {
+        return Attribute::get(fn () => url('/album/'.$this->album_key));
     }
 
     /** Lien à donner à la personne chargée de l'accueil le jour J. */
@@ -136,6 +158,37 @@ class Wedding extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** L'organisateur (wedding planner) qui gère ce mariage, s'il y en a un. */
+    public function organizer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'organizer_id');
+    }
+
+    public function seatingTables(): HasMany
+    {
+        return $this->hasMany(SeatingTable::class)->orderBy('name');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(WeddingPhoto::class)->latest();
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->latest();
+    }
+
+    /**
+     * Comptes à prévenir quand un invité répond : le couple et l'organisateur.
+     *
+     * @return Collection<int, User>
+     */
+    public function managers(): Collection
+    {
+        return collect([$this->user, $this->organizer])->filter()->unique('id')->values();
+    }
+
     /** Programme du mariage, toujours dans l'ordre chronologique. */
     public function events(): HasMany
     {
@@ -167,6 +220,23 @@ class Wedding extends Model
     protected function coverPhotoUrl(): Attribute
     {
         return Attribute::get(fn () => $this->cover_photo ? Storage::disk('public')->url($this->cover_photo) : null);
+    }
+
+    /**
+     * Photo de couverture entière, pour le plein écran du thème Portrait
+     * (à défaut, la couverture recadrée des photos plus anciennes).
+     */
+    protected function heroPhotoUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            if (! $this->cover_photo) {
+                return null;
+            }
+
+            $hero = CoverImage::heroPath($this->cover_photo);
+
+            return Storage::disk('public')->url(Storage::disk('public')->exists($hero) ? $hero : $this->cover_photo);
+        });
     }
 
     protected function musicUrl(): Attribute
@@ -237,9 +307,68 @@ class Wedding extends Model
         return $this->rsvp_deadline === null || now()->lessThanOrEqualTo($this->rsvp_deadline);
     }
 
+    /* ----------------------------------------------------------------
+     | Formule et version d'essai
+     | ---------------------------------------------------------------- */
+
+    /** Une formule a-t-elle été payée ? Sinon : version d'essai. */
+    public function isPaid(): bool
+    {
+        return $this->plan !== null && $this->paid_at !== null;
+    }
+
+    /** Nombre maximum d'invitations (null = illimité). */
+    public function maxGuests(): ?int
+    {
+        return $this->isPaid() ? $this->plan->maxGuests() : (int) config('ouiday.trial_max_guests');
+    }
+
+    /** Places d'invitations restantes (null = illimité). */
+    public function remainingGuestSlots(): ?int
+    {
+        $max = $this->maxGuests();
+
+        return $max === null ? null : max(0, $max - $this->guests()->count());
+    }
+
+    /** Le mariage est-il passé (lendemain du dernier événement, ou de la date) ? */
+    public function isOver(): bool
+    {
+        $last = $this->events()->reorder('starts_at', 'desc')->value('starts_at');
+        $end = $last ? now()->parse($last) : $this->wedding_date->copy();
+
+        return now()->greaterThan($end->copy()->endOfDay());
+    }
+
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /**
+     * Réponses par événement : invités confirmés et personnes attendues
+     * (avec accompagnants), pour le traiteur et la logistique.
+     *
+     * @return array<int, array{confirmed:int, declined:int, expected_people:int}>
+     */
+    public function eventStats(): array
+    {
+        return DB::table('event_guest')
+            ->join('guests', 'guests.id', '=', 'event_guest.guest_id')
+            ->where('guests.wedding_id', $this->id)
+            ->whereNull('guests.deleted_at')
+            ->groupBy('event_guest.event_id')
+            ->select('event_guest.event_id')
+            ->selectRaw('SUM(CASE WHEN event_guest.rsvp_status = ? THEN 1 ELSE 0 END) as confirmed', [RsvpStatus::Confirme->value])
+            ->selectRaw('SUM(CASE WHEN event_guest.rsvp_status = ? THEN 1 ELSE 0 END) as declined', [RsvpStatus::Decline->value])
+            ->selectRaw('SUM(CASE WHEN event_guest.rsvp_status = ? THEN 1 + guests.companions_count ELSE 0 END) as expected_people', [RsvpStatus::Confirme->value])
+            ->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->event_id => [
+                'confirmed' => (int) $row->confirmed,
+                'declined' => (int) $row->declined,
+                'expected_people' => (int) $row->expected_people,
+            ]])
+            ->all();
     }
 
     /**

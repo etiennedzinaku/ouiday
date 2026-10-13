@@ -34,6 +34,8 @@ p { margin: 0; }
 .wrap { position: relative; z-index: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: 0 20px; }
 .eyebrow { font-family: var(--font-title); font-size: .72rem; letter-spacing: .3em; text-transform: uppercase; color: var(--accent); }
 .script { font-family: var(--font-script); font-weight: 400; line-height: 1.1; }
+/* Très grands prénoms : la taille s'ajuste à la longueur (--len) pour tenir sur une ligne. */
+.fit { font-size: clamp(var(--fit-min, 2.4rem), calc(min(100vw, 34rem) * var(--fit-k, 1.1) / max(var(--len, 6), 5)), var(--fit-max, 5.4rem)); overflow-wrap: anywhere; }
 .divider { display: block; width: 200px; max-width: 64%; height: 22px; margin: 20px auto; color: var(--accent); }
 .section-head { text-align: center; }
 .section-title { margin: 4px 0 0; font-size: clamp(2.8rem, 13vw, 3.6rem); color: var(--title); }
@@ -158,14 +160,15 @@ p { margin: 0; }
 .arch-content { position: relative; }
 
 /* L'annonce s'écrit ligne par ligne une fois l'enveloppe ouverte. */
-.js .arch-content > * { opacity: 0; }
-.js body.is-revealed .arch-content > * { animation: riseIn 1.1s cubic-bezier(.2,.75,.2,1) both; }
-.js body.is-revealed .arch-content > *:nth-child(2) { animation-delay: .25s; }
-.js body.is-revealed .arch-content > *:nth-child(3) { animation-delay: .45s; }
-.js body.is-revealed .arch-content > *:nth-child(4) { animation-delay: .7s; }
-.js body.is-revealed .arch-content > *:nth-child(5) { animation-delay: 1.1s; }
-.js body.is-revealed .arch-content > *:nth-child(6) { animation-delay: 1.3s; }
-.js body.is-revealed .arch-content > *:nth-child(7) { animation-delay: 1.45s; }
+.js .hero-lines > * { opacity: 0; }
+.js body.is-revealed .hero-lines > * { animation: riseIn 1.1s cubic-bezier(.2,.75,.2,1) both; }
+.js body.is-revealed .hero-lines > *:nth-child(2) { animation-delay: .25s; }
+.js body.is-revealed .hero-lines > *:nth-child(3) { animation-delay: .45s; }
+.js body.is-revealed .hero-lines > *:nth-child(4) { animation-delay: .7s; }
+.js body.is-revealed .hero-lines > *:nth-child(5) { animation-delay: 1.1s; }
+.js body.is-revealed .hero-lines > *:nth-child(6) { animation-delay: 1.3s; }
+.js body.is-revealed .hero-lines > *:nth-child(7) { animation-delay: 1.45s; }
+.js body.is-revealed .hero-lines > *:nth-child(n+8) { animation-delay: 1.6s; }
 
 .families { margin-top: 8px; font-family: var(--font-title); font-size: 1rem; letter-spacing: .14em; color: var(--on-bg); }
 .intro { margin: 10px auto 0; max-width: 17rem; font-style: italic; font-size: .98rem; color: var(--muted-on-bg); text-wrap: balance; }
@@ -444,7 +447,7 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 /* Respect du réglage « réduire les animations » du téléphone. */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
-    .js .arch-content > * { opacity: 1; }
+    .js .hero-lines > * { opacity: 1; }
 }
 
 /* ==================================================================
@@ -461,3 +464,62 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .ticket .ticket-people strong { color: var(--ink); }
 .ticket .btn-primary { text-decoration: none; }
 .ticket .ticket-hint { margin-top: 12px; font-size: .85rem; font-style: italic; }
+
+/* ==================================================================
+ | Langue (français / anglais), au-dessus de l'enveloppe
+ | ================================================================== */
+.lang-switch {
+    position: fixed; z-index: 55; top: max(10px, env(safe-area-inset-top)); right: 12px;
+    display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+    background: var(--glass); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    font: 600 .68rem/1 system-ui, sans-serif; letter-spacing: .1em;
+}
+.lang-switch a { padding: 7px 10px; border-radius: 999px; color: var(--muted-on-bg); text-decoration: none; }
+.lang-switch a[aria-current] { background: rgba(var(--accent-rgb), .9); color: var(--card-ink, #1F1A12); }
+
+/* ==================================================================
+ | Réponse : événements choisis, prénoms des accompagnants
+ | ================================================================== */
+[data-if-yes].is-hidden, [data-companion-name].is-hidden { display: none; }
+.event-choices { margin: 22px 0 0; padding: 0; border: 0; text-align: left; }
+.event-check { align-items: flex-start; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.event-check input { margin-top: 2px; }
+.event-check strong { display: block; color: var(--ink); font-weight: 600; }
+.event-check small { color: var(--ink-soft); }
+.companion-names { display: grid; gap: 8px; margin-top: 14px; }
+.companion-names input, .gift-amount input {
+    width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px;
+    background: #fff; font: inherit; font-size: 1rem; color: var(--ink);
+}
+.companion-names input:focus, .gift-amount input:focus { outline: none; border-color: var(--accent-dark); }
+
+/* ==================================================================
+ | Cagnotte : « j'ai participé »
+ | ================================================================== */
+.gift-declare { margin-top: 22px; text-align: center; }
+.gift-declare summary { display: inline-block; list-style: none; color: var(--title); }
+.gift-declare summary::-webkit-details-marker { display: none; }
+.gift-form { margin-top: 16px; padding: 22px; border-radius: 16px; background: var(--paper); color: var(--ink); text-align: left; box-shadow: 0 20px 40px -26px rgba(0,0,0,.6); }
+.gift-form .label { margin-top: 12px; }
+.gift-form .label:first-child { margin-top: 0; }
+.gift-form .help { color: var(--ink-soft); }
+.gift-amount { display: flex; align-items: center; gap: 10px; }
+.gift-amount span { font-family: var(--font-title); font-size: .8rem; letter-spacing: .12em; color: var(--ink-soft); }
+.gift-form textarea { min-height: 72px; }
+.gift-thanks { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: var(--glass); color: var(--on-bg); }
+
+/* ==================================================================
+ | Billet personnel, remerciements et album photo
+ | ================================================================== */
+.ticket .ticket-personal {
+    display: inline-block; margin-top: 14px; padding: 6px 14px; border: 1px dashed var(--accent-dark); border-radius: 999px;
+    font-family: var(--font-title); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-dark) !important;
+}
+.thanks-card .btn-primary { display: inline-flex; margin-top: 22px; text-decoration: none; }
+.album-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 18px; }
+.album-grid a { display: block; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--paper-2); }
+.album-grid img { width: 100%; height: 100%; object-fit: cover; }
+.album-form { margin-top: 20px; }
+.album-pick { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 14px; border: 2px dashed var(--line); border-radius: 14px; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
+.album-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.album .btn-primary { margin-top: 14px; }

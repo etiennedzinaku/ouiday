@@ -8,6 +8,9 @@ use App\Models\Wedding;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\View\View;
 
 /**
@@ -16,10 +19,16 @@ use Illuminate\View\View;
  * La personne à l'entrée (protocole, cousin...) n'a pas de compte : elle
  * déverrouille la page avec le code PIN du mariage, puis scanne les QR codes.
  * Plusieurs téléphones peuvent scanner en même temps.
+ *
+ * - L'accès reste mémorisé sur le téléphone 36 heures (entre l'église et la
+ *   soirée, inutile de retaper le PIN).
+ * - Mode hors ligne : la liste des invités est gardée sur le téléphone ; sans
+ *   réseau, les entrées sont vérifiées et notées sur place, puis envoyées
+ *   dès que la connexion revient.
  */
 class CheckinController extends Controller
 {
-    public function show(Request $request, Wedding $wedding): View
+    public function show(Request $request, Wedding $wedding): View|Response
     {
         abort_unless($wedding->is_active, 404);
 
@@ -27,10 +36,11 @@ class CheckinController extends Controller
             return view('checkin.pin', compact('wedding'));
         }
 
-        return view('checkin.scanner', [
+        // L'en-tête signale au service worker que cette page (le scanner) peut être gardée hors ligne.
+        return response()->view('checkin.scanner', [
             'wedding' => $wedding,
             'stats' => $wedding->checkinStats(),
-        ]);
+        ])->header('X-Ouiday-Accueil', 'scanner');
     }
 
     /** Vérifie le code PIN (tentatives limitées par le middleware throttle). */
@@ -50,12 +60,17 @@ class CheckinController extends Controller
         $request->session()->regenerate();
         $request->session()->put($this->sessionKey($wedding), true);
 
+        // Accès mémorisé sur ce téléphone, même si la session expire.
+        $hours = (int) config('ouiday.checkin_remember_hours');
+        Cookie::queue($this->cookieName($wedding), $this->rememberToken($wedding, now()->addHours($hours)), $hours * 60);
+
         return redirect()->route('checkin.show', $wedding->checkin_key);
     }
 
     public function lock(Request $request, Wedding $wedding): RedirectResponse
     {
         $request->session()->forget($this->sessionKey($wedding));
+        Cookie::queue(Cookie::forget($this->cookieName($wedding)));
 
         return redirect()->route('checkin.show', $wedding->checkin_key);
     }
@@ -69,7 +84,7 @@ class CheckinController extends Controller
         $this->authorizeStaff($request, $wedding);
 
         $code = Guest::normalizeCheckinCode($request->input('code'));
-        $guest = $code === '' ? null : $wedding->guests()->where('checkin_code', $code)->first();
+        $guest = $code === '' ? null : $wedding->guests()->with('events')->where('checkin_code', $code)->first();
 
         // Un code d'un autre mariage est traité comme inconnu.
         if (! $guest) {
@@ -85,7 +100,7 @@ class CheckinController extends Controller
         $this->authorizeStaff($request, $wedding);
         abort_unless($guest->wedding_id === $wedding->id, 404);
 
-        return $this->admit($guest, $wedding, $request->integer('people') ?: null);
+        return $this->admit($guest->load('events'), $wedding, $request->integer('people') ?: null);
     }
 
     /** Recherche par nom (invité qui a oublié son téléphone). */
@@ -96,6 +111,7 @@ class CheckinController extends Controller
         $term = trim((string) $request->query('q'));
 
         $guests = strlen($term) < 2 ? collect() : $wedding->guests()
+            ->with('events')
             ->search($term)
             ->orderBy('display_name')
             ->limit(12)
@@ -103,6 +119,79 @@ class CheckinController extends Controller
             ->map(fn (Guest $g) => $this->guestPayload($g));
 
         return response()->json(['guests' => $guests]);
+    }
+
+    /**
+     * Liste complète pour le mode hors ligne : codes d'entrée, noms, tables
+     * et arrivées déjà enregistrées. Rafraîchie régulièrement par chaque
+     * téléphone tant qu'il y a du réseau.
+     */
+    public function offlineData(Request $request, Wedding $wedding): JsonResponse
+    {
+        $this->authorizeStaff($request, $wedding);
+
+        $guests = $wedding->guests()->with('events')->orderBy('display_name')->get()
+            ->map(fn (Guest $g) => $this->guestPayload($g) + ['code' => $g->checkin_code]);
+
+        return response()->json([
+            'guests' => $guests,
+            'stats' => $wedding->checkinStats(),
+            'generated_at' => now()->toIso8601String(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Entrées notées sans réseau, envoyées au retour de la connexion.
+     * Chaque entrée garde l'heure où elle a eu lieu. Si deux téléphones ont
+     * laissé entrer le même invité, la première arrivée est conservée et
+     * le conflit est signalé.
+     */
+    public function sync(Request $request, Wedding $wedding): JsonResponse
+    {
+        $this->authorizeStaff($request, $wedding);
+
+        $data = $request->validate([
+            'entries' => ['required', 'array', 'max:500'],
+            'entries.*.id' => ['required', 'string', 'max:40'],
+            'entries.*.code' => ['required', 'string', 'max:40'],
+            'entries.*.people' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'entries.*.at' => ['required', 'date'],
+        ]);
+
+        $results = collect($data['entries'])->map(function (array $entry) use ($wedding) {
+            $guest = $wedding->guests()->where('checkin_code', Guest::normalizeCheckinCode($entry['code']))->first();
+
+            if (! $guest || $guest->rsvp_status !== RsvpStatus::Confirme) {
+                return ['id' => $entry['id'], 'status' => 'refuse', 'name' => $guest?->display_name];
+            }
+
+            // Heure réelle de l'entrée, jamais dans le futur.
+            $at = Carbon::parse($entry['at'])->min(now());
+            $people = isset($entry['people']) ? max(1, min((int) $entry['people'], 1 + $guest->max_companions)) : null;
+
+            if (! $guest->checkIn($people, $at)) {
+                return ['id' => $entry['id'], 'status' => 'deja', 'name' => $guest->display_name, 'checked_in_at' => $guest->checked_in_at->format('H\hi')];
+            }
+
+            return ['id' => $entry['id'], 'status' => 'ok', 'name' => $guest->display_name];
+        });
+
+        return response()->json(['results' => $results, 'stats' => $wedding->checkinStats()]);
+    }
+
+    /**
+     * Service worker de la page Accueil : garde la page et ses fichiers sur
+     * le téléphone pour qu'elle s'ouvre même sans réseau.
+     */
+    public function serviceWorker(Wedding $wedding): Response
+    {
+        abort_unless($wedding->is_active, 404);
+
+        return response()
+            ->view('checkin.sw', ['wedding' => $wedding])
+            ->header('Content-Type', 'application/javascript; charset=utf-8')
+            ->header('Service-Worker-Allowed', '/accueil/'.$wedding->checkin_key)
+            ->header('Cache-Control', 'no-cache');
     }
 
     private function admit(Guest $guest, Wedding $wedding, ?int $people): JsonResponse
@@ -144,7 +233,9 @@ class CheckinController extends Controller
             'full_name' => $guest->full_name,
             'people' => $guest->checked_in_people ?? $guest->expected_people,
             'max_people' => 1 + $guest->max_companions,
+            'companions' => array_values(array_filter($guest->companion_names ?? [])),
             'table' => $guest->table_name,
+            'events' => $guest->attendingEvents()->pluck('title')->all(),
             'status' => $guest->rsvp_status->value,
             'checked_in_at' => $guest->checked_in_at?->format('H\hi'),
         ];
@@ -152,7 +243,18 @@ class CheckinController extends Controller
 
     private function unlocked(Request $request, Wedding $wedding): bool
     {
-        return $request->session()->get($this->sessionKey($wedding)) === true;
+        if ($request->session()->get($this->sessionKey($wedding)) === true) {
+            return true;
+        }
+
+        // Session expirée mais accès mémorisé sur le téléphone : on le reprend.
+        if ($this->validRememberToken($wedding, (string) $request->cookie($this->cookieName($wedding)))) {
+            $request->session()->put($this->sessionKey($wedding), true);
+
+            return true;
+        }
+
+        return false;
     }
 
     private function authorizeStaff(Request $request, Wedding $wedding): void
@@ -163,5 +265,35 @@ class CheckinController extends Controller
     private function sessionKey(Wedding $wedding): string
     {
         return 'checkin.'.$wedding->id;
+    }
+
+    private function cookieName(Wedding $wedding): string
+    {
+        return 'ouiday_accueil_'.$wedding->id;
+    }
+
+    /**
+     * Jeton « expiration|signature » lié au PIN actuel : changer le PIN
+     * déconnecte tous les téléphones de l'accueil.
+     */
+    private function rememberToken(Wedding $wedding, Carbon $expiresAt): string
+    {
+        $expires = $expiresAt->getTimestamp();
+
+        return $expires.'|'.$this->signature($wedding, $expires);
+    }
+
+    private function validRememberToken(Wedding $wedding, string $token): bool
+    {
+        [$expires, $signature] = array_pad(explode('|', $token, 2), 2, '');
+
+        return ctype_digit($expires)
+            && (int) $expires > now()->getTimestamp()
+            && hash_equals($this->signature($wedding, (int) $expires), $signature);
+    }
+
+    private function signature(Wedding $wedding, int $expires): string
+    {
+        return hash_hmac('sha256', $wedding->id.'|'.$expires.'|'.$wedding->checkin_pin, (string) config('app.key'));
     }
 }

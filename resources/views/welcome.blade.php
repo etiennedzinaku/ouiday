@@ -30,11 +30,14 @@
     $metaTitle = 'OuiDay · Invitations de mariage numériques au Togo';
     $metaDescription = 'Des invitations de mariage animées et personnalisées, envoyées sur WhatsApp. Vos invités confirment en un geste, vous suivez les réponses en temps réel et le jour J, seuls vos invités entrent grâce au billet QR code. Lomé, Togo.';
 
-    $themes = [
-        [WeddingTheme::RoyalKente, 'Kossi', 'Ella', '19 · 12 · 2026', 'bg-[#0B2E24]', 'text-[#F0D27E]', 'text-[#F6EBD4]/70', "font-['Great_Vibes']", 'bg-[repeating-linear-gradient(90deg,#D9AE45_0_16px,#1A1208_16px_20px,#1E6B47_20px_36px,#1A1208_36px_40px,#B5532A_40px_56px,#1A1208_56px_60px)]', 'border-[#D9AE45]/40'],
-        [WeddingTheme::EleganceOr, 'Yao', 'Akossiwa', '13 · 02 · 2027', 'bg-[#FBF8F2]', 'text-[#8A6B30]', 'text-[#6B6152]', "font-['Pinyon_Script']", 'bg-gradient-to-r from-[#E9DCC0] via-[#B08D4A] to-[#E9DCC0]', 'border-[#B08D4A]/40'],
-        [WeddingTheme::JardinFloral, 'Edem', 'Dela', '17 · 04 · 2027', 'bg-[#FBF3F1]', 'text-[#A0606C]', 'text-[#7A6A6E]', "font-['Parisienne']", 'bg-[repeating-linear-gradient(90deg,#C88A94_0_16px,#FBF3F1_16px_20px,#6F8F72_20px_36px,#FBF3F1_36px_40px,#E9B9C0_40px_56px,#FBF3F1_56px_60px)]', 'border-[#C88A94]/40'],
+    // Les mariés de chaque invitation de démonstration (voir ThemeShowcaseSeeder).
+    $demoCouples = [
+        'royal_kente' => ['Kossi', 'Ella'], 'elegance_or' => ['Yao', 'Akossiwa'], 'jardin_floral' => ['Edem', 'Dela'],
+        'moka_champagne' => ['Mawuli', 'Sena'], 'wax_ankara' => ['Koffi', 'Abla'], 'nuit_royale' => ['Selom', 'Yayra'],
+        'baraka' => ['Ibrahim', 'Aïcha'], 'portrait' => ['Elom', 'Esi'], 'bogolan' => ['Kodjovi', 'Ablavi'],
+        'adinkra' => ['Kwame', 'Efua'], 'epure' => ['Joël', 'Nadège'], 'lome_tropical' => ['Kokou', 'Afiwa'],
     ];
+    $themes = WeddingTheme::cases();
 
     $faq = [
         ['Mes invités doivent-ils installer une application ?', 'Non. Chaque invité reçoit un simple lien, à son nom, sur WhatsApp. Il s\'ouvre dans le navigateur du téléphone, sans compte ni mot de passe, même sur un petit Android.'],
@@ -42,9 +45,16 @@
         ['Comment éviter les personnes non invitées le jour J ?', 'Chaque invité confirmé reçoit un billet avec un QR code unique, qui indique le nombre de personnes attendues. À l\'entrée, votre équipe le scanne avec un simple téléphone : écran vert, la personne entre ; écran rouge, le billet est invalide ou déjà utilisé.'],
         ['Et les invités qui n\'ont pas de smartphone ?', 'Le lien fonctionne aussi par SMS, sur n\'importe quel navigateur. Une fois sa présence confirmée, l\'invité peut aussi télécharger son invitation en PDF, avec son billet, à imprimer.'],
         ['Peut-on modifier l\'invitation après l\'avoir envoyée ?', 'Oui. Une heure qui change, une nouvelle photo, un lieu précisé : la modification apparaît immédiatement, et le lien envoyé à vos invités reste le même.'],
-        ['Nos invités peuvent-ils nous offrir un cadeau ?', 'Si vous le souhaitez, l\'invitation affiche vos numéros Mobile Money (T-Money, Flooz) avec un bouton pour copier le numéro. Vos invités peuvent aussi vous laisser un mot dans le livre d\'or.'],
+        ['Combien ça coûte, et comment payer ?', 'Vous créez votre invitation gratuitement et l\'essayez avec '.config('ouiday.trial_max_guests').' invités. Quand vous êtes prêts, vous choisissez votre formule et payez une seule fois par Mobile Money (T-Money, Flooz). Pas d\'abonnement.'],
+        ['Et si notre invitation est transférée à d\'autres personnes ?', 'Chaque lien est personnel. Si une invitation est ouverte sur plusieurs téléphones, vous êtes prévenus et pouvez créer un nouveau lien en un geste : l\'ancien lien et l\'ancien billet ne fonctionnent plus.'],
+        ['Et s\'il n\'y a pas de réseau dans la salle ?', 'L\'accueil continue de fonctionner : la liste des invités est gardée sur le téléphone, les entrées sont vérifiées sur place et envoyées dès que le réseau revient.'],
+        ['Nos invités peuvent-ils nous offrir un cadeau ?', 'Si vous le souhaitez, l\'invitation affiche vos numéros Mobile Money (T-Money, Flooz) avec un bouton pour copier le numéro. L\'invité peut ensuite vous prévenir de son geste, et vous laisser un mot dans le livre d\'or.'],
+        ['Nos invités de la diaspora parlent anglais…', 'Chaque invité peut lire son invitation en français ou en anglais : vous choisissez la langue pour lui, et il peut aussi changer lui-même en haut de la page.'],
+        ['Je suis organisateur de mariages : puis-je l\'utiliser ?', 'Oui. L\'espace organisateur regroupe tous vos mariages : vous préparez chaque invitation, créez l\'accès des mariés et suivez les réponses de chaque couple.'],
         ['Nos informations restent-elles privées ?', 'Oui. Chaque invité a son propre lien secret, les invitations ne sont jamais référencées sur Google, et seuls vous et l\'équipe OuiDay voyez la liste des réponses.'],
     ];
+
+    $plans = \App\Enums\WeddingPlan::cases();
 @endphp
 <!DOCTYPE html>
 <html lang="fr" class="scroll-smooth">
@@ -73,7 +83,7 @@
         <meta name="twitter:description" content="{{ $metaDescription }}">
 
         {{-- Polices d'écriture des trois thèmes, pour les aperçus. --}}
-        <link href="https://fonts.bunny.net/css?family=great-vibes:400|pinyon-script:400|parisienne:400&display=swap" rel="stylesheet" />
+        @include('partials.fonts', ['set' => 'picker'])
 
         <script>document.documentElement.classList.add('js')</script>
     </head>
@@ -92,6 +102,7 @@
                     <a href="#fonctionnalites" class="transition hover:text-gold-200">Fonctionnalités</a>
                     <a href="#jour-j" class="transition hover:text-gold-200">Le jour J</a>
                     <a href="#themes" class="transition hover:text-gold-200">Thèmes</a>
+                    <a href="#tarifs" class="transition hover:text-gold-200">Tarifs</a>
                     <a href="#faq" class="transition hover:text-gold-200">Questions</a>
                 </nav>
 
@@ -101,7 +112,7 @@
                     @else
                         <a href="{{ route('login') }}" class="hidden rounded-full px-4 py-2 text-sm font-semibold text-ivory-100 transition hover:text-gold-200 sm:inline-flex">Se connecter</a>
                     @endauth
-                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="hidden rounded-full bg-gradient-to-r from-gold-300 to-gold-500 px-5 py-2.5 text-sm font-semibold text-ink-900 shadow-lg shadow-gold-500/20 transition hover:brightness-110 sm:inline-flex">Commander</a>
+                    <a href="{{ route('signup') }}" class="hidden rounded-full bg-gradient-to-r from-gold-300 to-gold-500 px-5 py-2.5 text-sm font-semibold text-ink-900 shadow-lg shadow-gold-500/20 transition hover:brightness-110 sm:inline-flex">Créer mon invitation</a>
                     <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Menu" class="flex h-10 w-10 items-center justify-center rounded-full text-ivory-50 lg:hidden">
                         <svg x-show="!open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
                         <svg x-show="open" x-cloak class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
@@ -111,12 +122,12 @@
 
             {{-- Menu mobile. --}}
             <nav x-show="open" x-cloak x-transition.opacity @click="open = false" class="border-t border-ivory-50/10 px-5 pb-6 pt-2 lg:hidden">
-                @foreach (['#fonctionnalites' => 'Fonctionnalités', '#jour-j' => 'Le jour J', '#themes' => 'Thèmes', '#faq' => 'Questions'] as $href => $label)
+                @foreach (['#fonctionnalites' => 'Fonctionnalités', '#jour-j' => 'Le jour J', '#themes' => 'Thèmes', '#tarifs' => 'Tarifs', '#faq' => 'Questions'] as $href => $label)
                     <a href="{{ $href }}" class="block border-b border-ivory-50/5 py-3.5 font-serif text-xl text-ivory-50">{{ $label }}</a>
                 @endforeach
                 <div class="mt-5 grid grid-cols-2 gap-3">
                     <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="rounded-full border border-ivory-50/20 py-3 text-center text-sm font-semibold text-ivory-50">{{ auth()->check() ? 'Mon espace' : 'Se connecter' }}</a>
-                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="rounded-full bg-gradient-to-r from-gold-300 to-gold-500 py-3 text-center text-sm font-semibold text-ink-900">Commander</a>
+                    <a href="{{ route('signup') }}" class="rounded-full bg-gradient-to-r from-gold-300 to-gold-500 py-3 text-center text-sm font-semibold text-ink-900">Créer mon invitation</a>
                 </div>
             </nav>
         </header>
@@ -143,9 +154,9 @@
                     </p>
 
                     <div class="mt-10 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="group inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
-                            @include('partials.whatsapp-icon', ['class' => 'h-5 w-5'])
-                            Commander mon invitation
+                        <a href="{{ route('signup') }}" class="group inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
+                            Créer mon invitation gratuitement
+                            <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
                         </a>
                         <a href="{{ $demoUrl }}" class="group inline-flex items-center justify-center gap-2 rounded-full border border-ivory-50/20 px-7 py-4 text-base font-semibold text-ivory-50 transition hover:border-gold-300 hover:text-gold-200">
                             Voir une invitation
@@ -154,7 +165,7 @@
                     </div>
 
                     <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ivory-200/75">
-                        @foreach (['Aucune application à installer', 'Réponses en temps réel', 'Billet QR code à l\'entrée'] as $point)
+                        @foreach (['Essai gratuit, sans carte', 'Paiement Mobile Money', 'Billet QR code à l\'entrée'] as $point)
                             <li class="flex items-center gap-2">
                                 <svg class="h-4 w-4 text-gold-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
                                 {{ $point }}
@@ -361,7 +372,7 @@
                             @endforeach
                         </div>
                         <h3 class="mt-7 font-serif text-2xl text-ink-900">Cadeaux Mobile Money</h3>
-                        <p class="mt-2 leading-relaxed text-ink-500">Vos numéros T-Money et Flooz, copiés en un geste par vos invités.</p>
+                        <p class="mt-2 leading-relaxed text-ink-500">Vos numéros T-Money et Flooz, copiés en un geste. Vos invités vous préviennent de leur geste : vous savez qui remercier.</p>
                     </article>
 
                     {{-- Livre d'or. --}}
@@ -389,8 +400,8 @@
                                 @endforeach
                             </span>
                         </div>
-                        <h3 class="mt-7 font-serif text-2xl text-ink-900">Photos et musique</h3>
-                        <p class="mt-2 leading-relaxed text-ink-500">Votre galerie et votre chanson, lancée d'un geste par l'invité.</p>
+                        <h3 class="mt-7 font-serif text-2xl text-ink-900">Photos, musique et album</h3>
+                        <p class="mt-2 leading-relaxed text-ink-500">Votre chanson, lancée d'un geste. Après la fête, vos invités partagent leurs photos dans votre album.</p>
                     </article>
 
                     {{-- Tableau de bord. --}}
@@ -399,7 +410,7 @@
                         <div class="relative grid w-full items-center gap-8 sm:grid-cols-[1fr_1.1fr]">
                             <div>
                                 <h3 class="font-serif text-3xl">Vos réponses, en direct</h3>
-                                <p class="mt-3 leading-relaxed text-ivory-200/75">Qui a reçu, qui a ouvert, qui vient et avec combien de personnes. Relancez en un clic sur WhatsApp ceux qui n'ont pas répondu, et exportez la liste en Excel.</p>
+                                <p class="mt-3 leading-relaxed text-ivory-200/75">Qui a reçu, qui a ouvert, qui vient, à quel moment, et avec qui. Un e-mail à chaque réponse, les relances en série sur WhatsApp, le plan de tables et l'export Excel pour le traiteur.</p>
                             </div>
                             <div class="rounded-2xl border border-ivory-50/10 bg-ivory-50/5 p-5 backdrop-blur">
                                 <div class="grid grid-cols-3 gap-3 text-center">
@@ -483,26 +494,28 @@
         <section id="themes" class="scroll-mt-20">
             <div class="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
                 <div class="reveal mx-auto max-w-3xl text-center">
-                    <p class="eyebrow">Trois univers, vos couleurs</p>
+                    <p class="eyebrow">{{ count($themes) }} univers, vos couleurs</p>
                     <h2 class="mt-4 font-serif text-4xl font-medium leading-tight text-ink-900 sm:text-[3.4rem]">Un style qui vous <span class="italic text-gold-600">ressemble</span></h2>
-                    <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Choisissez un thème, puis adaptez-le aux couleurs de votre mariage. Touchez une carte pour ouvrir une vraie invitation.</p>
+                    <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Kente, wax, bogolan, adinkra, chic, minimaliste ou en bord de mer : choisissez votre univers, puis adaptez-le à vos couleurs. Touchez une carte pour ouvrir une vraie invitation.</p>
                 </div>
 
-                <div class="mt-16 grid gap-6 md:grid-cols-3">
-                    @foreach ($themes as $i => [$theme, $groom, $bride, $date, $bg, $title, $muted, $script, $band, $border])
-                        <a href="{{ route('invitation.show', config('ouiday.demo_tokens.'.$theme->value)) }}" class="reveal group block overflow-hidden rounded-3xl border border-ivory-200 bg-white shadow-soft transition duration-500 hover:-translate-y-1.5 hover:shadow-lift" style="--delay:{{ $i * .1 }}s">
-                            <div class="{{ $bg }} relative flex aspect-[4/3.4] flex-col items-center justify-center overflow-hidden px-6 text-center">
-                                <div class="{{ $band }} absolute inset-x-0 top-0 h-2.5"></div>
-                                <div class="absolute inset-5 top-7 rounded-2xl border {{ $border }}"></div>
-                                <p class="relative text-[0.58rem] font-semibold uppercase tracking-[0.3em] {{ $muted }}">Mariage de</p>
-                                <p class="relative mt-2 {{ $script }} whitespace-nowrap text-[2.5rem] leading-tight sm:text-5xl md:text-[2.6rem] xl:text-5xl {{ $title }} transition duration-500 group-hover:scale-105">{{ $groom }} &amp; {{ $bride }}</p>
-                                <p class="relative mt-2 text-xs font-semibold tracking-[0.3em] {{ $muted }}">{{ $date }}</p>
-                                <p class="relative mt-6 rounded-full border {{ $border }} px-4 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.22em] {{ $title }} transition group-hover:bg-white/10">Voir la démo</p>
+                <div class="mt-16 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+                    @foreach ($themes as $i => $theme)
+                        @php
+                            $p = $theme->preview();
+                            [$groom, $bride] = $demoCouples[$theme->value] ?? ['K', 'E'];
+                        @endphp
+                        <a href="{{ $theme->demoUrl() ?? '#tarifs' }}" class="reveal group flex flex-col overflow-hidden rounded-3xl border border-ivory-200 bg-white shadow-soft transition duration-500 hover:-translate-y-1.5 hover:shadow-lift" style="--delay:{{ ($i % 4) * .08 }}s">
+                            <div class="relative flex aspect-[4/3.6] flex-col items-center justify-center overflow-hidden px-3 text-center" style="background: {{ $p['bg'] }}">
+                                <div class="absolute inset-x-0 top-0 h-2" style="background: {{ $p['band'] }}"></div>
+                                <div class="absolute inset-3 top-5 rounded-2xl border sm:inset-4 sm:top-6" style="border-color: {{ $p['fg'] }}33"></div>
+                                <p class="relative text-[0.5rem] font-semibold uppercase tracking-[0.28em] sm:text-[0.58rem]" style="color: {{ $p['fg'] }}; opacity: .7">Mariage de</p>
+                                <p class="relative mt-1.5 whitespace-nowrap text-[1.45rem] leading-tight transition duration-500 group-hover:scale-105 sm:text-[2.1rem]" style="font-family: {{ $p['font'] }}; color: {{ $p['fg'] }}">{{ $groom }} &amp; {{ $bride }}</p>
+                                <p class="relative mt-4 rounded-full border px-3 py-1 text-[0.5rem] font-semibold uppercase tracking-[0.2em] sm:text-[0.58rem]" style="color: {{ $p['fg'] }}; border-color: {{ $p['fg'] }}55">Voir la démo</p>
                             </div>
-                            <div class="p-7">
-                                <h3 class="font-serif text-2xl text-ink-900">{{ $theme->label() }}</h3>
-                                <p class="mt-2 text-ink-500">{{ $theme->description() }}</p>
-                                <p class="mt-4 text-sm font-semibold text-gold-700">Ouvrir l'invitation <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span></p>
+                            <div class="flex-1 p-4 sm:p-6">
+                                <h3 class="font-serif text-xl text-ink-900 sm:text-2xl">{{ $theme->label() }}</h3>
+                                <p class="mt-1.5 text-xs leading-relaxed text-ink-500 sm:text-sm">{{ $theme->description() }}</p>
                             </div>
                         </a>
                     @endforeach
@@ -521,7 +534,7 @@
                 <div class="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
                     <div class="pointer-events-none absolute left-[16%] right-[16%] top-7 hidden h-px bg-gradient-to-r from-transparent via-gold-300 to-transparent md:block"></div>
                     @foreach ([
-                        ['Nous créons votre invitation', 'Vos prénoms, votre histoire, vos photos et votre programme, dans le thème et les couleurs de votre choix. Vous validez avant l\'envoi.'],
+                        ['Vous créez votre invitation', 'Vos prénoms, votre histoire, vos photos et votre programme, dans le thème et les couleurs de votre choix. En 5 minutes, ou avec notre équipe (formule Prestige).'],
                         ['Vous l\'envoyez sur WhatsApp', 'Depuis votre espace, chaque invité reçoit son propre lien en un clic, avec votre message. Pas d\'application, pas de compte.'],
                         ['Vous suivez, puis on scanne', 'Les réponses arrivent en direct sur votre tableau de bord. Le jour J, votre équipe d\'accueil scanne les billets.'],
                     ] as $i => [$title, $text])
@@ -533,6 +546,50 @@
                     @endforeach
                 </div>
             </div>
+        </section>
+
+        {{-- ================= Tarifs ================= --}}
+        <section id="tarifs" class="scroll-mt-20 mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
+            <div class="reveal mx-auto max-w-3xl text-center">
+                <p class="eyebrow">Tarifs</p>
+                <h2 class="mt-4 font-serif text-4xl font-medium leading-tight text-ink-900 sm:text-[3.4rem]">Un prix clair, <span class="italic text-gold-600">payé une seule fois</span></h2>
+                <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Créez et essayez votre invitation gratuitement. Choisissez votre formule quand vous êtes prêts, et payez par Mobile Money.</p>
+            </div>
+
+            <div class="mt-16 grid gap-6 lg:grid-cols-3">
+                @foreach ($plans as $i => $plan)
+                    <article @class([
+                        'reveal relative flex flex-col rounded-[1.75rem] p-8 sm:p-9',
+                        'pattern-lattice bg-ink-900 text-ivory-50 shadow-lift ring-1 ring-gold-500/40 lg:-my-4 lg:py-12' => $plan->isHighlighted(),
+                        'border border-ivory-200 bg-white shadow-soft' => ! $plan->isHighlighted(),
+                    ]) style="--delay:{{ $i * .1 }}s">
+                        @if ($plan->isHighlighted())
+                            <span class="absolute -top-3 left-8 rounded-full bg-gradient-to-r from-gold-300 to-gold-500 px-3 py-1 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-ink-900">Le plus choisi</span>
+                        @endif
+                        <p @class(['text-xs font-bold uppercase tracking-[0.22em]', 'text-gold-300' => $plan->isHighlighted(), 'text-gold-600' => ! $plan->isHighlighted()])>{{ $plan->label() }}</p>
+                        <p class="mt-4 font-serif text-5xl font-medium sm:text-6xl">{{ number_format($plan->price(), 0, ',', ' ') }} <span class="text-xl opacity-60">FCFA</span></p>
+                        <p @class(['mt-2', 'text-ivory-200/70' => $plan->isHighlighted(), 'text-ink-500' => ! $plan->isHighlighted()])>{{ $plan->tagline() }}</p>
+                        <ul class="mt-8 flex-1 space-y-3.5">
+                            @foreach ($plan->features() as $feature)
+                                <li class="flex gap-3">
+                                    <svg @class(['mt-1 h-4 w-4 shrink-0', 'text-gold-300' => $plan->isHighlighted(), 'text-gold-600' => ! $plan->isHighlighted()]) viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                                    <span @class(['text-ivory-100/90' => $plan->isHighlighted(), 'text-ink-600' => ! $plan->isHighlighted()])>{{ $feature }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <a href="{{ route('signup', ['formule' => $plan->value]) }}" @class([
+                            'mt-10 inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm font-semibold transition',
+                            'bg-gradient-to-r from-gold-300 to-gold-500 text-ink-900 hover:brightness-110' => $plan->isHighlighted(),
+                            'bg-ink-900 text-ivory-50 hover:bg-ink-800' => ! $plan->isHighlighted(),
+                        ])>Commencer gratuitement</a>
+                    </article>
+                @endforeach
+            </div>
+
+            <p class="reveal mt-10 text-center text-sm text-ink-500">
+                Organisateur de mariages ? <a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Créez votre espace pro</a>
+                · Une question ? <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Écrivez-nous sur WhatsApp</a>
+            </p>
         </section>
 
         {{-- ================= Questions fréquentes ================= --}}
@@ -566,13 +623,15 @@
 
                 <x-application-logo class="relative mx-auto h-12 w-auto text-gold-300" />
                 <h2 class="relative mx-auto mt-6 max-w-3xl font-serif text-4xl font-medium leading-tight sm:text-6xl">Fini les cartes imprimées <span class="lp-gold-text italic">et les surprises</span> le&nbsp;jour&nbsp;J</h2>
-                <p class="relative mx-auto mt-6 max-w-xl text-lg text-ivory-200/75">Écrivez-nous sur WhatsApp : nous préparons votre invitation avec vous, et vous la validez avant de l'envoyer.</p>
+                <p class="relative mx-auto mt-6 max-w-xl text-lg text-ivory-200/75">Créez votre invitation en quelques minutes et essayez-la gratuitement. Besoin d'aide ? Nous la préparons avec vous sur WhatsApp.</p>
                 <div class="relative mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-8 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
+                    <a href="{{ route('signup') }}" class="inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-8 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
+                        Créer mon invitation
+                    </a>
+                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2.5 rounded-full border border-ivory-50/20 px-8 py-4 text-base font-semibold text-ivory-50 transition hover:border-gold-300 hover:text-gold-200">
                         @include('partials.whatsapp-icon', ['class' => 'h-5 w-5'])
                         Discuter sur WhatsApp
                     </a>
-                    <a href="{{ $demoUrl }}" class="inline-flex items-center justify-center rounded-full border border-ivory-50/20 px-8 py-4 text-base font-semibold text-ivory-50 transition hover:border-gold-300 hover:text-gold-200">Voir une invitation</a>
                 </div>
             </div>
         </section>
@@ -590,6 +649,7 @@
                         <li><a href="#fonctionnalites" class="transition hover:text-gold-700">Fonctionnalités</a></li>
                         <li><a href="#jour-j" class="transition hover:text-gold-700">Le jour J</a></li>
                         <li><a href="#themes" class="transition hover:text-gold-700">Thèmes</a></li>
+                        <li><a href="#tarifs" class="transition hover:text-gold-700">Tarifs</a></li>
                         <li><a href="#faq" class="transition hover:text-gold-700">Questions fréquentes</a></li>
                     </ul>
                 </div>
@@ -598,6 +658,7 @@
                     <ul class="mt-4 space-y-2.5 text-sm text-ink-600">
                         <li><a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="transition hover:text-gold-700">WhatsApp</a></li>
                         <li><a href="{{ route('login') }}" class="transition hover:text-gold-700">Espace des mariés</a></li>
+                        <li><a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="transition hover:text-gold-700">Espace organisateurs</a></li>
                         <li>Lomé, Togo</li>
                     </ul>
                 </div>

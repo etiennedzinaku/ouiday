@@ -20,6 +20,12 @@ class TicketQr
     /** SVG léger pour la page invité (les modules prennent la couleur CSS courante). */
     public static function svg(Guest $guest): string
     {
+        return self::svgFor($guest->ticket_url);
+    }
+
+    /** QR code SVG d'une adresse quelconque (ex : l'album photo posé sur les tables). */
+    public static function svgFor(string $url): string
+    {
         $options = new QROptions([
             'outputInterface' => QRMarkupSVG::class,
             'outputBase64' => false,
@@ -30,7 +36,7 @@ class TicketQr
             'connectPaths' => true,
         ]);
 
-        $svg = (new QRCode($options))->render($guest->ticket_url);
+        $svg = (new QRCode($options))->render($url);
 
         // Couleur héritée du CSS (thème) plutôt qu'un noir figé.
         return str_replace('fill="#000"', 'fill="currentColor"', $svg);

@@ -46,6 +46,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Organisateur de mariages (wedding planner).
+     */
+    public function organizer(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Organisateur,
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

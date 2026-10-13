@@ -39,6 +39,8 @@
     </form>
 
     <div class="mt-10 rounded-2xl border border-ivory-200 bg-ivory-100/60 px-5 py-4 text-sm text-ink-600">
-        Pas encore de compte ? Votre espace est créé par l'équipe OuiDay lors de la commande de votre invitation.
+        Pas encore de compte ?
+        <a href="{{ route('signup') }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Créez votre invitation gratuitement</a>,
+        ou votre espace <a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">organisateur de mariages</a>.
     </div>
 </x-guest-layout>

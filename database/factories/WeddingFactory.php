@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\WeddingPlan;
 use App\Enums\WeddingTheme;
 use App\Models\User;
 use App\Models\Wedding;
@@ -26,7 +27,21 @@ class WeddingFactory extends Factory
             'love_story' => null,
             'rsvp_deadline' => (clone $date)->modify('-14 days'),
             'is_active' => true,
+            'plan' => WeddingPlan::Prestige,
+            'paid_at' => now(),
         ];
+    }
+
+    /** Version d'essai : aucune formule payée. */
+    public function trial(): static
+    {
+        return $this->state(fn () => ['plan' => null, 'paid_at' => null]);
+    }
+
+    /** Mariage géré par un organisateur. */
+    public function organizedBy(User $organizer): static
+    {
+        return $this->state(fn () => ['organizer_id' => $organizer->id]);
     }
 
     public function inactive(): static

@@ -41,7 +41,7 @@
             <main class="flex min-h-screen flex-col px-6 py-10 sm:px-12 lg:min-h-0 lg:justify-center lg:px-20">
                 <a href="/" class="mb-14 lg:hidden"><x-brand /></a>
 
-                <div class="mx-auto w-full max-w-md">
+                <div @class(["mx-auto w-full", "max-w-md" => ! ($wide ?? false), "max-w-xl" => $wide ?? false])>
                     {{ $slot }}
                 </div>
 

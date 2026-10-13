@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\RsvpStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\User;
 use App\Models\Wedding;
 use Illuminate\View\View;
 
@@ -16,7 +19,7 @@ class DashboardController extends Controller
     public function __invoke(): View
     {
         // Compteurs calculés en SQL pour tous les mariages d'un coup.
-        $weddings = Wedding::with('user')
+        $weddings = Wedding::with(['user', 'organizer'])
             ->withCount([
                 'events',
                 'guests',
@@ -32,6 +35,11 @@ class DashboardController extends Controller
             'upcoming' => $weddings->filter(fn ($w) => $w->wedding_date->isFuture())->count(),
             'guests' => $weddings->sum('guests_count'),
             'answered' => $weddings->sum('confirmed_count') + $weddings->sum('declined_count'),
+            'paid' => $weddings->filter(fn (Wedding $w) => $w->isPaid())->count(),
+            'trial' => $weddings->reject(fn (Wedding $w) => $w->isPaid())->count(),
+            // Encaissements réels (paiements Mobile Money et manuels), hors simulations.
+            'revenue' => (int) Payment::where('status', Payment::PAID)->where('provider', '!=', 'simulation')->sum('amount'),
+            'organizers' => User::where('role', UserRole::Organisateur)->count(),
         ];
 
         return view('admin.dashboard', compact('weddings', 'totals'));

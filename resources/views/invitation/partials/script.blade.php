@@ -10,6 +10,10 @@
     // Style de déroulement : « defile », « stories » ou « livret ».
     var layout = body.getAttribute('data-layout') || 'defile';
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Gabarit du thème : durée de l'ouverture, effet de fête (pétales, confettis, étoiles...).
+    var openingDelay = parseInt(body.getAttribute('data-opening'), 10) || 2100;
+    var effect = body.getAttribute('data-effect') || 'petals';
+    var effectAmount = parseFloat(body.getAttribute('data-effect-amount')) || 1;
     var storageKey = 'ouiday-opened-{{ $guest->id }}';
     var hero = document.querySelector('[data-reveal="hero"]');
 
@@ -45,14 +49,14 @@
             // Le toucher de l'enveloppe autorise le navigateur à lancer la musique.
             playMusic();
 
-            // Sceau → rabat → carte ; puis l'annonce apparaît sous les pétales.
+            // L'ouverture propre au gabarit se joue ; puis l'annonce apparaît sous l'effet de fête.
             setTimeout(function () {
                 screen.classList.add('is-gone');
                 window.scrollTo(0, 0);
                 reveal();
                 if (!reduceMotion) petals(80, 3200);
-            }, reduceMotion ? 0 : 2100);
-            setTimeout(function () { screen.remove(); }, reduceMotion ? 50 : 2900);
+            }, reduceMotion ? 0 : openingDelay);
+            setTimeout(function () { screen.remove(); }, reduceMotion ? 50 : openingDelay + 800);
         });
     } else if (!document.querySelector('[data-book-cover]')) {
         // Le livret attend l'ouverture de sa couverture (voir plus bas).
@@ -117,33 +121,67 @@
     onScroll();
 
     /* ---------------------------------------------------------------
-     | Poussière d'or flottante (légère, en pause si l'onglet est caché).
+     | Ambiance du fond (légère, en pause si l'onglet est caché) :
+     | poussière d'or qui monte, ou ciel d'étoiles qui scintillent
+     | traversé de temps en temps par une étoile filante.
      | --------------------------------------------------------------- */
     var dust = document.querySelector('[data-dust]');
     if (dust && !reduceMotion) {
+        var starry = dust.getAttribute('data-dust') === 'stars';
         var dctx = dust.getContext('2d');
         var rgb = getComputedStyle(document.documentElement).getPropertyValue('--dust').trim() || '240, 210, 126';
-        var count = (navigator.hardwareConcurrency || 4) <= 2 ? 18 : 34;
+        var lowEnd = (navigator.hardwareConcurrency || 4) <= 2;
+        var count = starry ? (lowEnd ? 40 : 80) : (lowEnd ? 18 : 34);
         var specks = [];
+        var shooting = null;
         var dw, dh;
         var resize = function () { dw = dust.width = innerWidth; dh = dust.height = innerHeight; };
         resize();
         window.addEventListener('resize', resize);
         for (var s = 0; s < count; s++) {
-            specks.push({ x: Math.random() * dw, y: Math.random() * dh, r: .6 + Math.random() * 1.8, vy: -.15 - Math.random() * .35, vx: (Math.random() - .5) * .2, t: Math.random() * 6.28 });
+            specks.push(starry
+                ? { x: Math.random(), y: Math.random(), r: .4 + Math.random() * 1.3, vy: 0, vx: 0, t: Math.random() * 6.28, vt: .01 + Math.random() * .04 }
+                : { x: Math.random() * dw, y: Math.random() * dh, r: .6 + Math.random() * 1.8, vy: -.15 - Math.random() * .35, vx: (Math.random() - .5) * .2, t: Math.random() * 6.28, vt: .02 });
         }
         (function drift() {
             if (!document.hidden) {
                 dctx.clearRect(0, 0, dw, dh);
                 specks.forEach(function (p) {
-                    p.y += p.vy; p.x += p.vx; p.t += .02;
-                    if (p.y < -5) { p.y = dh + 5; p.x = Math.random() * dw; }
-                    var a = .25 + Math.sin(p.t) * .2;
+                    p.t += p.vt;
+                    var x = p.x, y = p.y, a;
+                    if (starry) {
+                        x = p.x * dw; y = p.y * dh;
+                        a = .35 + Math.sin(p.t) * .35;
+                    } else {
+                        p.y += p.vy; p.x += p.vx;
+                        if (p.y < -5) { p.y = dh + 5; p.x = Math.random() * dw; }
+                        x = p.x; y = p.y;
+                        a = .25 + Math.sin(p.t) * .2;
+                    }
                     dctx.beginPath();
-                    dctx.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(2) + ')';
-                    dctx.arc(p.x, p.y, p.r, 0, 6.283);
+                    dctx.fillStyle = 'rgba(' + rgb + ',' + Math.max(0, a).toFixed(2) + ')';
+                    dctx.arc(x, y, p.r, 0, 6.283);
                     dctx.fill();
                 });
+                if (starry) {
+                    if (!shooting && Math.random() < .004) {
+                        shooting = { x: Math.random() * dw * .7, y: Math.random() * dh * .4, life: 0 };
+                    }
+                    if (shooting) {
+                        shooting.life += 1;
+                        var len = 90, sx = shooting.x + shooting.life * 7, sy = shooting.y + shooting.life * 3;
+                        var grad = dctx.createLinearGradient(sx - len, sy - len * .43, sx, sy);
+                        grad.addColorStop(0, 'rgba(' + rgb + ',0)');
+                        grad.addColorStop(1, 'rgba(' + rgb + ',' + (1 - shooting.life / 45).toFixed(2) + ')');
+                        dctx.strokeStyle = grad;
+                        dctx.lineWidth = 1.4;
+                        dctx.beginPath();
+                        dctx.moveTo(sx - len, sy - len * .43);
+                        dctx.lineTo(sx, sy);
+                        dctx.stroke();
+                        if (shooting.life > 45) shooting = null;
+                    }
+                }
             }
             requestAnimationFrame(drift);
         })();
@@ -198,27 +236,29 @@
             });
         }
 
-        // Accompagnants : visibles seulement si l'invité vient.
-        var companions = form.querySelector('[data-companions]');
+        // Accompagnants et choix des événements : visibles seulement si l'invité vient.
+        var onlyIfYes = form.querySelectorAll('[data-if-yes]');
         var syncCompanions = function () {
-            if (!companions) return;
             var yes = form.querySelector('input[name="rsvp_status"][value="confirme"]').checked;
-            companions.classList.toggle('is-hidden', !yes);
+            onlyIfYes.forEach(function (el) { el.classList.toggle('is-hidden', !yes); });
         };
         form.querySelectorAll('input[name="rsvp_status"]').forEach(function (radio) {
             radio.addEventListener('change', syncCompanions);
         });
         syncCompanions();
 
-        // Boutons − / + bornés entre 0 et le maximum autorisé.
+        // Boutons − / + bornés entre 0 et le maximum autorisé ; un champ « prénom » par accompagnant.
+        var companions = form.querySelector('[data-companions]');
         if (companions) {
-            var input = companions.querySelector('input');
+            var input = companions.querySelector('input[type="number"]');
             var buttons = companions.querySelectorAll('[data-step]');
+            var names = companions.querySelectorAll('[data-companion-name]');
             var maxCompanions = parseInt(input.max, 10);
             var syncButtons = function () {
                 var v = parseInt(input.value, 10) || 0;
                 buttons[0].disabled = v <= 0;
                 buttons[1].disabled = v >= maxCompanions;
+                names.forEach(function (field, i) { field.classList.toggle('is-hidden', i >= v); });
             };
             buttons.forEach(function (btn) {
                 btn.addEventListener('click', function () {
@@ -227,6 +267,7 @@
                     syncButtons();
                 });
             });
+            input.addEventListener('input', syncButtons);
             syncButtons();
         }
 
@@ -234,7 +275,7 @@
         form.addEventListener('submit', function () {
             var submit = form.querySelector('[type="submit"]');
             submit.disabled = true;
-            submit.textContent = 'Envoi en cours…';
+            submit.textContent = submit.getAttribute('data-sending') || '…';
         });
     }
 
@@ -251,9 +292,20 @@
     if (document.querySelector('[data-celebrate]') && !reduceMotion) setTimeout(function () { petals(120, 4200); }, 500);
 
     /* ---------------------------------------------------------------
-     | Pétales : canvas léger, couleurs fournies par le thème (--petals).
+     | Effet de fête : canvas léger, couleurs fournies par le thème
+     | (--petals), forme choisie par le gabarit : pétales, confettis,
+     | étoiles, carrés tissés ou étoiles à huit branches.
      | --------------------------------------------------------------- */
+    function star(ctx, r, points, inset) {
+        ctx.beginPath();
+        for (var k = 0; k < points * 2; k++) {
+            var rad = k % 2 ? r * inset : r, ang = k * Math.PI / points;
+            ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+    }
     function petals(count, duration) {
+        count = Math.round(count * effectAmount);
         var canvas = document.createElement('canvas');
         canvas.className = 'confetti';
         document.body.appendChild(canvas);
@@ -265,14 +317,17 @@
             .map(function (c) { return c.trim(); }).filter(Boolean);
         if (!colors.length) colors = ['#D9AE45'];
 
+        // Confettis : plus vifs et plus rapides ; étoiles : plus lentes, elles flottent.
+        var speed = effect === 'confetti' ? 1.5 : (effect === 'stars' || effect === 'star8' ? 0.7 : 1);
         var pieces = [];
         for (var i = 0; i < count; i++) {
             pieces.push({
                 x: Math.random() * w, y: -Math.random() * h * 0.7,
                 r: (4 + Math.random() * 6) * dpr,
-                vy: (1.4 + Math.random() * 2.2) * dpr, vx: (Math.random() - 0.5) * 1.4 * dpr,
-                a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.18,
-                c: colors[i % colors.length]
+                vy: (1.4 + Math.random() * 2.2) * dpr * speed, vx: (Math.random() - 0.5) * 1.4 * dpr,
+                a: Math.random() * 6.28, va: (Math.random() - 0.5) * (effect === 'confetti' ? 0.4 : 0.18),
+                c: colors[i % colors.length],
+                round: Math.random() < 0.3
             });
         }
         var start = performance.now();
@@ -286,9 +341,26 @@
                 ctx.translate(p.x, p.y);
                 ctx.rotate(p.a);
                 ctx.fillStyle = p.c;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, p.r, p.r * 0.45, 0, 0, 6.283);
-                ctx.fill();
+                if (effect === 'confetti') {
+                    // Bandelettes qui tournoient (leur largeur oscille) et pastilles rondes.
+                    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.r * 0.5, 0, 6.283); ctx.fill(); }
+                    else ctx.fillRect(-p.r * 0.35, -p.r * 0.8 * Math.abs(Math.cos(p.a * 2)), p.r * 0.7, p.r * 1.6 * Math.abs(Math.cos(p.a * 2)) + 1);
+                } else if (effect === 'squares') {
+                    ctx.fillRect(-p.r * 0.5, -p.r * 0.5, p.r, p.r);
+                    ctx.strokeStyle = 'rgba(0,0,0,.25)';
+                    ctx.lineWidth = dpr;
+                    ctx.strokeRect(-p.r * 0.5, -p.r * 0.5, p.r, p.r);
+                } else if (effect === 'stars') {
+                    star(ctx, p.r * 0.8, 5, 0.45);
+                    ctx.fill();
+                } else if (effect === 'star8') {
+                    star(ctx, p.r * 0.75, 8, 0.6);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.r, p.r * 0.45, 0, 0, 6.283);
+                    ctx.fill();
+                }
                 ctx.restore();
             });
             if (fade > 0) requestAnimationFrame(frame); else canvas.remove();
@@ -311,10 +383,11 @@
     document.querySelectorAll('[data-copy]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var text = btn.getAttribute('data-copy');
+            var label = btn.textContent;
             var done = function () {
-                btn.textContent = 'Copié ✓';
+                btn.textContent = btn.getAttribute('data-copied') || '✓';
                 btn.classList.add('is-done');
-                setTimeout(function () { btn.textContent = 'Copier'; btn.classList.remove('is-done'); }, 2000);
+                setTimeout(function () { btn.textContent = label; btn.classList.remove('is-done'); }, 2000);
             };
             if (navigator.clipboard && window.isSecureContext) {
                 navigator.clipboard.writeText(text).then(done, function () {});

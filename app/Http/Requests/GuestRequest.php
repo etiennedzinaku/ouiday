@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CurrentWedding;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,7 +13,7 @@ class GuestRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->wedding !== null;
+        return CurrentWedding::for($this) !== null;
     }
 
     protected function prepareForValidation(): void
@@ -25,7 +26,7 @@ class GuestRequest extends FormRequest
 
     public function rules(): array
     {
-        $weddingId = $this->user()->wedding->id;
+        $weddingId = CurrentWedding::for($this)->id;
 
         return [
             'full_name' => ['required', 'string', 'max:150'],
@@ -33,6 +34,7 @@ class GuestRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
             'max_companions' => ['required', 'integer', 'min:0', 'max:20'],
             'table_name' => ['nullable', 'string', 'max:60'],
+            'locale' => ['nullable', Rule::in(['fr', 'en'])],
             'events' => ['array'],
             // Uniquement des événements de CE mariage.
             'events.*' => ['integer', Rule::exists('events', 'id')->where('wedding_id', $weddingId)],

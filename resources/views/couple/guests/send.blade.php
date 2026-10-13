@@ -1,5 +1,5 @@
 {{--
-    Envoi en série des invitations sur WhatsApp.
+    Envoi en série sur WhatsApp : invitations, relances, remerciements.
 
     1. Le couple choisit un groupe (pas encore envoyées, sans réponse...).
     2. Pour chaque invité : « Envoyer » ouvre WhatsApp avec le message prêt ;
@@ -35,8 +35,9 @@
     </div>
 
     {{-- Choix du groupe. --}}
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($segments as $key => [$title, $description])
+            @continue($key === 'merci' && ! $isOver && $counts[$key] === 0)
             <a href="{{ route('couple.guests.send', ['groupe' => $key]) }}"
                @class([
                    'group rounded-2xl border p-5 transition',

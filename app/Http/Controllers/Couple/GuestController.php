@@ -8,11 +8,12 @@ use App\Support\WhatsAppMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Gestion des invités par le couple : liste, ajout, modification,
- * suppression et envoi de l'invitation sur WhatsApp.
+ * Gestion des invités : liste, ajout, modification, suppression (corbeille),
+ * nouveau lien et envoi de l'invitation, de la relance ou du merci sur WhatsApp.
  */
 class GuestController extends CoupleController
 {
@@ -40,14 +41,20 @@ class GuestController extends CoupleController
             'search' => $search,
             'counts' => $counts,
             'total' => $wedding->guests()->count(),
+            'trashed' => $wedding->guests()->onlyTrashed()->count(),
             'stats' => $wedding->stats(),
-            'template' => WhatsAppMessage::template($wedding),
+            'templates' => collect(WhatsAppMessage::KINDS)->mapWithKeys(fn ($kind) => [$kind => WhatsAppMessage::template($wedding, $kind)]),
+            'isOver' => $wedding->isOver(),
         ]);
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
         $wedding = $this->wedding($request);
+
+        if ($wedding->remainingGuestSlots() === 0) {
+            return $this->limitReached();
+        }
 
         return view('couple.guests.form', [
             'wedding' => $wedding,
@@ -60,6 +67,10 @@ class GuestController extends CoupleController
     public function store(GuestRequest $request): RedirectResponse
     {
         $wedding = $this->wedding($request);
+
+        if ($wedding->remainingGuestSlots() === 0) {
+            return $this->limitReached();
+        }
 
         $guest = $wedding->guests()->create($request->safe()->except('events'));
         $guest->events()->sync($request->validated('events', []));
@@ -75,8 +86,8 @@ class GuestController extends CoupleController
 
         return view('couple.guests.form', [
             'wedding' => $wedding,
-            'guest' => $guest,
-            'selectedEvents' => $guest->events()->pluck('events.id')->all(),
+            'guest' => $guest->load('events'),
+            'selectedEvents' => $guest->events->pluck('id')->all(),
         ]);
     }
 
@@ -86,17 +97,23 @@ class GuestController extends CoupleController
         $this->guestOf($wedding, $guest);
 
         $guest->update($request->safe()->except('events'));
+
+        // Les réponses déjà données aux événements conservés restent acquises.
         $guest->events()->sync($request->validated('events', []));
 
         // Si le maximum baisse, les accompagnants déjà confirmés suivent.
         if ($guest->companions_count > $guest->max_companions) {
-            $guest->forceFill(['companions_count' => $guest->max_companions])->save();
+            $guest->forceFill([
+                'companions_count' => $guest->max_companions,
+                'companion_names' => $guest->companion_names ? array_slice($guest->companion_names, 0, $guest->max_companions) : null,
+            ])->save();
         }
 
         return redirect()->route('couple.guests.index')
             ->with('status', "Les informations de {$guest->display_name} ont été mises à jour.");
     }
 
+    /** Suppression réversible : l'invité part dans la corbeille pendant 30 jours. */
     public function destroy(Request $request, Guest $guest): RedirectResponse
     {
         $wedding = $this->wedding($request);
@@ -105,7 +122,24 @@ class GuestController extends CoupleController
         $name = $guest->display_name;
         $guest->delete();
 
-        return redirect()->route('couple.guests.index')->with('status', "{$name} a été retiré(e) de votre liste.");
+        return redirect()->route('couple.guests.index')
+            ->with('status', "{$name} a été placé(e) dans la corbeille.")
+            ->with('undo', $guest->id);
+    }
+
+    /**
+     * Nouveau lien pour un invité (lien transféré ou perdu) : l'ancien lien
+     * et l'ancien QR code ne fonctionnent plus.
+     */
+    public function regenerate(Request $request, Guest $guest): RedirectResponse
+    {
+        $wedding = $this->wedding($request);
+        $this->guestOf($wedding, $guest);
+
+        $guest->regenerateLink($request->boolean('reset_answer'));
+
+        return redirect()->route('couple.guests.edit', $guest)
+            ->with('status', "Nouveau lien créé pour {$guest->display_name}. L'ancien lien et l'ancien QR code ne fonctionnent plus : envoyez-lui le nouveau.");
     }
 
     /**
@@ -116,41 +150,58 @@ class GuestController extends CoupleController
     {
         $wedding = $this->wedding($request);
         $this->guestOf($wedding, $guest);
+        $kind = $this->kind($request);
 
-        $guest->forceFill(['invitation_sent_at' => now()])->saveQuietly();
+        $guest->forceFill([WhatsAppMessage::sentColumn($kind) => now()])->saveQuietly();
 
-        return redirect()->away(WhatsAppMessage::url($guest, $wedding));
+        return redirect()->away(WhatsAppMessage::url($guest, $wedding, $kind));
     }
 
     /**
-     * Note l'envoi d'une invitation ouverte dans WhatsApp depuis la page
+     * Note l'envoi d'un message ouvert dans WhatsApp depuis la page
      * (choix de l'application, envoi en série), sans quitter la page.
      */
     public function markSent(Request $request, Guest $guest): JsonResponse
     {
         $wedding = $this->wedding($request);
         $this->guestOf($wedding, $guest);
+        $column = WhatsAppMessage::sentColumn($this->kind($request));
 
-        $guest->forceFill(['invitation_sent_at' => now()])->saveQuietly();
+        $guest->forceFill([$column => now()])->saveQuietly();
 
-        return response()->json(['sent_at' => $guest->invitation_sent_at->toIso8601String()]);
+        return response()->json(['sent_at' => $guest->{$column}->toIso8601String()]);
     }
 
-    /** Modèle du message WhatsApp, personnalisable par le couple. */
+    /** Modèles des messages WhatsApp (invitation, relance, merci), personnalisables par le couple. */
     public function updateTemplate(Request $request): RedirectResponse
     {
         $wedding = $this->wedding($request);
+        $kind = $this->kind($request);
 
         $data = $request->validate([
             'whatsapp_template' => ['nullable', 'string', 'max:1000'],
         ], [], ['whatsapp_template' => 'message']);
 
-        $template = trim((string) ($data['whatsapp_template'] ?? ''));
+        $template = trim(str_replace("\r\n", "\n", (string) ($data['whatsapp_template'] ?? '')));
         $wedding->update([
             // Revenir au texte par défaut si le couple vide le champ ou ne le modifie pas.
-            'whatsapp_template' => $template === '' || $template === WhatsAppMessage::defaultTemplate() ? null : $template,
+            WhatsAppMessage::column($kind) => $template === '' || $template === WhatsAppMessage::defaultTemplate($kind) ? null : $template,
         ]);
 
-        return back()->with('status', 'Votre message WhatsApp a été enregistré.');
+        return back()->with('status', 'Votre message WhatsApp a été enregistré.')->with('template_kind', $kind);
+    }
+
+    /** Type de message demandé (invitation par défaut). */
+    private function kind(Request $request): string
+    {
+        $request->validate(['type' => ['nullable', Rule::in(WhatsAppMessage::KINDS)]]);
+
+        return $request->input('type', WhatsAppMessage::INVITATION);
+    }
+
+    private function limitReached(): RedirectResponse
+    {
+        return redirect()->route('couple.plan')
+            ->with('status', 'Vous avez atteint le nombre d\'invitations de votre formule. Choisissez une formule supérieure pour en ajouter.');
     }
 }

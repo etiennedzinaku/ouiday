@@ -5,17 +5,25 @@ namespace App\Http\Controllers\Couple;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Models\Wedding;
+use App\Support\CurrentWedding;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 
 /**
- * Base des contrôleurs de l'espace couple : chaque action porte sur le
- * mariage du couple connecté, jamais sur celui d'un autre.
+ * Base des contrôleurs de l'espace de gestion : chaque action porte sur le
+ * mariage du couple connecté (ou celui choisi par l'organisateur), jamais
+ * sur celui d'un autre.
  */
 abstract class CoupleController extends Controller
 {
     protected function wedding(Request $request): Wedding
     {
-        $wedding = $request->user()->wedding;
+        $wedding = CurrentWedding::for($request);
+
+        // Organisateur qui n'a pas encore choisi de mariage : retour à sa liste.
+        if (! $wedding && $request->user()->isOrganizer()) {
+            throw new HttpResponseException(redirect()->route('organizer.dashboard'));
+        }
 
         abort_unless($wedding, 404, 'Votre mariage n\'est pas encore configuré.');
         $this->authorize('manageGuests', $wedding);

@@ -8,6 +8,11 @@ use Illuminate\View\View;
 class GuestLayout extends Component
 {
     /**
+     * @param  bool  $wide  Formulaire plus large (inscription).
+     */
+    public function __construct(public bool $wide = false) {}
+
+    /**
      * Get the view / contents that represents the component.
      */
     public function render(): View

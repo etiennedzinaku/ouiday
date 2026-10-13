@@ -1,11 +1,19 @@
 {{--
-    Fiche d'un mariage (admin), en sections enregistrées séparément :
-    informations, apparence, programme, contenus, médias, accès.
+    Fiche d'un mariage (admin, couple ou organisateur), en sections
+    enregistrées séparément : informations, apparence, programme, contenus,
+    médias, accès.
 --}}
 @php
     use App\Enums\EventType;
+    use App\Enums\WeddingPlan;
     use App\Support\PhoneNumber;
 
+    $viewer = Auth::user();
+    $back = match (true) {
+        $viewer->isAdmin() => [route('admin.dashboard'), 'Tous les mariages'],
+        $viewer->isOrganizer() => [route('organizer.dashboard'), 'Mes mariages'],
+        default => [route('couple.dashboard'), 'Mon tableau de bord'],
+    };
     $section = session('section');
     $colors = $wedding->custom_colors ?? [];
     $accounts = array_pad($wedding->mobile_money ?? [], 3, ['operator' => '', 'number' => '', 'name' => '']);
@@ -16,17 +24,18 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-gold-700 hover:underline">← Tous les mariages</a>
+        <a href="{{ $back[0] }}" class="text-sm font-semibold text-gold-700 hover:underline">← {{ $back[1] }}</a>
         <div class="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
                 <h1 class="font-serif text-5xl font-medium text-ink-900">{{ $wedding->groom_name }} <span class="italic text-gold-600">&amp;</span> {{ $wedding->bride_name }}</h1>
                 <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-500">
                     <span>{{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</span>
                     <span @class(['pill', 'bg-sage-50 text-sage-700' => $wedding->is_active, 'bg-ivory-100 text-ink-500' => ! $wedding->is_active])>{{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}</span>
+                    <span @class(['pill', 'bg-gold-100 text-gold-700' => $wedding->isPaid(), 'bg-amber-50 text-amber-700' => ! $wedding->isPaid()])>{{ $wedding->isPaid() ? 'Formule '.$wedding->plan->label() : 'Version d\'essai' }}</span>
                     <span class="text-sm">{{ $stats['total'] }} invités · {{ $stats['confirmed'] }} confirmés · {{ $stats['expected_people'] }} personnes attendues</span>
                 </p>
             </div>
-            <a href="{{ route('admin.weddings.preview', $wedding) }}" target="_blank" class="inline-flex items-center gap-2 self-start rounded-full bg-ink-900 px-6 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
+            <a href="{{ route('weddings.preview', $wedding) }}" target="_blank" class="inline-flex items-center gap-2 self-start rounded-full bg-ink-900 px-6 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
                 Voir l'aperçu
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 1 0 0 2h2.59l-6.3 6.3a1 1 0 1 0 1.42 1.4L15 6.42V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-5Z"/><path d="M5 5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3a1 1 0 1 0-2 0v3H5V7h3a1 1 0 0 0 0-2H5Z"/></svg>
             </a>
@@ -50,7 +59,7 @@
 
         <div class="space-y-8">
             {{-- ============ Informations ============ --}}
-            <form id="informations" method="POST" action="{{ route('admin.weddings.info', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8">
+            <form id="informations" method="POST" action="{{ route('weddings.info', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8">
                 @csrf @method('PUT')
                 <p class="eyebrow">Informations</p>
                 <h2 class="mt-1 font-serif text-3xl text-ink-900">Les mariés et la date</h2>
@@ -68,17 +77,31 @@
                         <x-input-error :messages="$errors->get('wedding_date')" class="mt-2" />
                     </div>
                     <div>
+                        <x-input-label for="city" value="Lieu affiché sous la date" />
+                        <x-text-input id="city" name="city" class="mt-2 block w-full" maxlength="80" placeholder="Lomé · Togo" :value="old('city', $wedding->city)" />
+                        <p class="mt-1.5 text-xs text-ink-400">Exemples : « Lomé · Togo », « Sokodé », « Paris · France ». Laissez vide pour ne rien afficher.</p>
+                        <x-input-error :messages="$errors->get('city')" class="mt-2" />
+                    </div>
+                    <div>
                         <x-input-label for="rsvp_deadline" value="Réponses attendues jusqu'au" />
                         <x-text-input id="rsvp_deadline" name="rsvp_deadline" type="date" class="mt-2 block w-full" :value="old('rsvp_deadline', $wedding->rsvp_deadline?->format('Y-m-d'))" />
                         <p class="mt-1.5 text-xs text-ink-400">Après cette date, les invités ne peuvent plus répondre ni modifier leur réponse.</p>
                         <x-input-error :messages="$errors->get('rsvp_deadline')" class="mt-2" />
+                    </div>
+                    <div>
+                        <x-input-label for="locale" value="Langue de l'invitation" />
+                        <select id="locale" name="locale" class="mt-2 block w-full rounded-xl border-ivory-300 text-ink-900 focus:border-gold-400 focus:ring-4 focus:ring-gold-100">
+                            <option value="fr" @selected(old('locale', $wedding->locale) === 'fr')>Français</option>
+                            <option value="en" @selected(old('locale', $wedding->locale) === 'en')>Anglais</option>
+                        </select>
+                        <p class="mt-1.5 text-xs text-ink-400">Langue par défaut. Chaque invité peut avoir la sienne, et peut changer lui-même en haut de son invitation.</p>
                     </div>
                 </div>
                 <x-primary-button class="mt-8">Enregistrer</x-primary-button>
             </form>
 
             {{-- ============ Apparence (avec aperçu en direct) ============ --}}
-            <form id="apparence" method="POST" action="{{ route('admin.weddings.design', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8"
+            <form id="apparence" method="POST" action="{{ route('weddings.design', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8"
                   x-data="{
                       theme: @js(old('theme', $wedding->theme->value)),
                       layout: @js(old('layout', $wedding->layout->value)),
@@ -86,7 +109,7 @@
                       accent: @js(old('accent', $colors['accent'] ?? '#B08D4A')),
                       useBg: @js((bool) old('use_background', isset($colors['background']))),
                       bg: @js(old('background', $colors['background'] ?? '#0B2E24')),
-                      base: @js(route('admin.weddings.preview', $wedding)),
+                      base: @js(route('weddings.preview', $wedding)),
                       src: '',
                       timer: null,
                       refresh() {
@@ -110,13 +133,13 @@
                         <div>
                             <x-input-label value="Style de l'invitation" />
                             <p class="mt-1 text-sm text-ink-500">La façon dont l'invitation se déroule. Chaque style fonctionne avec chaque thème.</p>
-                            @include('admin.weddings.partials.layout-picker', ['selected' => old('layout', $wedding->layout->value), 'model' => 'layout'])
+                            @include('weddings.partials.layout-picker', ['selected' => old('layout', $wedding->layout->value), 'model' => 'layout'])
                             <x-input-error :messages="$errors->get('layout')" class="mt-2" />
                         </div>
 
                         <div>
                             <x-input-label value="Thème" />
-                            @include('admin.weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme'])
+                            @include('weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme'])
                         </div>
 
                         <div>
@@ -191,15 +214,15 @@
                                 <span class="text-sm font-semibold text-ink-500 group-open:hidden">Modifier</span>
                             </summary>
                             <div class="border-t border-ivory-200 p-4">
-                                <form method="POST" action="{{ route('admin.events.update', [$wedding, $event]) }}">
+                                <form method="POST" action="{{ route('weddings.events.update', [$wedding, $event]) }}">
                                     @csrf @method('PUT')
                                     <input type="hidden" name="event_id" value="{{ $event->id }}">
-                                    @include('admin.weddings.partials.event-fields', ['event' => $event])
+                                    @include('weddings.partials.event-fields', ['event' => $event])
                                     <div class="mt-5 flex flex-wrap items-center gap-3">
                                         <x-primary-button class="py-2.5">Enregistrer</x-primary-button>
                                     </div>
                                 </form>
-                                <form method="POST" action="{{ route('admin.events.destroy', [$wedding, $event]) }}" class="mt-3" x-data="{ sure: false }">
+                                <form method="POST" action="{{ route('weddings.events.destroy', [$wedding, $event]) }}" class="mt-3" x-data="{ sure: false }">
                                     @csrf @method('DELETE')
                                     <button type="button" x-show="!sure" x-on:click="sure = true" class="text-sm font-semibold text-clay-700 hover:underline">Retirer cet événement</button>
                                     <span x-show="sure" x-cloak class="flex flex-wrap items-center gap-3 text-sm">
@@ -220,9 +243,9 @@
                         <span class="flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-ivory-50">+</span>
                         Ajouter un événement
                     </summary>
-                    <form method="POST" action="{{ route('admin.events.store', $wedding) }}" class="p-4">
+                    <form method="POST" action="{{ route('weddings.events.store', $wedding) }}" class="p-4">
                         @csrf
-                        @include('admin.weddings.partials.event-fields', ['event' => null])
+                        @include('weddings.partials.event-fields', ['event' => null])
                         @if ($stats['total'] > 0)
                             <label class="mt-4 flex items-center gap-3 text-sm text-ink-600">
                                 <input type="checkbox" name="invite_everyone" value="1" checked class="h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
@@ -235,7 +258,7 @@
             </section>
 
             {{-- ============ Contenus ============ --}}
-            <form id="contenus" method="POST" action="{{ route('admin.weddings.content', $wedding) }}" class="card scroll-mt-24 space-y-6 p-6 sm:p-8">
+            <form id="contenus" method="POST" action="{{ route('weddings.content', $wedding) }}" class="card scroll-mt-24 space-y-6 p-6 sm:p-8">
                 @csrf @method('PUT')
                 <div>
                     <p class="eyebrow">Contenus</p>
@@ -243,6 +266,17 @@
                     <p class="mt-1 text-sm text-ink-500">Une section laissée vide n'apparaît pas sur l'invitation.</p>
                 </div>
 
+                <div x-data="{ greeting: @js(old('local_greeting', $wedding->local_greeting)) }">
+                    <x-input-label for="local_greeting" value="Mot d'accueil en langue locale (facultatif)" />
+                    <x-text-input id="local_greeting" name="local_greeting" x-model="greeting" class="mt-2 block w-full sm:w-96" maxlength="80" placeholder="Woezɔ !" />
+                    <p class="mt-1.5 text-xs text-ink-400">Affiché en tête de l'invitation, en grand. Une touche d'émotion pour les aînés.</p>
+                    <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                        @foreach (['Woezɔ !' => 'Éwé · bienvenue', 'Mia woezɔ !' => 'Éwé · soyez les bienvenus', 'Akwaaba !' => 'Twi · bienvenue', 'Ẹ kú àbọ̀ !' => 'Yoruba · bienvenue', 'بارك الله لكما' => 'Arabe · qu\'Allah vous bénisse (thème Baraka)'] as $word => $hint)
+                            <button type="button" x-on:click="greeting = @js($word)" class="rounded-full border border-ivory-300 px-3 py-1 text-ink-600 hover:border-gold-400" title="{{ $hint }}">{{ $word }} <span class="text-ink-400">· {{ $hint }}</span></button>
+                        @endforeach
+                    </div>
+                    <x-input-error :messages="$errors->get('local_greeting')" class="mt-2" />
+                </div>
                 <div>
                     <x-input-label for="welcome_message" value="Message de bienvenue" />
                     <textarea id="welcome_message" name="welcome_message" rows="3" class="{{ $textarea }}" placeholder="C'est avec une immense joie que nous vous invitons…">{{ old('welcome_message', $wedding->welcome_message) }}</textarea>
@@ -295,11 +329,23 @@
                     <span><span class="block font-semibold text-ink-900">Livre d'or</span><span class="text-sm text-ink-500">Les invités confirmés peuvent rendre leur mot visible des autres invités (avec leur accord).</span></span>
                 </label>
 
+                <label class="flex items-start gap-3 rounded-2xl border border-ivory-200 p-5">
+                    <input type="checkbox" name="album_enabled" value="1" @checked(old('album_enabled', $wedding->album_enabled)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+                    <span><span class="block font-semibold text-ink-900">Album photo partagé</span><span class="text-sm text-ink-500">Le jour J et après, les invités déposent leurs photos depuis leur invitation ou le QR code posé sur les tables.</span></span>
+                </label>
+
+                <div>
+                    <x-input-label for="thank_you_message" value="Message de remerciement (après le mariage)" />
+                    <textarea id="thank_you_message" name="thank_you_message" rows="3" class="{{ $textarea }}" placeholder="Merci d'avoir fait de ce jour le plus beau de notre vie…">{{ old('thank_you_message', $wedding->thank_you_message) }}</textarea>
+                    <p class="mt-1.5 text-xs text-ink-400">Le lendemain du mariage, l'invitation se transforme : ce mot s'affiche en tête, avec l'album photo.</p>
+                    <x-input-error :messages="$errors->get('thank_you_message')" class="mt-2" />
+                </div>
+
                 <x-primary-button>Enregistrer les contenus</x-primary-button>
             </form>
 
             {{-- ============ Médias ============ --}}
-            <form id="medias" method="POST" action="{{ route('admin.weddings.media', $wedding) }}" enctype="multipart/form-data" class="card scroll-mt-24 p-6 sm:p-8">
+            <form id="medias" method="POST" action="{{ route('weddings.media', $wedding) }}" enctype="multipart/form-data" class="card scroll-mt-24 p-6 sm:p-8">
                 @csrf
                 <p class="eyebrow">Médias</p>
                 <h2 class="mt-1 font-serif text-3xl text-ink-900">Photo et musique</h2>
@@ -333,7 +379,7 @@
             <section id="acces" class="card scroll-mt-24 space-y-8 p-6 sm:p-8">
                 <div>
                     <p class="eyebrow">Accès</p>
-                    <h2 class="mt-1 font-serif text-3xl text-ink-900">Compte du couple et accueil</h2>
+                    <h2 class="mt-1 font-serif text-3xl text-ink-900">{{ $viewer->isCouple() ? 'Formule et accueil du jour J' : 'Compte du couple et accueil' }}</h2>
                 </div>
 
                 {{-- Identifiants à transmettre (affichés une seule fois). --}}
@@ -359,12 +405,13 @@
                 @endif
 
                 <div class="grid gap-6 lg:grid-cols-2">
-                    {{-- Compte du couple. --}}
+                    {{-- Compte du couple (créé par l'admin ou l'organisateur). --}}
+                    @can('manageCoupleAccount', $wedding)
                     <div class="rounded-2xl border border-ivory-200 p-5">
                         <p class="font-semibold text-ink-900">Compte du couple</p>
                         @if ($wedding->user)
                             <p class="mt-2 text-sm text-ink-600">{{ $wedding->user->name }}<br><span class="text-ink-500">{{ $wedding->user->email }}</span>@if ($wedding->user->phone)<br><span class="text-ink-500">{{ PhoneNumber::format($wedding->user->phone) }}</span>@endif</p>
-                            <form method="POST" action="{{ route('admin.couple-account.reset', $wedding) }}" class="mt-4" x-data="{ sure: false }">
+                            <form method="POST" action="{{ route('weddings.couple-account.reset', $wedding) }}" class="mt-4" x-data="{ sure: false }">
                                 @csrf
                                 <button type="button" x-show="!sure" x-on:click="sure = true" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Générer un nouveau mot de passe</button>
                                 <span x-show="sure" x-cloak class="flex flex-wrap items-center gap-3 text-sm">
@@ -375,7 +422,7 @@
                             </form>
                         @else
                             <p class="mt-1 text-sm text-ink-500">Le couple n'a pas encore d'accès. Un mot de passe sera généré automatiquement.</p>
-                            <form method="POST" action="{{ route('admin.couple-account.store', $wedding) }}" class="mt-4 space-y-4">
+                            <form method="POST" action="{{ route('weddings.couple-account.store', $wedding) }}" class="mt-4 space-y-4">
                                 @csrf
                                 <div>
                                     <x-input-label for="name" value="Nom du compte" />
@@ -396,16 +443,34 @@
                             </form>
                         @endif
                     </div>
+                    @endcan
+
+                    {{-- Formule (couple et organisateur). --}}
+                    @unless ($viewer->isAdmin())
+                    <div class="rounded-2xl border border-ivory-200 p-5">
+                        <p class="font-semibold text-ink-900">Votre formule</p>
+                        <p class="mt-1 text-sm text-ink-500">
+                            @if ($wedding->isPaid())
+                                {{ $wedding->plan->label() }} · {{ $wedding->maxGuests() ? 'jusqu\'à '.$wedding->maxGuests().' invitations' : 'invitations illimitées' }}.
+                            @else
+                                Version d'essai · {{ $wedding->maxGuests() }} invitations. Tout est disponible pour essayer.
+                            @endif
+                        </p>
+                        <a href="{{ route('couple.plan') }}" class="mt-4 inline-flex rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">{{ $wedding->isPaid() ? 'Voir les formules' : 'Choisir ma formule' }}</a>
+                    </div>
+                    @endunless
 
                     {{-- Mise en ligne et accueil. --}}
-                    <form method="POST" action="{{ route('admin.weddings.access', $wedding) }}" class="rounded-2xl border border-ivory-200 p-5">
+                    <form method="POST" action="{{ route('weddings.access', $wedding) }}" class="rounded-2xl border border-ivory-200 p-5">
                         @csrf @method('PUT')
-                        <label class="flex items-start gap-3">
-                            <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $wedding->is_active)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
-                            <span><span class="block font-semibold text-ink-900">Invitation en ligne</span><span class="text-sm text-ink-500">Désactivée, les liens des invités et l'accueil ne fonctionnent plus.</span></span>
-                        </label>
+                        @can('administer', $wedding)
+                            <label class="mb-6 flex items-start gap-3">
+                                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $wedding->is_active)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+                                <span><span class="block font-semibold text-ink-900">Invitation en ligne</span><span class="text-sm text-ink-500">Désactivée, les liens des invités et l'accueil ne fonctionnent plus.</span></span>
+                            </label>
+                        @endcan
 
-                        <div class="mt-6">
+                        <div>
                             <x-input-label for="checkin_pin" value="Code PIN de l'accueil (jour J)" />
                             <x-text-input id="checkin_pin" name="checkin_pin" inputmode="numeric" maxlength="6" class="mt-2 block w-40 text-center font-mono text-2xl tracking-[0.3em]" :value="old('checkin_pin', $wedding->checkin_pin)" required />
                             <x-input-error :messages="$errors->get('checkin_pin')" class="mt-2" />
@@ -418,6 +483,34 @@
                         <x-primary-button class="mt-6">Enregistrer</x-primary-button>
                     </form>
                 </div>
+
+                {{-- Formule activée à la main (paiement en espèces, formule offerte) : admin. --}}
+                @can('administer', $wedding)
+                    <form method="POST" action="{{ route('admin.weddings.plan', $wedding) }}" class="rounded-2xl bg-ivory-100/70 p-5">
+                        @csrf @method('PUT')
+                        <p class="font-semibold text-ink-900">Formule · encaissement manuel</p>
+                        <p class="mt-1 text-sm text-ink-500">
+                            Actuellement : {{ $wedding->isPaid() ? $wedding->plan->label().' (depuis le '.$wedding->paid_at->translatedFormat('j F Y').')' : 'version d\'essai' }}.
+                            Pour un paiement reçu en espèces ou une formule offerte.
+                        </p>
+                        <div class="mt-4 flex flex-wrap items-end gap-3">
+                            <div>
+                                <x-input-label for="plan" value="Formule" />
+                                <select id="plan" name="plan" class="mt-2 rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">
+                                    @foreach (WeddingPlan::cases() as $plan)
+                                        <option value="{{ $plan->value }}" @selected($wedding->plan === $plan)>{{ $plan->label() }} · {{ $plan->formattedPrice() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <x-input-label for="amount" value="Montant reçu (FCFA)" />
+                                <x-text-input id="amount" name="amount" type="number" min="0" class="mt-2 block w-40" placeholder="Prix de la formule" />
+                            </div>
+                            <x-primary-button>Activer</x-primary-button>
+                        </div>
+                        <x-input-error :messages="$errors->get('plan')" class="mt-2" />
+                    </form>
+                @endcan
             </section>
         </div>
     </div>

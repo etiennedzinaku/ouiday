@@ -2,8 +2,8 @@
 @if ($guestbook->isNotEmpty())
     <section class="guestbook" data-reveal="up">
         <div class="section-head">
-            <p class="eyebrow">Livre d'or</p>
-            <h2 class="section-title script">Vos mots doux</h2>
+            <p class="eyebrow">{{ __('Livre d\'or') }}</p>
+            <h2 class="section-title script">{{ __('Vos mots doux') }}</h2>
         </div>
         <div class="marquee">
             {{-- Contenu doublé pour une boucle sans à-coup. --}}

@@ -2,19 +2,25 @@
 
 namespace App\Http\Controllers\Couple;
 
-use App\Http\Controllers\Controller;
+use App\Support\CurrentWedding;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Tableau de bord du couple.
- * (Version provisoire : la gestion des invités arrive en phase 4.)
+ * Tableau de bord du mariage : chiffres clés, réponses par événement,
+ * accueil du jour J, derniers mots des invités.
  */
-class DashboardController extends Controller
+class DashboardController extends CoupleController
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|RedirectResponse
     {
-        $wedding = $request->user()->wedding;
+        $wedding = CurrentWedding::for($request);
+
+        // Organisateur : choisir d'abord un mariage dans sa liste.
+        if (! $wedding && $request->user()->isOrganizer()) {
+            return redirect()->route('organizer.dashboard');
+        }
 
         // Compte couple créé mais mariage pas encore rattaché par l'admin.
         if (! $wedding) {
@@ -38,10 +44,15 @@ class DashboardController extends Controller
         return view('couple.dashboard', [
             'wedding' => $wedding,
             'events' => $events,
+            'eventStats' => $wedding->eventStats(),
             'stats' => $wedding->stats(),
             'daysLeft' => $daysLeft,
             'latestMessages' => $latestMessages,
             'checkin' => $wedding->checkinStats(),
+            'sharedAlerts' => $wedding->guests()->whereNotNull('shared_alert_at')->count(),
+            'giftsCount' => $wedding->guests()->whereNotNull('gift_declared_at')->count(),
+            'photosCount' => $wedding->photos()->count(),
+            'isOver' => $wedding->isOver(),
         ]);
     }
 }

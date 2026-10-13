@@ -8,8 +8,10 @@ use App\Models\Wedding;
 /**
  * Droits sur les mariages.
  * - L'admin peut tout faire.
- * - Le couple peut consulter son propre mariage et gérer ses invités,
- *   mais ne modifie ni le thème, ni les événements, ni l'activation.
+ * - Le couple et son organisateur (wedding planner) gèrent l'invitation :
+ *   textes, thème, programme, invités.
+ * - Seul l'admin met une invitation hors ligne ou enregistre un paiement
+ *   reçu à la main (« administer »).
  */
 class WeddingPolicy
 {
@@ -26,17 +28,18 @@ class WeddingPolicy
 
     public function view(User $user, Wedding $wedding): bool
     {
-        return $this->owns($user, $wedding);
+        return $this->manages($user, $wedding);
     }
 
+    /** Créer un mariage depuis son espace : les organisateurs (les couples passent par l'inscription). */
     public function create(User $user): bool
     {
-        return false;
+        return $user->isOrganizer();
     }
 
     public function update(User $user, Wedding $wedding): bool
     {
-        return false;
+        return $this->manages($user, $wedding);
     }
 
     public function delete(User $user, Wedding $wedding): bool
@@ -47,11 +50,24 @@ class WeddingPolicy
     /** Ajouter, modifier, importer, exporter les invités. */
     public function manageGuests(User $user, Wedding $wedding): bool
     {
-        return $this->owns($user, $wedding);
+        return $this->manages($user, $wedding);
     }
 
-    private function owns(User $user, Wedding $wedding): bool
+    /** Mise hors ligne, formule offerte ou payée en espèces : admin uniquement. */
+    public function administer(User $user, Wedding $wedding): bool
     {
-        return $user->isCouple() && $wedding->user_id === $user->id;
+        return false;
+    }
+
+    /** Créer le compte de connexion du couple : l'organisateur du mariage. */
+    public function manageCoupleAccount(User $user, Wedding $wedding): bool
+    {
+        return $user->isOrganizer() && $wedding->organizer_id === $user->id;
+    }
+
+    private function manages(User $user, Wedding $wedding): bool
+    {
+        return ($user->isCouple() && $wedding->user_id === $user->id)
+            || ($user->isOrganizer() && $wedding->organizer_id === $user->id);
     }
 }

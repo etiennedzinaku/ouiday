@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Guest;
+use App\Support\PublicLocale;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -13,13 +15,14 @@ use Illuminate\View\View;
  */
 class TicketController extends Controller
 {
-    public function show(string $code): View
+    public function show(Request $request, string $code): View
     {
         $guest = Guest::with('wedding')
             ->where('checkin_code', Guest::normalizeCheckinCode($code))
             ->first();
 
         abort_unless($guest && $guest->wedding->is_active && $guest->hasTicket(), 404);
+        PublicLocale::apply($request, $guest->preferredLocale());
 
         return view('ticket.show', ['guest' => $guest, 'wedding' => $guest->wedding]);
     }

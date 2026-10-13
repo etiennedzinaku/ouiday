@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    | Mise en forme des e-mails (notifications aux mariés) : thème OuiDay,
+    | resources/views/vendor/mail/html/themes/ouiday.css.
+    */
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'ouiday'),
+
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];

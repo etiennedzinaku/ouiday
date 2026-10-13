@@ -1,7 +1,7 @@
 {{-- 2. Carte personnelle. --}}
 <section class="paper welcome" id="bienvenue" data-reveal="zoom">
     <div class="band"></div>
-    <p class="eyebrow">Invitation personnelle pour</p>
+    <p class="eyebrow">{{ __('Invitation personnelle pour') }}</p>
     <p class="guest script">{{ $guest->display_name }}</p>
     @include($theme->view('divider'))
     @if ($wedding->welcome_message)

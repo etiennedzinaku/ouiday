@@ -41,6 +41,7 @@ class ImportController extends CoupleController
         return redirect()->route('couple.guests.index')->with('import', [
             'created' => $import->created,
             'skipped' => $import->skipped,
+            'over_limit' => $import->overLimit,
             'errors' => array_slice($import->errors, 0, 20),
             'error_count' => count($import->errors),
         ]);

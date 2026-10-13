@@ -5,24 +5,127 @@
  | - Autres navigateurs : bibliothèque jsQR chargée à la demande.
  | - Retour immédiat : écran vert / orange / rouge, vibration et bip.
  | - Sans caméra : saisie du code ou recherche par nom.
+ | - Sans réseau : la liste des invités est gardée sur le téléphone ; les
+ |   entrées sont vérifiées et notées sur place, puis envoyées au serveur dès
+ |   que la connexion revient (les autres téléphones les voient alors).
  */
 
 const root = document.querySelector('[data-checkin]');
 
 if (root) {
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
-    const urls = { scan: root.dataset.scanUrl, search: root.dataset.searchUrl, admit: root.dataset.admitUrl };
+    const urls = {
+        scan: root.dataset.scanUrl,
+        search: root.dataset.searchUrl,
+        admit: root.dataset.admitUrl,
+        data: root.dataset.dataUrl,
+        sync: root.dataset.syncUrl,
+        sw: root.dataset.swUrl,
+        scope: root.dataset.scope,
+    };
+    const storeKey = `ouiday-accueil-${root.dataset.wedding}`;
 
     const video = root.querySelector('[data-video]');
     const startBtn = root.querySelector('[data-start]');
     const cameraBox = root.querySelector('[data-camera]');
     const cameraMsg = root.querySelector('[data-camera-msg]');
     const overlay = document.querySelector('[data-result]');
+    const netBadge = root.querySelector('[data-net]');
+    const conflictsBox = root.querySelector('[data-conflicts]');
 
     let scanning = false;
     let busy = false;
     let lastCode = null;
     let lastTime = 0;
+
+    /* ------------------------------------------------------------
+     | Copie locale : liste des invités et entrées en attente d'envoi
+     | ------------------------------------------------------------ */
+    const store = {
+        read() {
+            try { return JSON.parse(localStorage.getItem(storeKey)) || { guests: [], queue: [], conflicts: [] }; }
+            catch (e) { return { guests: [], queue: [], conflicts: [] }; }
+        },
+        write(data) {
+            try { localStorage.setItem(storeKey, JSON.stringify(data)); } catch (e) { /* stockage plein : on continue en ligne */ }
+        },
+        clear() {
+            try { localStorage.removeItem(storeKey); } catch (e) { /* rien */ }
+        },
+    };
+
+    const normalize = (input) => {
+        let value = String(input || '');
+        const match = value.match(/\/billet\/([A-Za-z0-9-]+)/);
+        if (match) value = match[1];
+        return value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    };
+
+    const nowLabel = () => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+
+    /** Statistiques recalculées depuis la copie locale (mode hors ligne). */
+    function localStats(guests) {
+        const confirmed = guests.filter((g) => g.status === 'confirme');
+        const inside = guests.filter((g) => g.checked_in_at);
+        return {
+            guests_in: inside.length,
+            people_in: inside.reduce((sum, g) => sum + (g.people || 1), 0),
+            expected_people: confirmed.reduce((sum, g) => sum + (g.expected || g.people || 1), 0),
+        };
+    }
+
+    async function refreshData() {
+        if (!urls.data) return;
+        try {
+            const response = await fetch(urls.data, { headers: { Accept: 'application/json' } });
+            if (!response.ok) return;
+            const json = await response.json();
+            const data = store.read();
+            // Entrées faites ici mais pas encore envoyées : on les garde visibles.
+            const pending = new Set(data.queue.map((entry) => entry.code));
+            data.guests = json.guests.map((g) => {
+                const local = data.guests.find((l) => l.id === g.id);
+                const expected = g.status === 'confirme' ? g.people : 0;
+                if (pending.has(g.code) && local && local.checked_in_at && !g.checked_in_at) {
+                    return { ...g, expected, checked_in_at: local.checked_in_at, people: local.people };
+                }
+                return { ...g, expected };
+            });
+            data.savedAt = json.generated_at;
+            store.write(data);
+            if (!data.queue.length) updateStats(json.stats);
+            setOnline(true);
+        } catch (e) {
+            setOnline(false);
+        }
+    }
+
+    /** Envoie les entrées notées hors ligne. */
+    async function syncQueue() {
+        const data = store.read();
+        if (!data.queue.length || !urls.sync) return;
+        try {
+            const json = await post(urls.sync, { entries: data.queue });
+            const done = new Set(json.results.map((r) => r.id));
+            const fresh = store.read();
+            fresh.queue = fresh.queue.filter((entry) => !done.has(entry.id));
+            // Conflits : invité déjà entré par un autre téléphone, ou refusé.
+            json.results.filter((r) => r.status !== 'ok').forEach((r) => {
+                fresh.conflicts.unshift({ name: r.name || '?', status: r.status, at: r.checked_in_at || null });
+            });
+            fresh.conflicts = fresh.conflicts.slice(0, 20);
+            store.write(fresh);
+            updateStats(json.stats);
+            renderConflicts();
+            setOnline(true);
+        } catch (e) {
+            if (e.message !== 'session') setOnline(false);
+        }
+        renderNet();
+    }
 
     /* ------------------------------------------------------------
      | Appels au serveur
@@ -40,18 +143,100 @@ if (root) {
         if (response.status === 429) {
             return { status: 'inconnu', message: 'Trop de scans en peu de temps, patientez quelques secondes.' };
         }
+        if (!response.ok) throw new Error('http');
         return response.json();
+    }
+
+    /** Entrée vérifiée et notée sur le téléphone, sans réseau. */
+    function admitOffline(code) {
+        const data = store.read();
+        if (!data.guests.length) {
+            return { status: 'inconnu', message: 'Pas de réseau, et la liste des invités n\'a pas encore été téléchargée sur ce téléphone.' };
+        }
+        const guest = data.guests.find((g) => g.code === normalize(code));
+        if (!guest) return { status: 'inconnu', message: 'QR code inconnu pour ce mariage. (hors ligne)' };
+        if (guest.status !== 'confirme') {
+            return { status: 'refuse', guest, message: guest.status === 'decline' ? 'Cet invité avait décliné l\'invitation.' : 'Cet invité n\'a pas confirmé sa présence.' };
+        }
+        if (guest.checked_in_at) return { status: 'deja', guest, message: `Déjà entré à ${guest.checked_in_at}.` };
+
+        guest.checked_in_at = nowLabel();
+        data.queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, code: guest.code, people: guest.people, at: new Date().toISOString() });
+        store.write(data);
+        renderNet();
+        return { status: 'ok', guest, message: 'Bienvenue ! (enregistré sur ce téléphone, envoi dès le retour du réseau)', stats: localStats(data.guests) };
     }
 
     async function submitCode(code) {
         if (busy) return;
         busy = true;
         try {
-            show(await post(urls.scan, { code }));
+            const result = await post(urls.scan, { code });
+            markLocal(result);
+            show(result);
+            setOnline(true);
         } catch (e) {
-            if (e.message !== 'session') show({ status: 'inconnu', message: 'Connexion impossible. Vérifiez le réseau et réessayez.' });
+            if (e.message === 'session') return;
+            setOnline(false);
+            show(admitOffline(code));
         }
     }
+
+    /** Une entrée faite en ligne est aussi notée dans la copie locale. */
+    function markLocal(result) {
+        if (result.status !== 'ok' || !result.guest) return;
+        const data = store.read();
+        const guest = data.guests.find((g) => g.id === result.guest.id);
+        if (guest) {
+            guest.checked_in_at = result.guest.checked_in_at;
+            guest.people = result.guest.people;
+            store.write(data);
+        }
+    }
+
+    /* ------------------------------------------------------------
+     | Réseau : badge et conflits
+     | ------------------------------------------------------------ */
+    let online = navigator.onLine;
+    function setOnline(value) {
+        online = value;
+        renderNet();
+    }
+
+    function renderNet() {
+        if (!netBadge) return;
+        const pending = store.read().queue.length;
+        netBadge.dataset.state = online ? (pending ? 'pending' : 'online') : 'offline';
+        netBadge.textContent = online
+            ? (pending ? `En ligne · envoi de ${pending} entrée(s)…` : 'En ligne')
+            : `Hors ligne${pending ? ` · ${pending} entrée(s) à envoyer` : ' · les entrées restent possibles'}`;
+    }
+
+    function renderConflicts() {
+        if (!conflictsBox) return;
+        const { conflicts } = store.read();
+        const list = conflictsBox.querySelector('ul');
+        list.innerHTML = '';
+        conflicts.forEach((c) => {
+            const li = document.createElement('li');
+            li.className = 'py-1.5';
+            li.textContent = c.status === 'deja'
+                ? `${c.name} : déjà entré à ${c.at} par un autre téléphone (vérifiez qu'il ne s'agit pas d'un billet transféré).`
+                : `${c.name} : entrée refusée par le serveur (invité non confirmé).`;
+            list.append(li);
+        });
+        conflictsBox.hidden = !conflicts.length;
+    }
+
+    conflictsBox?.querySelector('[data-conflicts-clear]')?.addEventListener('click', () => {
+        const data = store.read();
+        data.conflicts = [];
+        store.write(data);
+        renderConflicts();
+    });
+
+    window.addEventListener('online', () => { setOnline(true); syncQueue(); refreshData(); });
+    window.addEventListener('offline', () => setOnline(false));
 
     /* ------------------------------------------------------------
      | Écran de résultat
@@ -77,13 +262,19 @@ if (root) {
 
     function show(result) {
         const status = result.status || 'inconnu';
+        const guest = result.guest;
         overlay.dataset.status = status;
         overlay.querySelector('[data-r-title]').textContent = titles[status];
-        overlay.querySelector('[data-r-name]').textContent = result.guest ? result.guest.name : '';
-        overlay.querySelector('[data-r-people]').textContent = result.guest && status === 'ok'
-            ? `${result.guest.people} personne${result.guest.people > 1 ? 's' : ''}`
+        overlay.querySelector('[data-r-name]').textContent = guest ? guest.name : '';
+        overlay.querySelector('[data-r-people]').textContent = guest && status === 'ok'
+            ? `${guest.people} personne${guest.people > 1 ? 's' : ''}`
             : '';
-        overlay.querySelector('[data-r-table]').textContent = result.guest && result.guest.table ? result.guest.table : '';
+        // Prénoms des accompagnants et moments confirmés : l'accueil sait qui attendre.
+        const details = [];
+        if (guest && guest.companions && guest.companions.length) details.push(`Avec ${guest.companions.join(', ')}`);
+        if (guest && guest.table) details.push(`Table ${guest.table}`);
+        overlay.querySelector('[data-r-table]').textContent = details.join(' · ');
+        overlay.querySelector('[data-r-events]').textContent = guest && guest.events && guest.events.length ? `Confirmé pour : ${guest.events.join(', ')}` : '';
         overlay.querySelector('[data-r-message]').textContent = result.message || '';
         overlay.hidden = false;
 
@@ -190,7 +381,7 @@ if (root) {
     });
 
     /* ------------------------------------------------------------
-     | Recherche par nom
+     | Recherche par nom (en ligne, ou dans la copie locale)
      | ------------------------------------------------------------ */
     const searchInput = root.querySelector('[data-search]');
     const results = root.querySelector('[data-search-results]');
@@ -226,10 +417,18 @@ if (root) {
                 btn.addEventListener('click', async () => {
                     btn.disabled = true;
                     try {
-                        show(await post(urls.admit.replace('__ID__', g.id), {}));
-                        searchInput.value = '';
-                        results.innerHTML = '';
-                    } catch (e) { btn.disabled = false; }
+                        const result = await post(urls.admit.replace('__ID__', g.id), {});
+                        markLocal(result);
+                        show(result);
+                    } catch (e) {
+                        if (e.message === 'session') return;
+                        // Hors ligne : entrée par le code de l'invité, dans la copie locale.
+                        setOnline(false);
+                        const local = store.read().guests.find((l) => l.id === g.id);
+                        show(local ? admitOffline(local.code) : { status: 'inconnu', message: 'Pas de réseau.' });
+                    }
+                    searchInput.value = '';
+                    results.innerHTML = '';
                 });
                 li.append(btn);
             }
@@ -237,13 +436,52 @@ if (root) {
         });
     }
 
+    function searchLocal(q) {
+        const term = q.toLowerCase();
+        return store.read().guests
+            .filter((g) => g.name.toLowerCase().includes(term) || (g.full_name || '').toLowerCase().includes(term))
+            .slice(0, 12);
+    }
+
     searchInput.addEventListener('input', () => {
         clearTimeout(searchTimer);
         const q = searchInput.value.trim();
         if (q.length < 2) { results.innerHTML = ''; return; }
         searchTimer = setTimeout(async () => {
-            const response = await fetch(`${urls.search}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
-            if (response.ok) renderResults((await response.json()).guests);
+            try {
+                const response = await fetch(`${urls.search}?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('http');
+                renderResults((await response.json()).guests);
+            } catch (e) {
+                setOnline(false);
+                renderResults(searchLocal(q));
+            }
         }, 250);
     });
+
+    /* ------------------------------------------------------------
+     | Verrouiller : on efface aussi la copie locale du téléphone.
+     | ------------------------------------------------------------ */
+    root.querySelector('[data-lock]')?.addEventListener('submit', async () => {
+        store.clear();
+        try {
+            const registrations = await navigator.serviceWorker?.getRegistrations?.() || [];
+            registrations.filter((r) => r.scope.startsWith(urls.scope)).forEach((r) => r.unregister());
+            const keys = await caches.keys();
+            keys.filter((k) => k.startsWith(`ouiday-accueil-${root.dataset.wedding}-`)).forEach((k) => caches.delete(k));
+        } catch (e) { /* rien à effacer */ }
+    });
+
+    /* ------------------------------------------------------------
+     | Démarrage : page gardée hors ligne, liste téléchargée, envois en attente
+     | ------------------------------------------------------------ */
+    if ('serviceWorker' in navigator && window.isSecureContext && urls.sw) {
+        navigator.serviceWorker.register(urls.sw, { scope: urls.scope }).catch(() => { /* hors ligne non disponible */ });
+    }
+
+    renderNet();
+    renderConflicts();
+    refreshData().then(syncQueue);
+    // Liste rafraîchie et entrées envoyées régulièrement (plusieurs téléphones à l'accueil).
+    setInterval(() => { syncQueue(); refreshData(); }, 30000);
 }

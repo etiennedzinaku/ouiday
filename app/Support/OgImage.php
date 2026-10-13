@@ -39,6 +39,8 @@ class OgImage
         $fingerprint = self::fingerprint([
             $wedding->groom_name, $wedding->bride_name, $wedding->groom_family, $wedding->bride_family,
             $wedding->wedding_date->toDateString(), $wedding->theme->value, $wedding->custom_colors, $wedding->cover_photo,
+            // Le style du thème : quand son design change, l'aperçu est redessiné.
+            TicketPdf::style($wedding->theme),
         ]);
 
         return self::cached("weddings/{$wedding->id}", "og-{$fingerprint}.jpg", fn () => self::drawWedding($wedding));

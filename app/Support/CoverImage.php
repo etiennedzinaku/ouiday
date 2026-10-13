@@ -19,6 +19,21 @@ class CoverImage
 
     public const HEIGHT = 630;
 
+    /** Plus grand côté de la version plein écran (thème Portrait). */
+    public const HERO_MAX_SIDE = 1600;
+
+    /** Chemin de la version plein écran d'une photo de couverture. */
+    public static function heroPath(string $coverPath): string
+    {
+        return preg_replace('/\.jpg$/', '-hero.jpg', $coverPath);
+    }
+
+    /** Supprime la photo de couverture et sa version plein écran. */
+    public static function delete(string $coverPath): void
+    {
+        Storage::disk('public')->delete([$coverPath, self::heroPath($coverPath)]);
+    }
+
     public static function store(UploadedFile $file, Wedding $wedding): string
     {
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
@@ -48,16 +63,25 @@ class CoverImage
         $path = "weddings/{$wedding->id}/cover-".Str::random(8).'.jpg';
         Storage::disk('public')->put($path, $jpeg);
 
+        // Version entière (non recadrée, 1600 px au plus) pour le plein écran du thème Portrait.
+        $scale = min(1, self::HERO_MAX_SIDE / max($w, $h));
+        $hero = imagecreatetruecolor((int) round($w * $scale), (int) round($h * $scale));
+        imagecopyresampled($hero, $source, 0, 0, 0, 0, imagesx($hero), imagesy($hero), $w, $h);
+        imageinterlace($hero, true);
+        ob_start();
+        imagejpeg($hero, null, 80);
+        Storage::disk('public')->put(self::heroPath($path), ob_get_clean());
+
         // L'ancienne photo est supprimée.
         if ($wedding->cover_photo && $wedding->cover_photo !== $path) {
-            Storage::disk('public')->delete($wedding->cover_photo);
+            self::delete($wedding->cover_photo);
         }
 
         return $path;
     }
 
     /** Les photos de téléphone sont souvent « couchées » : on applique l'orientation EXIF. */
-    private static function applyExifOrientation(\GdImage $image, UploadedFile $file): \GdImage
+    public static function applyExifOrientation(\GdImage $image, UploadedFile $file): \GdImage
     {
         if (! function_exists('exif_read_data') || ! in_array(strtolower($file->getClientOriginalExtension()), ['jpg', 'jpeg'], true)) {
             return $image;

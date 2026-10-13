@@ -2,8 +2,8 @@
 @if ($wedding->hasPracticalInfo())
     <section class="paper practical" data-reveal="up">
         <div class="band"></div>
-        <p class="eyebrow">Bon à savoir</p>
-        <h2>Infos pratiques</h2>
+        <p class="eyebrow">{{ __('Bon à savoir') }}</p>
+        <h2>{{ __('Infos pratiques') }}</h2>
         @include($theme->view('divider'))
         @if ($wedding->practical_info)
             <ul class="info-list">
@@ -14,9 +14,9 @@
             </ul>
         @endif
         @if ($wedding->protocol_phone)
-            <a class="btn-whatsapp" href="https://wa.me/{{ \App\Support\PhoneNumber::forWhatsApp($wedding->protocol_phone) }}?text={{ rawurlencode("Bonjour, je suis {$guest->display_name}, invité(e) au mariage de {$couple}.") }}" target="_blank" rel="noopener noreferrer">
+            <a class="btn-whatsapp" href="https://wa.me/{{ \App\Support\PhoneNumber::forWhatsApp($wedding->protocol_phone) }}?text={{ rawurlencode(__('Bonjour, je suis :name, invité(e) au mariage de :couple.', ['name' => $guest->display_name, 'couple' => $couple])) }}" target="_blank" rel="noopener noreferrer">
                 @include('invitation.partials.whatsapp-icon')
-                Écrire au protocole{{ $wedding->protocol_name ? ' ('.$wedding->protocol_name.')' : '' }}
+                {{ __('Écrire au protocole') }}{{ $wedding->protocol_name ? ' ('.$wedding->protocol_name.')' : '' }}
             </a>
         @endif
     </section>

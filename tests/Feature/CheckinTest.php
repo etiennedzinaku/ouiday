@@ -49,13 +49,13 @@ class CheckinTest extends TestCase
     {
         $guest = Guest::factory()->for($this->wedding)->create();
 
-        $this->get("/i/{$guest->token}")->assertDontSee('Votre billet d\'entrée', false);
+        $this->get("/i/{$guest->token}")->assertDontSee('Votre billet d\'entrée');
         $this->get("/i/{$guest->token}/invitation.pdf")->assertRedirect();
 
         $guest->respond(RsvpStatus::Confirme, 0);
 
         $this->get("/i/{$guest->token}")
-            ->assertSee('Votre billet d\'entrée', false)
+            ->assertSee('Votre billet d\'entrée')
             ->assertSee($guest->checkin_code_formatted)
             ->assertSee('<svg', false);
     }
@@ -77,7 +77,7 @@ class CheckinTest extends TestCase
 
         $this->get("/billet/{$guest->checkin_code}")
             ->assertOk()
-            ->assertSee('Billet d\'entrée valide', false)
+            ->assertSee('Billet d\'entrée valide')
             ->assertSee('Tante Yawa')
             ->assertDontSee($guest->token)
             ->assertDontSee('Serez-vous des nôtres', false);

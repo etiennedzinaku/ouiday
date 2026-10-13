@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Wedding;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Compte de connexion du couple, créé par l'admin.
+ * Compte de connexion du couple, créé par l'admin ou l'organisateur du mariage.
  *
  * Le mot de passe est généré aléatoirement et affiché UNE seule fois à
  * l'admin (avec un bouton pour l'envoyer au couple sur WhatsApp) ; il
@@ -21,7 +21,7 @@ class CoupleAccountController extends Controller
 {
     public function store(Request $request, Wedding $wedding): RedirectResponse
     {
-        $this->authorize('update', $wedding);
+        $this->authorize('manageCoupleAccount', $wedding);
         abort_if($wedding->user_id !== null, 409, 'Ce mariage a déjà un compte couple.');
 
         $data = $request->validate([
@@ -47,7 +47,7 @@ class CoupleAccountController extends Controller
     /** Nouveau mot de passe (le couple l'a perdu, ou première transmission). */
     public function resetPassword(Wedding $wedding): RedirectResponse
     {
-        $this->authorize('update', $wedding);
+        $this->authorize('manageCoupleAccount', $wedding);
         abort_unless($wedding->user, 404);
 
         $password = self::generatePassword();
@@ -66,7 +66,7 @@ class CoupleAccountController extends Controller
 
     private function withCredentials(Wedding $wedding, User $user, string $password, string $message): RedirectResponse
     {
-        return redirect()->to(route('admin.weddings.edit', $wedding).'#acces')
+        return redirect()->to(route('weddings.edit', $wedding).'#acces')
             ->with('status', $message)
             ->with('section', 'acces')
             // Affiché une seule fois (session « flash »), jamais stocké en clair.

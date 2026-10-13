@@ -33,13 +33,25 @@
                 </a>
                 <a href="{{ route('couple.guests.import') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Importer Excel</a>
                 <a href="{{ route('couple.guests.export') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Exporter</a>
+                @if ($trashed > 0)
+                    <a href="{{ route('couple.guests.trash') }}" class="rounded-full px-4 py-3 text-sm font-semibold text-ink-500 hover:text-ink-900">Corbeille <span class="opacity-60">{{ $trashed }}</span></a>
+                @endif
             </div>
         </div>
     </x-slot>
 
     {{-- Messages de confirmation et compte rendu d'import. --}}
     @if (session('status'))
-        <div class="mb-6 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">{{ session('status') }}</div>
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">
+            <span>{{ session('status') }}</span>
+            {{-- Annuler une suppression d'un geste. --}}
+            @if (session('undo'))
+                <form method="POST" action="{{ route('couple.guests.restore', session('undo')) }}">
+                    @csrf
+                    <button class="rounded-full bg-white px-4 py-1.5 font-semibold text-sage-700 ring-1 ring-sage-500/30 hover:bg-sage-500 hover:text-white">Annuler</button>
+                </form>
+            @endif
+        </div>
     @endif
     @if ($import)
         <div class="card mb-6 p-5">
@@ -49,6 +61,12 @@
                 @if ($import['skipped']) · {{ $import['skipped'] }} doublon(s) ignoré(s) @endif
                 @if ($import['error_count']) · <span class="text-clay-700">{{ $import['error_count'] }} ligne(s) en erreur</span> @endif
             </p>
+            @if ($import['over_limit'] ?? 0)
+                <p class="mt-2 text-sm text-amber-700">
+                    {{ $import['over_limit'] }} invité(s) non importé(s) : votre formule est complète.
+                    <a href="{{ route('couple.plan') }}" class="font-semibold underline-offset-4 hover:underline">Choisir une formule supérieure</a>, puis réimportez le fichier (les invités déjà présents seront ignorés).
+                </p>
+            @endif
             @if ($import['errors'])
                 <ul class="mt-3 space-y-1 text-sm text-clay-700">
                     @foreach ($import['errors'] as $error)
@@ -59,26 +77,51 @@
         </div>
     @endif
 
-    {{-- Message WhatsApp personnalisable. --}}
-    <details class="card group mb-6 overflow-hidden" @if ($errors->has('whatsapp_template')) open @endif>
+    @include('couple.partials.plan-banner')
+
+    {{-- Messages WhatsApp personnalisables : invitation, relance, remerciement. --}}
+    @php
+        $kinds = [
+            WhatsAppMessage::INVITATION => ['Invitation', 'Le premier envoi du lien'],
+            WhatsAppMessage::RELANCE => ['Relance', 'Pour ceux qui n\'ont pas répondu'],
+            WhatsAppMessage::MERCI => ['Remerciement', 'Après le mariage, aux invités venus'],
+        ];
+        $openKind = session('template_kind', old('type', WhatsAppMessage::INVITATION));
+    @endphp
+    <details class="card group mb-6 overflow-hidden" @if ($errors->has('whatsapp_template') || session('template_kind')) open @endif x-data="{ kind: @js($openKind) }">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 p-5 sm:px-6">
             <span class="flex items-center gap-3">
                 <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#1F8F55]/10 text-[#1F8F55] [&>svg]:h-5 [&>svg]:w-5">
                     @include('invitation.partials.whatsapp-icon')
                 </span>
                 <span>
-                    <span class="block font-semibold text-ink-900">Votre message WhatsApp</span>
-                    <span class="block text-sm text-ink-500">Le texte envoyé avec chaque invitation, à personnaliser</span>
+                    <span class="block font-semibold text-ink-900">Vos messages WhatsApp</span>
+                    <span class="block text-sm text-ink-500">Invitation, relance et remerciement, à personnaliser</span>
                 </span>
             </span>
             <svg class="h-5 w-5 text-ink-400 transition group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd"/></svg>
         </summary>
-        <form method="POST" action="{{ route('couple.guests.template.update') }}" class="grid gap-6 border-t border-ivory-200 p-5 sm:px-6 lg:grid-cols-2">
+        <div class="border-t border-ivory-200 px-5 pt-5 sm:px-6">
+            <div class="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="tablist">
+                @foreach ($kinds as $key => [$label, $hint])
+                    <button type="button" role="tab" x-on:click="kind = @js($key)" :aria-selected="kind === @js($key)"
+                            :class="kind === @js($key) ? 'bg-ink-900 text-ivory-50' : 'bg-ivory-100 text-ink-600 hover:text-ink-900'"
+                            class="shrink-0 rounded-full px-4 py-2 text-left text-sm font-semibold transition">
+                        {{ $label }} <span class="hidden font-normal opacity-60 sm:inline">· {{ $hint }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </div>
+        @foreach ($kinds as $key => [$label])
+        <form method="POST" action="{{ route('couple.guests.template.update') }}" class="grid gap-6 p-5 sm:px-6 lg:grid-cols-2" x-show="kind === @js($key)" @if ($key !== $openKind) x-cloak @endif>
             @csrf
             @method('PUT')
+            <input type="hidden" name="type" value="{{ $key }}">
             <div>
-                <textarea name="whatsapp_template" rows="9" class="w-full rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">{{ old('whatsapp_template', $template) }}</textarea>
-                <x-input-error :messages="$errors->get('whatsapp_template')" class="mt-2" />
+                <textarea name="whatsapp_template" rows="9" aria-label="Message {{ mb_strtolower($label) }}" class="w-full rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">{{ $key === $openKind ? old('whatsapp_template', $templates[$key]) : $templates[$key] }}</textarea>
+                @if ($key === $openKind)
+                    <x-input-error :messages="$errors->get('whatsapp_template')" class="mt-2" />
+                @endif
                 <div class="mt-3 flex flex-wrap gap-2">
                     <x-primary-button class="py-2.5">Enregistrer</x-primary-button>
                     <button type="submit" name="whatsapp_template" value="" class="rounded-full px-4 py-2.5 text-sm font-semibold text-ink-500 hover:text-ink-900">Revenir au texte par défaut</button>
@@ -91,9 +134,10 @@
                         <li class="flex gap-3"><code class="rounded-md bg-ivory-100 px-2 py-0.5 font-mono text-xs text-gold-700">{{ $code }}</code><span class="text-ink-600">{{ $label }}</span></li>
                     @endforeach
                 </ul>
-                <p class="mt-4 text-xs text-ink-400">Si vous oubliez {lien}, il est ajouté automatiquement à la fin.</p>
+                <p class="mt-4 text-xs text-ink-400">Si vous oubliez {lien}, il est ajouté automatiquement à la fin. Les invités réglés en anglais reçoivent le texte par défaut en anglais, sauf si vous l'avez personnalisé.</p>
             </div>
         </form>
+        @endforeach
     </details>
 
     {{-- Filtres et recherche. --}}
@@ -150,6 +194,14 @@
                                 @if ($guest->checked_in_at)
                                     <span class="pill bg-ink-900 text-ivory-50">Arrivé·e {{ $guest->checked_in_at->format('H\hi') }}</span>
                                 @endif
+                                @if ($guest->shared_alert_at)
+                                    <a href="{{ route('couple.guests.edit', $guest) }}#lien" class="pill bg-amber-50 text-amber-700 ring-1 ring-amber-500/30" title="Ce lien a peut-être été transféré">
+                                        ⚠ Ouverte sur {{ $guest->devicesCount() }} téléphones
+                                    </a>
+                                @endif
+                                @if ($guest->gift_declared_at)
+                                    <span class="pill bg-gold-100 text-gold-700">💝 Cagnotte</span>
+                                @endif
                             </div>
                             <p class="mt-0.5 truncate text-sm text-ink-500">
                                 {{ $guest->full_name }}@if ($guest->phone) · {{ \App\Support\PhoneNumber::format($guest->phone) }}@endif
@@ -157,9 +209,20 @@
                             <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-400">
                                 <span>{{ $guest->max_companions ? '+ '.$guest->max_companions.' accompagnant'.($guest->max_companions > 1 ? 's' : '').' max' : 'Invitation individuelle' }}</span>
                                 @if ($guest->rsvp_status === RsvpStatus::Confirme)<span class="font-semibold text-sage-700">{{ $guest->expected_people }} personne{{ $guest->expected_people > 1 ? 's' : '' }}</span>@endif
-                                @if ($guest->table_name)<span>{{ $guest->table_name }}</span>@endif
-                                <span>{{ $guest->events->pluck('title')->join(' · ') ?: 'Aucun événement' }}</span>
+                                @if ($guest->table_name)<span>Table {{ $guest->table_name }}</span>@endif
+                                {{-- Réponse à chaque événement : ✓ vient, ✕ ne vient pas. --}}
+                                <span>
+                                    @forelse ($guest->events as $event)
+                                        @php $answer = $event->pivot->rsvp_status; @endphp
+                                        <span @class(['whitespace-nowrap', 'text-sage-700' => $answer === 'confirme', 'text-clay-700 line-through decoration-clay-500/40' => $answer === 'decline'])>{{ $answer === 'confirme' ? '✓ ' : '' }}{{ $event->title }}</span>@unless ($loop->last) · @endunless
+                                    @empty
+                                        Aucun événement
+                                    @endforelse
+                                </span>
                             </p>
+                            @if ($guest->companion_names)
+                                <p class="mt-1 text-xs text-ink-500">Avec {{ collect($guest->companion_names)->filter()->join(', ', ' et ') }}</p>
+                            @endif
                         </div>
                     </div>
 
@@ -177,6 +240,16 @@
 
                     {{-- Actions. --}}
                     <div class="flex flex-wrap items-center gap-2" x-show="!confirmDelete">
+                        {{-- Relance : invitation reçue, toujours pas de réponse. --}}
+                        @if ($guest->rsvp_status === RsvpStatus::EnAttente && $guest->invitation_sent_at && ! $isOver)
+                            <a href="{{ route('couple.guests.whatsapp', [$guest, 'type' => WhatsAppMessage::RELANCE]) }}" target="_blank" rel="noopener"
+                               x-data="{ reminded: @js((bool) $guest->reminder_sent_at) }"
+                               x-on:click.prevent="$store.wa.send({ phone: @js(PhoneNumber::forWhatsApp($guest->phone)), text: @js(WhatsAppMessage::render($guest, $wedding, WhatsAppMessage::RELANCE)), markUrl: @js(route('couple.guests.sent', [$guest, 'type' => WhatsAppMessage::RELANCE])), onSent: () => reminded = true })"
+                               class="inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-500/10"
+                               title="{{ $guest->reminder_sent_at ? 'Dernière relance le '.$guest->reminder_sent_at->translatedFormat('j F') : 'Envoyer un petit rappel' }}">
+                                <span x-text="reminded ? 'Relancer encore' : 'Relancer'">{{ $guest->reminder_sent_at ? 'Relancer encore' : 'Relancer' }}</span>
+                            </a>
+                        @endif
                         {{-- Sans JavaScript, le lien passe par le serveur ; sinon, choix de l'application (WhatsApp / Business). --}}
                         <a href="{{ route('couple.guests.whatsapp', $guest) }}" target="_blank" rel="noopener"
                            x-on:click.prevent="$store.wa.send({ phone: @js(PhoneNumber::forWhatsApp($guest->phone)), text: @js(WhatsAppMessage::render($guest, $wedding)), markUrl: @js(route('couple.guests.sent', $guest)), onSent: () => sent = true })"
@@ -198,7 +271,7 @@
                     <form method="POST" action="{{ route('couple.guests.destroy', $guest) }}" class="flex flex-wrap items-center gap-2" x-show="confirmDelete" x-cloak>
                         @csrf
                         @method('DELETE')
-                        <span class="text-sm text-ink-600">Supprimer {{ $guest->display_name }} ?</span>
+                        <span class="text-sm text-ink-600">Mettre {{ $guest->display_name }} à la corbeille ? <span class="text-ink-400">(restaurable pendant 30 jours)</span></span>
                         <button class="rounded-full bg-clay-500 px-4 py-2 text-sm font-semibold text-white">Supprimer</button>
                         <button type="button" x-on:click="confirmDelete = false" class="rounded-full px-3 py-2 text-sm text-ink-600">Annuler</button>
                     </form>

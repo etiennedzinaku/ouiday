@@ -12,18 +12,40 @@
           data-checkin
           data-scan-url="{{ route('checkin.scan', $wedding->checkin_key) }}"
           data-search-url="{{ route('checkin.search', $wedding->checkin_key) }}"
-          data-admit-url="{{ route('checkin.admit', [$wedding->checkin_key, '__ID__']) }}">
+          data-admit-url="{{ route('checkin.admit', [$wedding->checkin_key, '__ID__']) }}"
+          data-data-url="{{ route('checkin.data', $wedding->checkin_key) }}"
+          data-sync-url="{{ route('checkin.sync', $wedding->checkin_key) }}"
+          data-sw-url="{{ route('checkin.sw', $wedding->checkin_key) }}"
+          data-scope="{{ route('checkin.show', $wedding->checkin_key) }}"
+          data-wedding="{{ $wedding->id }}">
 
         <header class="flex items-start justify-between gap-4">
             <div>
                 <p class="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Accueil</p>
                 <h1 class="font-serif text-3xl italic leading-tight">{{ $wedding->couple_names }}</h1>
             </div>
-            <form method="POST" action="{{ route('checkin.lock', $wedding->checkin_key) }}">
+            <form method="POST" action="{{ route('checkin.lock', $wedding->checkin_key) }}" data-lock>
                 @csrf
                 <button class="rounded-full border border-white/20 px-4 py-2 text-xs text-ivory-200/80">Verrouiller</button>
             </form>
         </header>
+
+        {{-- Réseau : sans connexion, les entrées sont notées sur le téléphone puis envoyées au retour du réseau. --}}
+        <p class="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold
+                  data-[state=online]:bg-sage-500/20 data-[state=online]:text-sage-50
+                  data-[state=pending]:bg-gold-500/20 data-[state=pending]:text-gold-200
+                  data-[state=offline]:bg-clay-500/25 data-[state=offline]:text-clay-50
+                  before:h-2 before:w-2 before:rounded-full before:bg-current before:content-['']"
+           data-net data-state="online" role="status" aria-live="polite">En ligne</p>
+
+        {{-- Entrées à vérifier après synchronisation (même invité entré sur deux téléphones). --}}
+        <section class="mt-3 rounded-2xl bg-amber-500/15 p-4 text-sm text-amber-50 ring-1 ring-amber-500/30" data-conflicts hidden>
+            <div class="flex items-center justify-between gap-3">
+                <p class="font-semibold">À vérifier</p>
+                <button type="button" class="text-xs text-amber-50/70 underline" data-conflicts-clear>Effacer</button>
+            </div>
+            <ul class="mt-1 divide-y divide-white/10"></ul>
+        </section>
 
         {{-- Compteur des entrées. --}}
         <section class="mt-5 rounded-3xl bg-white/5 p-5 ring-1 ring-white/10">
@@ -77,6 +99,7 @@
         <p class="mt-4 font-serif text-5xl font-semibold leading-tight text-white" data-r-name></p>
         <p class="mt-4 text-3xl font-semibold text-white" data-r-people></p>
         <p class="mt-2 text-xl text-white/90" data-r-table></p>
+        <p class="mt-2 text-base text-white/80" data-r-events></p>
         <p class="mt-6 text-lg text-white/90" data-r-message></p>
         {{-- Le résultat reste affiché jusqu'à ce que l'accueil passe au suivant. --}}
         <button type="button" data-r-next

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -46,6 +47,19 @@ class User extends Authenticatable
     public function wedding(): HasOne
     {
         return $this->hasOne(Wedding::class);
+    }
+
+    /**
+     * Les mariages gérés par ce compte organisateur.
+     */
+    public function organizedWeddings(): HasMany
+    {
+        return $this->hasMany(Wedding::class, 'organizer_id');
+    }
+
+    public function isOrganizer(): bool
+    {
+        return $this->role === UserRole::Organisateur;
     }
 
     public function isAdmin(): bool
