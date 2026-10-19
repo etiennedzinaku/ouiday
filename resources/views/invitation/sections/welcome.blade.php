@@ -4,6 +4,14 @@
     <p class="eyebrow">{{ __('Invitation personnelle pour') }}</p>
     <p class="guest script">{{ $guest->display_name }}</p>
     @include($theme->view('divider'))
+    @if ($wedding->blessing_text)
+        <figure class="blessing">
+            <blockquote>{{ $wedding->blessing_text }}</blockquote>
+            @if ($wedding->blessing_source)
+                <figcaption>{{ $wedding->blessing_source }}</figcaption>
+            @endif
+        </figure>
+    @endif
     @if ($wedding->welcome_message)
         <p class="message">{{ $wedding->welcome_message }}</p>
     @endif

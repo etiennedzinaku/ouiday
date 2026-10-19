@@ -34,6 +34,8 @@
     $shortDate = fn ($d) => $isEnglish ? $d->translatedFormat('F j, Y') : $d->translatedFormat('j F Y');
     $time = fn ($d) => $isEnglish ? $d->format('g:i A') : $d->format('H\hi');
     $dateLong = $longDate($date);
+    // Date hégirienne en complément (« 12 chawwal 1448 AH »), si le couple l'a choisie.
+    $hijriDate = $wedding->hijriDate($locale);
 
     $hasAnswered = $guest->rsvp_status !== RsvpStatus::EnAttente;
     $isComing = $guest->rsvp_status === RsvpStatus::Confirme;

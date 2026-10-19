@@ -34,6 +34,7 @@
 
             @include($theme->view('divider'))
             <p class="date">{{ $dateLong }}</p>
+            @if ($hijriDate)<p class="hijri">{{ $hijriDate }}</p>@endif
             @if ($wedding->city)<p class="place">{{ $wedding->city }}</p>@endif
         </div>
     </div>

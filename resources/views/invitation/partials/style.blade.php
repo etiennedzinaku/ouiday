@@ -182,6 +182,7 @@ p { margin: 0; }
 .names .amp { font-size: .5em; line-height: .9; }
 .hero .date { font-family: var(--font-title); font-size: 1.06rem; letter-spacing: .06em; }
 .hero .place { margin-top: 6px; font-size: .76rem; letter-spacing: .32em; text-transform: uppercase; color: var(--muted-on-bg); }
+.hero .hijri { margin-top: 4px; font-family: var(--font-title); font-style: italic; font-size: .9rem; letter-spacing: .04em; color: var(--muted-on-bg); }
 
 .scroll-cue {
     position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
@@ -209,6 +210,11 @@ p { margin: 0; }
 .welcome .guest { margin: 2px 0 0; font-size: clamp(2.6rem, 12vw, 3.3rem); color: var(--accent-dark); }
 .welcome .message { font-size: 1.05rem; line-height: 1.75; color: var(--ink); white-space: pre-line; }
 .welcome .sign { margin-top: 20px; font-size: 2rem; color: var(--accent-dark); }
+.welcome .blessing { margin: 18px auto 22px; max-width: 30em; }
+.welcome .blessing blockquote { margin: 0; font-family: var(--font-title); font-style: italic; font-size: 1.02rem; line-height: 1.7; color: var(--ink); white-space: pre-line; }
+.welcome .blessing blockquote::before { content: '« '; color: var(--accent-dark); }
+.welcome .blessing blockquote::after { content: ' »'; color: var(--accent-dark); }
+.welcome .blessing figcaption { margin-top: 8px; font-size: .7rem; letter-spacing: .26em; text-transform: uppercase; color: var(--accent-dark); }
 
 /* ==================================================================
  | 3. Compte à rebours : tuiles bordées d'or, chiffres qui défilent

@@ -125,6 +125,11 @@ class ThemeShowcaseSeeder extends Seeder
             notes: [['Fatima', 'Barakallahu lakuma wa baraka alaykuma !'], ['Moussa', 'Qu\'Allah bénisse votre foyer.']],
             greeting: 'بارك الله لكما',
             city: 'Sokodé · Togo',
+            extra: [
+                'blessing_text' => 'Et parmi Ses signes, Il a créé de vous, pour vous, des épouses pour que vous viviez en tranquillité avec elles, et Il a mis entre vous de l\'affection et de la bonté.',
+                'blessing_source' => 'Sourate Ar-Rûm · 30:21',
+                'show_hijri_date' => true,
+            ],
         );
 
         $this->showcase(
@@ -223,8 +228,9 @@ class ThemeShowcaseSeeder extends Seeder
      * @param  array{0:string, 1:string, 2:int}  $demoGuest  [nom complet, nom affiché, accompagnants max]
      * @param  array<int, array{0:string, 1:string}>  $notes  mots publics du livre d'or
      * @param  string  $city  lieu affiché sous la date
+     * @param  array<string, mixed>  $extra  champs propres à la vitrine (verset, date hégirienne...)
      */
-    private function showcase(WeddingTheme $theme, array $groom, array $bride, string $date, string $welcome, string $story, array $events, array $demoGuest, string $demoToken, array $notes, ?string $greeting = null, string $city = 'Lomé · Togo'): void
+    private function showcase(WeddingTheme $theme, array $groom, array $bride, string $date, string $welcome, string $story, array $events, array $demoGuest, string $demoToken, array $notes, ?string $greeting = null, string $city = 'Lomé · Togo', array $extra = []): void
     {
         // Rejouable : une vitrine déjà créée n'est pas dupliquée.
         if (Guest::withTrashed()->where('token', $demoToken)->exists()) {
@@ -252,7 +258,7 @@ class ThemeShowcaseSeeder extends Seeder
             'guestbook_enabled' => true,
             'local_greeting' => $greeting,
             'is_active' => true,
-        ]);
+        ] + $extra);
 
         $eventIds = collect($events)->map(fn (array $e) => $wedding->events()->create([
             'type' => $e[0],

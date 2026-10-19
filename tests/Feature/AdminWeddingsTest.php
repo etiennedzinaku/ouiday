@@ -93,8 +93,13 @@ class AdminWeddingsTest extends TestCase
                 ['operator' => 'Flooz', 'number' => '', 'name' => ''],
             ],
             'guestbook_enabled' => '1',
+            'blessing_text' => 'La corde à trois fils ne se rompt pas facilement.',
+            'blessing_source' => 'Ecclésiaste 4:12',
+            'show_hijri_date' => '1',
         ])->assertRedirect();
         $wedding->refresh();
+        $this->assertSame('Ecclésiaste 4:12', $wedding->blessing_source);
+        $this->assertTrue($wedding->show_hijri_date);
         $this->assertSame('+22897889900', $wedding->protocol_phone);
         $this->assertCount(1, $wedding->mobile_money);
         $this->assertSame('+22896123456', $wedding->mobile_money[0]['number']);

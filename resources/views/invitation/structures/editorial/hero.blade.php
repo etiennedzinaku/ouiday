@@ -35,6 +35,7 @@
 
         <p class="ed-footline">
             <span>{{ $dateLong }}</span>
+            @if ($hijriDate)<span>{{ $hijriDate }}</span>@endif
             @if ($wedding->city)
                 <span>{{ $wedding->city }}</span>
             @endif

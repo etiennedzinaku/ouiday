@@ -28,6 +28,7 @@
             <span>{{ rtrim($date->translatedFormat('M'), '.') }}</span>
             <span>{{ $date->format('Y') }}</span>
         </p>
+        @if ($hijriDate)<p class="hijri">{{ $hijriDate }}</p>@endif
 
         <p class="aff-when">{{ $isOver ? __('Merci du fond du cœur') : ($wedding->families_line ? __('ont l\'honneur et la joie de vous convier au mariage de leurs enfants') : __('ont la joie de vous convier à leur mariage')) }}</p>
         @if ($wedding->city)

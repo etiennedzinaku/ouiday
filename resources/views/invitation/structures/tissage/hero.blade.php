@@ -41,6 +41,7 @@
                 <span>{{ $date->format('d') }}</span><i aria-hidden="true"></i><span>{{ $date->format('m') }}</span><i aria-hidden="true"></i><span>{{ $date->format('Y') }}</span>
             </p>
             <p class="date">{{ $dateLong }}</p>
+            @if ($hijriDate)<p class="hijri">{{ $hijriDate }}</p>@endif
             @if ($wedding->city)
                 <p class="place">{{ $wedding->city }}</p>
             @endif

@@ -109,6 +109,8 @@ class WeddingController extends Controller
             'mobile_money.*.number' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
             'mobile_money.*.name' => ['nullable', 'string', 'max:80'],
             'local_greeting' => ['nullable', 'string', 'max:80'],
+            'blessing_text' => ['nullable', 'string', 'max:600'],
+            'blessing_source' => ['nullable', 'string', 'max:120'],
             'thank_you_message' => ['nullable', 'string', 'max:1500'],
         ], [
             'protocol_phone.regex' => 'Le numéro du protocole n\'est pas valide.',
@@ -127,6 +129,7 @@ class WeddingController extends Controller
             ->all() ?: null;
         $data['guestbook_enabled'] = $request->boolean('guestbook_enabled');
         $data['album_enabled'] = $request->boolean('album_enabled');
+        $data['show_hijri_date'] = $request->boolean('show_hijri_date');
 
         $wedding->update($data);
 
@@ -222,6 +225,8 @@ class WeddingController extends Controller
             'protocol_phone' => 'téléphone du protocole',
             'locale' => 'langue de l\'invitation',
             'local_greeting' => 'mot d\'accueil en langue locale',
+            'blessing_text' => 'verset ou bénédiction',
+            'blessing_source' => 'source du verset',
             'thank_you_message' => 'message de remerciement',
         ];
     }

@@ -247,7 +247,25 @@ class InvitationTest extends TestCase
             ->assertDontSee('class="families"', false)
             ->assertDontSee('Infos pratiques')
             ->assertDontSee('Contribuer à notre foyer')
-            ->assertDontSee('class="guestbook"', false);
+            ->assertDontSee('class="guestbook"', false)
+            ->assertDontSee('class="blessing"', false)
+            ->assertDontSee('class="hijri"', false);
+    }
+
+    public function test_verset_et_date_hegirienne_pour_un_mariage_musulman(): void
+    {
+        $wedding = Wedding::factory()->create([
+            'theme' => 'baraka',
+            'wedding_date' => '2027-03-20',
+            'blessing_text' => 'Il a mis entre vous de l\'affection et de la bonté.',
+            'blessing_source' => 'Sourate Ar-Rûm · 30:21',
+            'show_hijri_date' => true,
+        ]);
+
+        $this->get('/i/'.$this->guest(wedding: $wedding)->token)
+            ->assertSee('de l&#039;affection et de la bonté', false)
+            ->assertSee('Sourate Ar-Rûm · 30:21')
+            ->assertSee('12 chawwal 1448 AH');
     }
 
     public function test_le_livre_d_or_n_affiche_que_les_mots_publics(): void

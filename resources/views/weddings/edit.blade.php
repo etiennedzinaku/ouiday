@@ -277,6 +277,31 @@
                     </div>
                     <x-input-error :messages="$errors->get('local_greeting')" class="mt-2" />
                 </div>
+                @php
+                    $blessingPresets = [
+                        'Coran · Ar-Rûm' => ['Et parmi Ses signes, Il a créé de vous, pour vous, des épouses pour que vous viviez en tranquillité avec elles, et Il a mis entre vous de l\'affection et de la bonté.', 'Sourate Ar-Rûm · 30:21'],
+                        'Bible · Ecclésiaste' => ['La corde à trois fils ne se rompt pas facilement.', 'Ecclésiaste 4:12'],
+                        'Bible · Ruth' => ['Où tu iras j\'irai, où tu demeureras je demeurerai ; ton peuple sera mon peuple, et ton Dieu sera mon Dieu.', 'Ruth 1:16'],
+                    ];
+                    $hijriPreview = (clone $wedding)->forceFill(['show_hijri_date' => true])->hijriDate();
+                @endphp
+                <div x-data="{ text: @js(old('blessing_text', $wedding->blessing_text)), source: @js(old('blessing_source', $wedding->blessing_source)) }">
+                    <x-input-label for="blessing_text" value="Verset ou bénédiction (facultatif)" />
+                    <textarea id="blessing_text" name="blessing_text" rows="3" x-model="text" maxlength="600" class="{{ $textarea }}" placeholder="Un verset, une prière ou un proverbe qui vous est cher"></textarea>
+                    <x-text-input id="blessing_source" name="blessing_source" x-model="source" class="mt-2 block w-full sm:w-96" maxlength="120" placeholder="Source (ex : Sourate Ar-Rûm · 30:21)" />
+                    <p class="mt-1.5 text-xs text-ink-400">Affiché en citation sur la carte personnelle de chaque invité, juste avant votre message.</p>
+                    <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                        @foreach ($blessingPresets as $label => [$presetText, $presetSource])
+                            <button type="button" x-on:click="text = @js($presetText); source = @js($presetSource)" class="rounded-full border border-ivory-300 px-3 py-1 text-ink-600 hover:border-gold-400">{{ $label }}</button>
+                        @endforeach
+                    </div>
+                    <x-input-error :messages="$errors->get('blessing_text')" class="mt-2" />
+                    <x-input-error :messages="$errors->get('blessing_source')" class="mt-2" />
+                </div>
+                <label class="flex items-start gap-3 rounded-2xl border border-ivory-200 p-5">
+                    <input type="checkbox" name="show_hijri_date" value="1" @checked(old('show_hijri_date', $wedding->show_hijri_date)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+                    <span><span class="block font-semibold text-ink-900">Date hégirienne</span><span class="text-sm text-ink-500">Affiche « {{ $hijriPreview }} » sous la date du mariage (calendrier Umm al-Qura). Selon l'observation de la lune, la date locale peut différer d'un jour : vérifiez-la avec votre imam.</span></span>
+                </label>
                 <div>
                     <x-input-label for="welcome_message" value="Message de bienvenue" />
                     <textarea id="welcome_message" name="welcome_message" rows="3" class="{{ $textarea }}" placeholder="C'est avec une immense joie que nous vous invitons…">{{ old('welcome_message', $wedding->welcome_message) }}</textarea>

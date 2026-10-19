@@ -33,6 +33,7 @@
                 <span>{{ $date->translatedFormat('F') }}</span>
             </p>
             <p class="pap-year">{{ $date->format('Y') }}</p>
+            @if ($hijriDate)<p class="hijri">{{ $hijriDate }}</p>@endif
             @if ($wedding->city)
                 <p class="pap-city">{{ $wedding->city }}</p>
             @endif

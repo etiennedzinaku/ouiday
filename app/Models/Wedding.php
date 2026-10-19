@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
     'gallery', 'guestbook_enabled', 'custom_colors', 'checkin_pin',
     'whatsapp_reminder_template', 'whatsapp_thanks_template', 'thank_you_message',
     'notify_mode', 'locale', 'local_greeting', 'album_enabled',
+    'blessing_text', 'blessing_source', 'show_hijri_date',
 ])]
 #[Hidden(['checkin_key', 'checkin_pin', 'album_key'])]
 class Wedding extends Model
@@ -69,6 +70,7 @@ class Wedding extends Model
             'paid_at' => 'datetime',
             'notify_mode' => NotifyMode::class,
             'album_enabled' => 'boolean',
+            'show_hijri_date' => 'boolean',
         ];
     }
 
@@ -262,6 +264,27 @@ class Wedding extends Model
             ->map(fn (string $path) => Storage::disk('public')->url($path))
             ->values()
             ->all());
+    }
+
+    /**
+     * Date du mariage dans le calendrier hégirien (Umm al-Qura), ex :
+     * « 12 chawwal 1448 AH ». Null si le couple ne l'affiche pas.
+     */
+    public function hijriDate(string $locale = 'fr'): ?string
+    {
+        if (! $this->show_hijri_date) {
+            return null;
+        }
+
+        $formatter = new \IntlDateFormatter(
+            "{$locale}@calendar=islamic-umalqura",
+            \IntlDateFormatter::LONG,
+            \IntlDateFormatter::NONE,
+            config('app.timezone'),
+            \IntlDateFormatter::TRADITIONAL,
+        );
+
+        return $formatter->format($this->wedding_date->copy()->setTime(12, 0)) ?: null;
     }
 
     public function hasPracticalInfo(): bool
