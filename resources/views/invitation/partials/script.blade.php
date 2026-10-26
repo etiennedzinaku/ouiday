@@ -603,4 +603,237 @@
         else if (cover) cover.querySelector('[data-book-open]').addEventListener('click', function () { openCover(false); });
         else reveal();
     }
+
+    /* ---------------------------------------------------------------
+     | Bénédiction vocale : enregistrée sur place avec le micro du
+     | téléphone (une minute au plus), réécoutée, puis envoyée. Pas
+     | d'import de fichier : sans enregistreur, un message l'explique.
+     | --------------------------------------------------------------- */
+    var voiceForm = document.querySelector('[data-voice]');
+    var voiceAgain = document.querySelector('[data-voice-again]');
+
+    if (voiceAgain && voiceForm) {
+        voiceAgain.addEventListener('click', function () {
+            voiceAgain.parentNode.classList.add('is-hidden');
+            voiceForm.classList.remove('is-hidden');
+        });
+    }
+
+    if (voiceForm && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        var maxSeconds = parseInt(voiceForm.getAttribute('data-max'), 10) || 60;
+        var recorderBox = voiceForm.querySelector('[data-voice-recorder]');
+        var mic = voiceForm.querySelector('[data-voice-mic]');
+        var micLabel = voiceForm.querySelector('[data-voice-label]');
+        var timeEl = voiceForm.querySelector('[data-voice-time]');
+        var previewBox = voiceForm.querySelector('[data-voice-preview]');
+        var previewAudio = voiceForm.querySelector('[data-voice-audio]');
+        var voiceError = voiceForm.querySelector('[data-voice-error]');
+        var recorder = null, chunks = [], recording = null, startedAt = 0, ticker = null, seconds = 0;
+
+        recorderBox.classList.remove('is-hidden');
+        voiceForm.querySelector('[data-voice-unsupported]').classList.add('is-hidden');
+
+        var showError = function (message) { voiceError.textContent = message; voiceError.classList.toggle('is-hidden', !message); };
+        var clock = function (s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+        // Format accepté par le téléphone : WebM/Opus (Android), MP4/AAC (iPhone).
+        var mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].filter(function (t) {
+            return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+        })[0];
+
+        var stop = function () {
+            if (recorder && recorder.state === 'recording') recorder.stop();
+        };
+
+        mic.addEventListener('click', function () {
+            if (recorder && recorder.state === 'recording') { stop(); return; }
+            showError('');
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                // La musique de l'invitation se tait pendant l'enregistrement.
+                if (audio && !audio.paused) musicBtn.click();
+                chunks = [];
+                recorder = mimeType ? new MediaRecorder(stream, { mimeType: mimeType }) : new MediaRecorder(stream);
+                recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+                recorder.onstop = function () {
+                    clearInterval(ticker);
+                    stream.getTracks().forEach(function (t) { t.stop(); });
+                    recording = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
+                    seconds = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+                    previewAudio.src = URL.createObjectURL(recording);
+                    previewBox.classList.remove('is-hidden');
+                    mic.classList.remove('is-recording');
+                    mic.setAttribute('aria-pressed', 'false');
+                    micLabel.textContent = mic.getAttribute('data-start');
+                };
+                recorder.start();
+                startedAt = Date.now();
+                previewBox.classList.add('is-hidden');
+                mic.classList.add('is-recording');
+                mic.setAttribute('aria-pressed', 'true');
+                micLabel.textContent = mic.getAttribute('data-stop');
+                timeEl.textContent = '0:00';
+                ticker = setInterval(function () {
+                    var s = Math.floor((Date.now() - startedAt) / 1000);
+                    timeEl.textContent = clock(Math.min(s, maxSeconds));
+                    if (s >= maxSeconds) stop();
+                }, 250);
+            }).catch(function () {
+                // Micro refusé : on explique comment l'autoriser, le bouton reste là pour réessayer.
+                showError(voiceForm.getAttribute('data-denied'));
+            });
+        });
+
+        voiceForm.querySelector('[data-voice-restart]').addEventListener('click', function () {
+            recording = null;
+            previewBox.classList.add('is-hidden');
+            timeEl.textContent = '0:00';
+            mic.click();
+        });
+
+        voiceForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!recording) return;
+            var submit = previewBox.querySelector('[type=submit]');
+            var label = submit.textContent;
+            submit.disabled = true;
+            submit.textContent = submit.getAttribute('data-sending');
+
+            var data = new FormData(voiceForm);
+            var extension = /mp4|aac/.test(recording.type) ? 'm4a' : (/ogg/.test(recording.type) ? 'ogg' : 'webm');
+            data.set('audio', recording, 'benediction.' + extension);
+            data.set('duration', String(seconds));
+
+            fetch(voiceForm.action, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
+                .then(function (response) {
+                    return response.json().then(function (json) { return { ok: response.ok, json: json }; });
+                })
+                .then(function (result) {
+                    if (result.ok && result.json.redirect) { window.location.href = result.json.redirect; return; }
+                    var errors = result.json.errors || {};
+                    showError((errors.audio || errors.duration || [voiceForm.getAttribute('data-failed')])[0]);
+                    submit.disabled = false;
+                    submit.textContent = label;
+                })
+                .catch(function () {
+                    showError(voiceForm.getAttribute('data-failed'));
+                    submit.disabled = false;
+                    submit.textContent = label;
+                });
+        });
+    }
+
+    /* ---------------------------------------------------------------
+     | Jeu des mariés : le téléphone suit l'écran de la salle (toutes
+     | les 2 secondes) et envoie la réponse touchée.
+     | --------------------------------------------------------------- */
+    var quiz = document.querySelector('[data-quiz]');
+
+    if (quiz && window.fetch) {
+        var lang = document.documentElement.lang;
+        var csrf = quiz.getAttribute('data-csrf');
+        var quizStates = quiz.querySelectorAll('[data-quiz-state]');
+        var choicesBox = quiz.querySelector('[data-quiz-choices]');
+        var timerBar = quiz.querySelector('[data-quiz-timer]');
+        var sentNote = quiz.querySelector('[data-quiz-sent]');
+        var verdict = quiz.querySelector('[data-quiz-verdict]');
+        var shownQuestion = null, deadline = 0, sending = false, last = null;
+
+        var points = function (n) { return quiz.getAttribute('data-points').replace(':count', n.toLocaleString(lang)); };
+        var place = function (n) {
+            if (lang === 'en') {
+                var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+                return n + (s[(v - 20) % 10] || s[v] || s[0]) + ' place';
+            }
+            return n === 1 ? '1re place' : n + 'e place';
+        };
+
+        var drawChoices = function (state) {
+            choicesBox.innerHTML = '';
+            state.question.choices.forEach(function (text, i) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'quiz-choice quiz-choice--' + i;
+                btn.innerHTML = '<span class="quiz-letter">' + 'ABCD'[i] + '</span><span></span>';
+                btn.lastChild.textContent = text;
+                btn.addEventListener('click', function () { answer(state.question.id, i); });
+                choicesBox.appendChild(btn);
+            });
+        };
+
+        var render = function (state) {
+            last = state;
+            quizStates.forEach(function (el) { el.classList.toggle('is-hidden', el.getAttribute('data-quiz-state') !== state.phase); });
+            quiz.querySelectorAll('[data-quiz-score]').forEach(function (el) { el.textContent = points(state.my_points); });
+            quiz.querySelectorAll('[data-quiz-rank]').forEach(function (el) { el.textContent = state.my_rank ? place(state.my_rank) : ''; });
+
+            if (state.phase === 'question' && state.question) {
+                if (shownQuestion !== state.question.id) {
+                    shownQuestion = state.question.id;
+                    drawChoices(state);
+                }
+                quiz.querySelector('[data-quiz-progress]').textContent = quiz.getAttribute('data-progress').replace(':n', state.question.number).replace(':total', state.question.total);
+                quiz.querySelector('[data-quiz-question]').textContent = state.question.text;
+                deadline = Date.now() + state.question.remaining * 1000;
+                var answered = state.my_choice !== null && state.my_choice !== undefined;
+                choicesBox.querySelectorAll('button').forEach(function (btn, i) {
+                    btn.disabled = answered || state.question.remaining <= 0;
+                    btn.classList.toggle('is-picked', answered && state.my_choice === i);
+                });
+                sentNote.classList.toggle('is-hidden', !answered);
+            }
+
+            if (state.phase === 'reponse' && state.question) {
+                var key = state.my_correct === true ? 'data-right' : (state.my_correct === false ? 'data-wrong' : 'data-none');
+                verdict.textContent = verdict.getAttribute(key);
+                verdict.className = 'quiz-verdict ' + (state.my_correct ? 'is-right' : 'is-wrong');
+                quiz.querySelector('[data-quiz-correct]').textContent = state.question.choices[state.question.correct];
+                if (state.my_correct && !reduceMotion) petals(40, 1800);
+            }
+        };
+
+        var answer = function (questionId, choice) {
+            if (sending) return;
+            sending = true;
+            choicesBox.querySelectorAll('button').forEach(function (btn, i) {
+                btn.disabled = true;
+                btn.classList.toggle('is-picked', i === choice);
+            });
+            fetch(quiz.getAttribute('data-answer-url'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ question_id: questionId, choice: choice }),
+            }).then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (state) { if (state) render(state); })
+              .catch(function () {})
+              .then(function () { sending = false; });
+        };
+
+        var lastPhase = null, lastQuestion = null;
+        var poll = function () {
+            if (document.hidden) return;
+            fetch(quiz.getAttribute('data-state-url'), { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (state) {
+                    if (!state) return;
+                    var changed = state.phase !== lastPhase || (state.question && state.question.id) !== lastQuestion;
+                    lastPhase = state.phase;
+                    lastQuestion = state.question && state.question.id;
+                    // Bonne réponse révélée : on la montre une seule fois (pas de pétales à chaque tour).
+                    if (changed || state.phase === 'question') render(state);
+                })
+                .catch(function () { /* réseau coupé : on réessaie au prochain tour */ });
+        };
+
+        // Chrono : la barre se vide jusqu'à la fin de la question.
+        (function countdown() {
+            if (last && last.phase === 'question' && last.question) {
+                var left = Math.max(0, deadline - Date.now());
+                timerBar.style.width = (left / (last.question.seconds * 1000) * 100) + '%';
+                if (left <= 0) choicesBox.querySelectorAll('button').forEach(function (btn) { btn.disabled = true; });
+            }
+            requestAnimationFrame(countdown);
+        })();
+
+        poll();
+        setInterval(poll, 2000);
+    }
 })();

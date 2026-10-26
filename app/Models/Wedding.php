@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InvitationLayout;
 use App\Enums\NotifyMode;
+use App\Enums\QuizPhase;
 use App\Enums\RsvpStatus;
 use App\Enums\WeddingPlan;
 use App\Enums\WeddingTheme;
@@ -37,8 +38,9 @@ use Illuminate\Support\Str;
     'whatsapp_reminder_template', 'whatsapp_thanks_template', 'thank_you_message',
     'notify_mode', 'locale', 'local_greeting', 'album_enabled',
     'blessing_text', 'blessing_source', 'show_hijri_date',
+    'voice_blessings_enabled', 'quiz_enabled',
 ])]
-#[Hidden(['checkin_key', 'checkin_pin', 'album_key'])]
+#[Hidden(['checkin_key', 'checkin_pin', 'album_key', 'quiz_key'])]
 class Wedding extends Model
 {
     /** @use HasFactory<WeddingFactory> */
@@ -50,6 +52,9 @@ class Wedding extends Model
         'notify_mode' => 'instant',
         'locale' => 'fr',
         'album_enabled' => true,
+        'voice_blessings_enabled' => false,
+        'quiz_enabled' => false,
+        'quiz_phase' => 'accueil',
     ];
 
     protected function casts(): array
@@ -71,6 +76,10 @@ class Wedding extends Model
             'notify_mode' => NotifyMode::class,
             'album_enabled' => 'boolean',
             'show_hijri_date' => 'boolean',
+            'voice_blessings_enabled' => 'boolean',
+            'quiz_enabled' => 'boolean',
+            'quiz_phase' => QuizPhase::class,
+            'quiz_phase_at' => 'datetime',
         ];
     }
 
@@ -87,6 +96,7 @@ class Wedding extends Model
             $wedding->checkin_key ??= static::generateCheckinKey();
             $wedding->checkin_pin ??= static::generatePin();
             $wedding->album_key ??= Str::random(24);
+            $wedding->quiz_key ??= Str::random(24);
         });
     }
 
@@ -110,6 +120,12 @@ class Wedding extends Model
     protected function albumUrl(): Attribute
     {
         return Attribute::get(fn () => url('/album/'.$this->album_key));
+    }
+
+    /** Écran du jeu des mariés, projeté dans la salle et piloté par l'animateur. */
+    protected function quizScreenUrl(): Attribute
+    {
+        return Attribute::get(fn () => url('/jeu/'.$this->quiz_key));
     }
 
     /** Lien à donner à la personne chargée de l'accueil le jour J. */
@@ -174,6 +190,23 @@ class Wedding extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(WeddingPhoto::class)->latest();
+    }
+
+    public function voiceBlessings(): HasMany
+    {
+        return $this->hasMany(VoiceBlessing::class)->latest();
+    }
+
+    /** Questions du jeu, dans l'ordre où elles seront posées. */
+    public function quizQuestions(): HasMany
+    {
+        return $this->hasMany(QuizQuestion::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** Question du jeu en cours (ou la dernière posée). */
+    public function quizQuestion(): BelongsTo
+    {
+        return $this->belongsTo(QuizQuestion::class);
     }
 
     public function payments(): HasMany

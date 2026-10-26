@@ -529,3 +529,52 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .album-pick { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 14px; border: 2px dashed var(--line); border-radius: 14px; color: var(--accent-dark); font-weight: 600; cursor: pointer; }
 .album-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .album .btn-primary { margin-top: 14px; }
+
+/* ==================================================================
+ | Bénédiction vocale et jeu des mariés
+ | ================================================================== */
+.voice .is-hidden, .quiz .is-hidden { display: none !important; }
+.voice audio { display: block; width: 100%; margin-top: 16px; }
+.voice-form { margin-top: 22px; }
+.voice-recorder { display: flex; flex-direction: column; align-items: center; }
+.voice-mic {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    width: 128px; height: 128px; border: 0; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--accent-light), var(--accent) 55%, var(--accent-dark));
+    color: var(--seal-ink); font-family: var(--font-title); font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    cursor: pointer; box-shadow: 0 18px 34px -16px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.voice-mic svg { width: 34px; height: 34px; }
+.voice-mic.is-recording { background: radial-gradient(circle at 35% 30%, #E6806A, #B5432C 60%, #8F3F26); color: #fff; animation: voicePulse 1.4s ease-in-out infinite; }
+.voice-mic:disabled { opacity: .55; cursor: default; }
+@keyframes voicePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(181,67,44,.45); } 50% { box-shadow: 0 0 0 18px rgba(181,67,44,0); } }
+.voice-timer { margin-top: 14px; font-family: var(--font-title); font-size: 1.05rem; letter-spacing: .12em; color: var(--ink) !important; }
+.voice-preview { width: 100%; }
+
+.quiz-live { margin-top: 22px; min-height: 120px; }
+.quiz-wait { font-family: var(--font-title); font-size: 1.15rem; color: var(--ink) !important; animation: pulse 2.4s ease-in-out infinite; }
+.quiz-progress { font-family: var(--font-title); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark) !important; }
+.quiz-question { margin: 8px 0 0; font-family: var(--font-title); font-size: 1.25rem; line-height: 1.4; color: var(--ink) !important; }
+.quiz-timer { height: 6px; margin: 18px 0 4px; overflow: hidden; border-radius: 999px; background: var(--paper-2); }
+.quiz-timer i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent-dark), var(--accent-light)); }
+.quiz-choices { display: grid; gap: 10px; margin-top: 16px; }
+.quiz-choice {
+    display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 12px 16px;
+    border: 0; border-radius: 14px; color: #fff; font: inherit; font-size: 1.02rem; font-weight: 600; text-align: left;
+    cursor: pointer; box-shadow: 0 10px 20px -14px rgba(0,0,0,.7); transition: transform .15s ease, opacity .2s ease;
+}
+.quiz-choice:active { transform: scale(.98); }
+.quiz-choice:disabled { cursor: default; opacity: .4; }
+.quiz-choice.is-picked { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
+.quiz-letter { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.22); font-family: var(--font-title); font-size: .85rem; }
+/* Mêmes couleurs que sur le grand écran, pour s'y retrouver d'un coup d'œil. */
+.quiz-choice--0 { background: #A8803A; }
+.quiz-choice--1 { background: #4F6F5E; }
+.quiz-choice--2 { background: #9A4E37; }
+.quiz-choice--3 { background: #34405A; }
+.quiz-sent { margin-top: 16px; font-weight: 600; color: var(--accent-dark) !important; }
+.quiz-verdict { font-family: var(--font-title); font-size: 1.35rem; }
+.quiz-verdict.is-right { color: #3F6B52 !important; }
+.quiz-verdict.is-wrong { color: #8F3F26 !important; }
+.quiz-score { margin-top: 14px; font-family: var(--font-title); font-size: 1.6rem; color: var(--ink) !important; }
+.quiz-rank { margin-top: 4px; font-family: var(--font-title); font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark) !important; }

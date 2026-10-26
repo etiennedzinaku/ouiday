@@ -359,6 +359,16 @@
                     <span><span class="block font-semibold text-ink-900">Album photo partagé</span><span class="text-sm text-ink-500">Le jour J et après, les invités déposent leurs photos depuis leur invitation ou le QR code posé sur les tables.</span></span>
                 </label>
 
+                <label class="flex items-start gap-3 rounded-2xl border border-ivory-200 p-5">
+                    <input type="checkbox" name="voice_blessings_enabled" value="1" @checked(old('voice_blessings_enabled', $wedding->voice_blessings_enabled)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+                    <span><span class="block font-semibold text-ink-900">Bénédictions vocales</span><span class="text-sm text-ink-500">Un bouton micro sur l'invitation : chaque invité vous laisse une minute de bénédiction, dans la langue de son choix. Vous seuls l'écoutez.</span></span>
+                </label>
+
+                <label class="flex items-start gap-3 rounded-2xl border border-ivory-200 p-5">
+                    <input type="checkbox" name="quiz_enabled" value="1" @checked(old('quiz_enabled', $wedding->quiz_enabled)) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+                    <span><span class="block font-semibold text-ink-900">Jeu des mariés</span><span class="text-sm text-ink-500">Un quiz sur votre couple, projeté dans la salle pendant l'attente. Les invités répondent depuis leur invitation. Questions à préparer dans « Plus › Jeu des mariés ».</span></span>
+                </label>
+
                 <div>
                     <x-input-label for="thank_you_message" value="Message de remerciement (après le mariage)" />
                     <textarea id="thank_you_message" name="thank_you_message" rows="3" class="{{ $textarea }}" placeholder="Merci d'avoir fait de ce jour le plus beau de notre vie…">{{ old('thank_you_message', $wedding->thank_you_message) }}</textarea>

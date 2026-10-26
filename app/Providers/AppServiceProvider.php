@@ -62,5 +62,16 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(20)->by('checkin-pin-all:'.$wedding),
             ];
         });
+
+        /*
+         | Jeu des mariés : chaque téléphone interroge le serveur toutes les
+         | quelques secondes. Limite par invitation (ou par écran), jamais par
+         | adresse IP : toute la salle peut partager le même Wi-Fi.
+         */
+        RateLimiter::for('quiz', function (Request $request) {
+            $key = $request->route()?->originalParameter('guest') ?? $request->route()?->originalParameter('wedding');
+
+            return Limit::perMinute(90)->by('quiz:'.$key);
+        });
     }
 }

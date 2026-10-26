@@ -129,6 +129,8 @@ class WeddingController extends Controller
             ->all() ?: null;
         $data['guestbook_enabled'] = $request->boolean('guestbook_enabled');
         $data['album_enabled'] = $request->boolean('album_enabled');
+        $data['voice_blessings_enabled'] = $request->boolean('voice_blessings_enabled');
+        $data['quiz_enabled'] = $request->boolean('quiz_enabled');
         $data['show_hijri_date'] = $request->boolean('show_hijri_date');
 
         $wedding->update($data);

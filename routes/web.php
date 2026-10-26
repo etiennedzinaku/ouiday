@@ -15,16 +15,21 @@ use App\Http\Controllers\Couple\ImportController;
 use App\Http\Controllers\Couple\LiveController;
 use App\Http\Controllers\Couple\MessageController;
 use App\Http\Controllers\Couple\PlanController;
+use App\Http\Controllers\Couple\QuizController as CoupleQuizController;
 use App\Http\Controllers\Couple\SeatingController;
 use App\Http\Controllers\Couple\SettingsController;
 use App\Http\Controllers\Couple\TrashController;
+use App\Http\Controllers\Couple\VoiceBlessingController as CoupleVoiceBlessingController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuizController;
+use App\Http\Controllers\QuizScreenController;
 use App\Http\Controllers\RegisterWeddingController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\VoiceBlessingController;
 use App\Http\Controllers\Wedding\CoupleAccountController;
 use App\Http\Controllers\Wedding\EventController;
 use App\Http\Controllers\Wedding\PreviewController;
@@ -72,6 +77,25 @@ Route::prefix('/i/{guest:token}')
         Route::post('/cadeau', [InvitationController::class, 'gift'])->middleware('throttle:rsvp')->name('gift');
         // Photos déposées dans l'album depuis l'invitation.
         Route::post('/photos', [AlbumController::class, 'storeFromInvitation'])->middleware('throttle:30,1')->name('photos');
+        // Bénédiction vocale laissée aux mariés (et réécoutée par l'invité).
+        Route::post('/benediction', [VoiceBlessingController::class, 'store'])->middleware('throttle:10,1')->name('blessing');
+        Route::get('/benediction', [VoiceBlessingController::class, 'show'])->middleware('throttle:30,1')->name('blessing.play');
+        // Jeu des mariés : état de la partie et réponse de l'invité.
+        Route::get('/jeu', [QuizController::class, 'state'])->middleware('throttle:quiz')->name('quiz');
+        Route::post('/jeu', [QuizController::class, 'answer'])->middleware('throttle:quiz')->name('quiz.answer');
+    });
+
+/*
+| Écran du jeu des mariés, projeté dans la salle : lien secret confié à
+| l'animateur, qui fait avancer la partie.
+*/
+Route::prefix('/jeu/{wedding:quiz_key}')
+    ->where(['wedding' => '[A-Za-z0-9]{24}'])
+    ->name('quiz.screen')
+    ->group(function () {
+        Route::get('/', [QuizScreenController::class, 'show'])->name('');
+        Route::get('/etat', [QuizScreenController::class, 'state'])->middleware('throttle:quiz')->name('.state');
+        Route::post('/suivant', [QuizScreenController::class, 'advance'])->middleware('throttle:quiz')->name('.advance');
     });
 
 // Page « billet » ouverte quand on scanne un QR code avec un appareil photo ordinaire.
@@ -223,6 +247,23 @@ Route::middleware(['auth', 'role:couple,organisateur'])
         Route::delete('/album/{photo}', [CoupleAlbumController::class, 'destroy'])->name('album.destroy');
         Route::get('/album/telecharger', [CoupleAlbumController::class, 'download'])->name('album.download');
         Route::get('/album/qr-code', [CoupleAlbumController::class, 'qrCode'])->name('album.qr');
+
+        // Bénédictions vocales : écoute, coups de cœur, téléchargement.
+        Route::get('/benedictions', [CoupleVoiceBlessingController::class, 'index'])->name('blessings');
+        Route::put('/benedictions/activation', [CoupleVoiceBlessingController::class, 'toggle'])->name('blessings.toggle');
+        Route::get('/benedictions/telecharger', [CoupleVoiceBlessingController::class, 'download'])->name('blessings.download');
+        Route::get('/benedictions/{blessing}/audio', [CoupleVoiceBlessingController::class, 'play'])->name('blessings.play');
+        Route::patch('/benedictions/{blessing}', [CoupleVoiceBlessingController::class, 'favorite'])->name('blessings.favorite');
+        Route::delete('/benedictions/{blessing}', [CoupleVoiceBlessingController::class, 'destroy'])->name('blessings.destroy');
+
+        // Jeu des mariés : questions, activation, remise à zéro.
+        Route::get('/jeu', [CoupleQuizController::class, 'index'])->name('quiz');
+        Route::put('/jeu/activation', [CoupleQuizController::class, 'toggle'])->name('quiz.toggle');
+        Route::post('/jeu/remise-a-zero', [CoupleQuizController::class, 'reset'])->name('quiz.reset');
+        Route::post('/jeu/questions', [CoupleQuizController::class, 'store'])->name('quiz.store');
+        Route::put('/jeu/questions/{question}', [CoupleQuizController::class, 'update'])->name('quiz.update');
+        Route::patch('/jeu/questions/{question}/ordre', [CoupleQuizController::class, 'move'])->name('quiz.move');
+        Route::delete('/jeu/questions/{question}', [CoupleQuizController::class, 'destroy'])->name('quiz.destroy');
 
         // Réglages : notifications, langue, mot de remerciement.
         Route::put('/reglages', SettingsController::class)->name('settings');

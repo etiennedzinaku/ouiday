@@ -52,6 +52,8 @@ class DashboardController extends CoupleController
             'sharedAlerts' => $wedding->guests()->whereNotNull('shared_alert_at')->count(),
             'giftsCount' => $wedding->guests()->whereNotNull('gift_declared_at')->count(),
             'photosCount' => $wedding->photos()->count(),
+            'blessingsCount' => $wedding->voiceBlessings()->count(),
+            'quizCount' => $wedding->quizQuestions()->count(),
             'isOver' => $wedding->isOver(),
         ]);
     }

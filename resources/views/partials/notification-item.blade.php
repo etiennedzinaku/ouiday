@@ -6,6 +6,7 @@
         'confirme' => ['🎉', 'bg-sage-50'],
         'decline' => ['✉️', 'bg-ivory-100'],
         'cadeau' => ['💝', 'bg-gold-100'],
+        'benediction' => ['🎙️', 'bg-gold-100'],
         'alerte' => ['⚠️', 'bg-amber-50'],
     ][$kind] ?? ['🔔', 'bg-ivory-100'];
     $isNew = isset($unreadIds) ? in_array($notification->id, $unreadIds, true) : $notification->read_at === null;

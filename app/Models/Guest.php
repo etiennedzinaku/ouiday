@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -148,6 +149,12 @@ class Guest extends Model
     public function events(): BelongsToMany
     {
         return $this->belongsToMany(Event::class)->withPivot('rsvp_status')->orderBy('starts_at');
+    }
+
+    /** Bénédiction vocale laissée aux mariés (une seule par invité). */
+    public function voiceBlessing(): HasOne
+    {
+        return $this->hasOne(VoiceBlessing::class);
     }
 
     /* ----------------------------------------------------------------

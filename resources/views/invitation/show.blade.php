@@ -60,6 +60,8 @@
 
     // Album ouvert aux dépôts à partir du jour du mariage.
     $albumOpen = $wedding->album_enabled && ($isOver || now()->greaterThanOrEqualTo($countdownTarget->copy()->startOfDay()));
+    // Jeu des mariés : seulement le jour J, si le couple l'a activé et préparé.
+    $quizOpen = ($quizReady ?? false) && ! $isOver && now()->greaterThanOrEqualTo($countdownTarget->copy()->startOfDay());
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}" translate="no">
@@ -134,6 +136,7 @@
         'hero' => true,
         'thanks' => true,
         'album' => $wedding->album_enabled,
+        'blessing' => $wedding->voice_blessings_enabled,
         'guestbook' => $guestbook->isNotEmpty(),
         'gifts' => count($accounts) > 0,
         'footer' => true,
@@ -146,7 +149,9 @@
         'practical' => $wedding->hasPracticalInfo(),
         'rsvp' => true,
         'ticket' => (bool) $ticketQr,
+        'quiz' => $quizOpen,
         'album' => $albumOpen,
+        'blessing' => $wedding->voice_blessings_enabled,
         'guestbook' => $guestbook->isNotEmpty(),
         'gifts' => count($accounts) > 0,
         'footer' => true,
@@ -157,10 +162,11 @@
         $justAnswered => 'rsvp',
         $giftSaved => 'gifts',
         (bool) session('album_saved') => 'album',
+        (bool) session('blessing_saved') => 'blessing',
         default => null,
     };
     // Sections dans le grand bloc central du style « défilement ».
-    $wrapped = ['welcome', 'countdown', 'program', 'story', 'practical', 'rsvp', 'ticket', 'thanks', 'album'];
+    $wrapped = ['welcome', 'countdown', 'program', 'story', 'practical', 'rsvp', 'ticket', 'thanks', 'quiz', 'album', 'blessing'];
 @endphp
 <body class="layout-{{ $layout->value }} s-{{ $structure->value }} {{ $hasHeroPhoto ? 'has-hero-photo' : '' }} {{ $startPage ? '' : 'is-locked' }}" data-layout="{{ $layout->value }}"
       data-effect="{{ $structure->effect() }}" data-effect-amount="{{ $structure->effectAmount() }}" data-opening="{{ $structure->openingDuration() }}">

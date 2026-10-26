@@ -82,6 +82,10 @@ class InvitationController extends Controller
             // Après le mariage : remerciements et album photo.
             'isOver' => $isOver,
             'photos' => $wedding->album_enabled ? $wedding->photos()->visible()->limit(60)->get() : collect(),
+            // Bénédiction vocale déjà laissée par l'invité (à réécouter).
+            'myBlessing' => $wedding->voice_blessings_enabled ? $guest->voiceBlessing : null,
+            // Jeu des mariés activé et préparé (au moins une question).
+            'quizReady' => $wedding->quiz_enabled && $wedding->quizQuestions()->exists(),
             'locale' => $locale,
         ])->render();
 
