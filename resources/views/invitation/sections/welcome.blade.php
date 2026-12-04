@@ -16,4 +16,5 @@
         <p class="message">{{ $wedding->welcome_message }}</p>
     @endif
     <p class="sign script">{{ $couple }}</p>
+    @include('invitation.partials.quiz-teaser', ['title' => __('Pensez-vous bien les connaître ?')])
 </section>

@@ -7,14 +7,14 @@
 @endphp
 <section class="paper voice" id="benediction" data-reveal="up">
     <div class="band"></div>
-    <p class="eyebrow">{{ __('Le livre d\'or sonore') }}</p>
-    <h2>{{ __('Votre bénédiction en vocal') }}</h2>
+    <p class="eyebrow">{{ __('Un vocal pour les mariés') }}</p>
+    <h2>{{ __('Laissez-leur votre voix') }}</h2>
     @include($theme->view('divider'))
-    <p>{{ __('Une minute pour bénir les mariés, leur donner un conseil ou un mot doux, dans la langue de votre choix. Seuls :couple l\'écouteront.', ['couple' => $couple]) }}</p>
+    <p>{{ __('Un conseil, un souvenir, une blague ou simplement « je suis tellement heureux pour vous » : enregistrez jusqu\'à une minute, dans la langue de votre choix. :couple seuls l\'écouteront, et le garderont pour toujours.', ['couple' => $couple]) }}</p>
 
     @if ($myBlessing)
         <div class="voice-sent">
-            <p class="table-badge">{{ session('blessing_saved') ? __('Merci ! Votre bénédiction est bien arrivée.') : __('Votre bénédiction a été envoyée.') }}</p>
+            <p class="table-badge">{{ session('blessing_saved') ? __('Merci ! Votre vocal est bien arrivé.') : __('Votre vocal a été envoyé.') }}</p>
             <audio controls preload="none" src="{{ route('invitation.blessing.play', $guest->token) }}"></audio>
             <button type="button" class="btn-link" data-voice-again>{{ __('Enregistrer à nouveau') }}</button>
         </div>
@@ -37,13 +37,13 @@
 
             <div class="voice-preview is-hidden" data-voice-preview>
                 <audio controls data-voice-audio></audio>
-                <button type="submit" class="btn-primary" data-sending="{{ __('Envoi en cours…') }}">{{ __('Envoyer ma bénédiction') }}</button>
+                <button type="submit" class="btn-primary" data-sending="{{ __('Envoi en cours…') }}">{{ __('Envoyer mon vocal') }}</button>
                 <button type="button" class="btn-link" data-voice-restart>{{ __('Recommencer') }}</button>
             </div>
         </div>
 
         {{-- Téléphone ou navigateur qui ne sait pas enregistrer (ou JavaScript coupé). --}}
-        <p class="help" data-voice-unsupported>{{ __('Votre navigateur ne permet pas d\'enregistrer un vocal. Ouvrez cette invitation dans Chrome ou Safari pour laisser votre bénédiction.') }}</p>
+        <p class="help" data-voice-unsupported>{{ __('Votre navigateur ne permet pas d\'enregistrer un vocal. Ouvrez cette invitation dans Chrome ou Safari pour leur laisser votre voix.') }}</p>
 
         <p class="errors {{ $errors->has('audio') ? '' : 'is-hidden' }}" role="alert" data-voice-error>{{ $errors->first('audio') }}</p>
     </form>

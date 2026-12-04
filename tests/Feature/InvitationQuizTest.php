@@ -61,6 +61,16 @@ class InvitationQuizTest extends TestCase
             ->assertDontSee('id="jeu"', false);
     }
 
+    public function test_un_encart_donne_envie_de_jouer_jusqu_a_ce_que_l_invite_ait_joue(): void
+    {
+        $guest = $this->guest();
+
+        $this->get("/i/{$guest->token}")->assertSee('class="quiz-teaser"', false);
+
+        $this->play($guest, 0, 1);
+        $this->get("/i/{$guest->token}")->assertDontSee('class="quiz-teaser"', false);
+    }
+
     public function test_pas_de_quiz_sur_l_invitation_en_mode_jour_j_ou_apres_le_mariage(): void
     {
         $guest = $this->guest();
@@ -84,8 +94,8 @@ class InvitationQuizTest extends TestCase
         $this->assertSame(1, QuizAnswer::where('guest_id', $guest->id)->where('is_correct', true)->count());
 
         $this->get("/i/{$guest->token}")
-            ->assertSee('Merci, vos réponses sont enregistrées !')
-            ->assertDontSee('Envoyer mes réponses')
+            ->assertSee('Défi relevé ! 🎉')
+            ->assertDontSee('Je relève le défi 🎯')
             ->assertDontSee('1 / 2');
 
         // Une seconde tentative (après avoir comparé avec un autre invité) ne change rien.

@@ -32,6 +32,7 @@
                 @if ($tableLine())
                     <p class="table-badge">{{ __('Votre table') }} <strong>{{ $tableLine() }}</strong></p>
                 @endif
+                @include('invitation.partials.quiz-teaser', ['title' => __('Une dernière chose : le défi des invités !')])
             @else
                 <p class="big script">{{ __('Merci de nous avoir prévenus') }}</p>
                 <p>{{ __('Vous nous manquerez. Nous penserons à vous en ce jour si particulier.') }}</p>

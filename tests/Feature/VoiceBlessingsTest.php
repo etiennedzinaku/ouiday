@@ -49,11 +49,11 @@ class VoiceBlessingsTest extends TestCase
 
     public function test_la_section_n_apparait_que_si_le_couple_l_a_activee(): void
     {
-        $this->get("/i/{$this->guest->token}")->assertOk()->assertSee('Votre bénédiction en vocal');
+        $this->get("/i/{$this->guest->token}")->assertOk()->assertSee('Laissez-leur votre voix');
 
         $this->wedding->update(['voice_blessings_enabled' => false]);
 
-        $this->get("/i/{$this->guest->token}")->assertOk()->assertDontSee('Votre bénédiction en vocal');
+        $this->get("/i/{$this->guest->token}")->assertOk()->assertDontSee('Laissez-leur votre voix');
         $this->post("/i/{$this->guest->token}/benediction", ['audio' => $this->recording(), 'duration' => 20])->assertNotFound();
     }
 

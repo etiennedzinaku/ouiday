@@ -5,15 +5,15 @@
 --}}
 <section class="paper quiz couple-quiz" id="connaissez-vous" data-reveal="up">
     <div class="band"></div>
-    <p class="eyebrow">{{ __('Petit jeu') }}</p>
-    <h2>{{ __('Connaissez-vous bien :couple ?', ['couple' => $couple]) }}</h2>
+    <p class="eyebrow">{{ __('Le défi des invités') }}</p>
+    <h2>{{ __('Qui connaît le mieux :couple ?', ['couple' => $couple]) }}</h2>
     @include($theme->view('divider'))
 
     @if ($quizPlayed)
-        <p class="quiz-thanks">{{ __('Merci, vos réponses sont enregistrées !') }}</p>
-        <p class="help">{{ __('Les bonnes réponses restent secrètes : :couple découvriront qui les connaît le mieux.', ['couple' => $couple]) }}</p>
+        <p class="quiz-thanks">{{ __('Défi relevé ! 🎉') }}</p>
+        <p class="help">{{ __('Vos réponses sont gardées sous scellé. :couple découvriront votre score… et le verdict restera entre leurs mains 😉', ['couple' => $couple]) }}</p>
     @else
-        <p>{{ __('Quelques questions pour voir si vous les connaissez vraiment. Les réponses restent secrètes : seuls les mariés sauront qui a tout bon !') }}</p>
+        <p>{{ __('Vous pensez tout savoir sur eux ? Prouvez-le ! :n questions, une seule chance. Vos réponses restent sous scellé : seuls les mariés découvriront qui les connaît vraiment… et qui va devoir réviser avant le grand jour 😄', ['n' => $quizQuestions->count()]) }}</p>
 
         <form method="POST" action="{{ route('invitation.couple-quiz', $guest->token) }}" class="couple-quiz-form"
               onsubmit="var b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = b.getAttribute('data-sending');">
@@ -40,7 +40,7 @@
                 <div class="errors" role="alert">{{ $errors->first('answers.*') }}</div>
             @endif
 
-            <button type="submit" class="btn-primary" data-sending="{{ __('Envoi en cours…') }}" @disabled($preview ?? false)>{{ __('Envoyer mes réponses') }}</button>
+            <button type="submit" class="btn-primary" data-sending="{{ __('Envoi en cours…') }}" @disabled($preview ?? false)>{{ __('Je relève le défi 🎯') }}</button>
         </form>
     @endif
 </section>
