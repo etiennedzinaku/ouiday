@@ -18,17 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
         ]);
 
-        // Derrière un proxy HTTPS (tunnel Cloudflare, hébergeur...) : on lit
-        // l'adresse et le protocole d'origine pour générer des liens corrects.
-        // En production, seuls les proxys listés dans TRUSTED_PROXIES sont crus
-        // (sinon n'importe qui pourrait se faire passer pour une autre adresse
-        // IP et contourner les limites de tentatives) ; en local, tous.
-        $trusted = env('TRUSTED_PROXIES');
-        $middleware->trustProxies(at: match (true) {
-            filled($trusted) => $trusted === '*' ? '*' : array_map('trim', explode(',', $trusted)),
-            env('APP_ENV') === 'production' => [],
-            default => '*',
-        });
+        // Proxys de confiance : voir config/trustedproxy.php (lu à chaque
+        // requête, donc correct même avec la configuration en cache).
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
