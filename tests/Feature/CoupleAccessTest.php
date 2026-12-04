@@ -27,7 +27,7 @@ class CoupleAccessTest extends TestCase
         $this->guest = Guest::factory()->for($this->wedding)->create(['display_name' => 'Tante Yawa', 'phone' => '+22890123456']);
     }
 
-    public function test_le_couple_voit_ses_reponses_et_envoie_ses_invitations(): void
+    public function test_le_couple_voit_ses_reponses_envoie_ses_invitations_et_regarde_ses_souvenirs(): void
     {
         $couple = $this->wedding->user;
 
@@ -45,6 +45,10 @@ class CoupleAccessTest extends TestCase
         $this->actingAs($couple)->get("/mon-mariage/invites/{$this->guest->id}/whatsapp")->assertRedirect();
         $this->actingAs($couple)->post("/mon-mariage/invites/{$this->guest->id}/envoyee")->assertSuccessful();
         $this->actingAs($couple)->get('/mon-mariage/messages')->assertOk();
+
+        // Album et bénédictions : à regarder et écouter, sans rien y changer.
+        $this->actingAs($couple)->get('/mon-mariage/album')->assertOk()->assertDontSee('Masquer');
+        $this->actingAs($couple)->get('/mon-mariage/benedictions')->assertOk()->assertDontSee('Activer les bénédictions');
 
         $this->assertNotNull($this->guest->fresh()->invitation_sent_at);
     }
@@ -66,8 +70,7 @@ class CoupleAccessTest extends TestCase
             ['put', '/mon-mariage/invites/message-whatsapp', ['whatsapp_template' => 'Coucou {lien}']],
             ['get', '/mon-mariage/tables'],
             ['get', '/mon-mariage/jour-j'],
-            ['get', '/mon-mariage/album'],
-            ['get', '/mon-mariage/benedictions'],
+            ['put', '/mon-mariage/benedictions/activation', ['enabled' => 0]],
             ['get', '/mon-mariage/jeu'],
             ['put', '/mon-mariage/reglages', ['notify_mode' => 'aucun']],
             ['get', "/mariages/{$this->wedding->id}"],

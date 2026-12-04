@@ -18,17 +18,24 @@ abstract class CoupleController extends Controller
 {
     /**
      * Les seules pages ouvertes au couple : sa liste d'invités, l'envoi des
-     * invitations sur WhatsApp et les messages reçus. Tout le reste est
-     * préparé par l'équipe (ou l'organisateur).
+     * invitations sur WhatsApp, les messages reçus, et la consultation de
+     * l'album et des bénédictions vocales (sans rien y modifier). Tout le
+     * reste est préparé par l'équipe (ou l'organisateur).
      *
      * @var list<string>
      */
-    public const SENDING_ROUTES = [
+    public const COUPLE_ROUTES = [
         'couple.guests.index',
         'couple.guests.send',
         'couple.guests.whatsapp',
         'couple.guests.sent',
         'couple.messages',
+        'couple.album',
+        'couple.album.download',
+        'couple.album.qr',
+        'couple.blessings',
+        'couple.blessings.download',
+        'couple.blessings.play',
     ];
 
     protected function wedding(Request $request): Wedding
@@ -46,7 +53,7 @@ abstract class CoupleController extends Controller
         }
 
         abort_unless($wedding, 404, 'Votre mariage n\'est pas encore configuré.');
-        $this->authorize($request->routeIs(self::SENDING_ROUTES) ? 'sendInvitations' : 'manageGuests', $wedding);
+        $this->authorize($request->routeIs(self::COUPLE_ROUTES) ? 'sendInvitations' : 'manageGuests', $wedding);
 
         return $wedding;
     }

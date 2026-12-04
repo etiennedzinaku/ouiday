@@ -22,7 +22,8 @@
         <div class="mb-6 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">{{ session('status') }}</div>
     @endif
 
-    {{-- Option au choix du couple. --}}
+    {{-- Activer l'option : l'équipe ; le couple écoute et télécharge. --}}
+    @can('manageGuests', $wedding)
     <form method="POST" action="{{ route('couple.blessings.toggle') }}" class="card mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         @csrf @method('PUT')
         <input type="hidden" name="enabled" value="{{ $wedding->voice_blessings_enabled ? 0 : 1 }}">
@@ -43,6 +44,7 @@
             'bg-ink-900 text-ivory-50 shadow-soft hover:bg-ink-800' => ! $wedding->voice_blessings_enabled,
         ])>{{ $wedding->voice_blessings_enabled ? 'Désactiver' : 'Activer les bénédictions' }}</button>
     </form>
+    @endcan
 
     @if ($blessings->isEmpty())
         <div class="card px-6 py-16 text-center">
@@ -93,6 +95,7 @@
                                 @if ($blessing->guest?->table_name) · {{ $blessing->guest->table_name }} @endif
                             </p>
                         </div>
+                        @can('manageGuests', $wedding)
                         <form method="POST" action="{{ route('couple.blessings.favorite', $blessing) }}">
                             @csrf @method('PATCH')
                             <button title="{{ $blessing->is_favorite ? 'Retirer des coups de cœur' : 'Coup de cœur' }}" @class([
@@ -101,8 +104,12 @@
                                 'bg-ivory-100 text-ink-400 hover:text-gold-500' => ! $blessing->is_favorite,
                             ])>★</button>
                         </form>
+                        @elseif ($blessing->is_favorite)
+                            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gold-100 text-lg text-gold-600" title="Coup de cœur">★</span>
+                        @endcan
                     </div>
                     <audio controls preload="none" src="{{ route('couple.blessings.play', $blessing) }}" class="mt-4 w-full"></audio>
+                    @can('manageGuests', $wedding)
                     <div class="mt-3 flex justify-end gap-3 text-xs">
                         <button type="button" x-show="!sure" x-on:click="sure = true" class="font-semibold text-clay-700">Supprimer</button>
                         <form method="POST" action="{{ route('couple.blessings.destroy', $blessing) }}" class="flex gap-3" x-show="sure" x-cloak>
@@ -111,6 +118,7 @@
                             <button type="button" x-on:click="sure = false" class="text-ink-500">Annuler</button>
                         </form>
                     </div>
+                    @endcan
                 </article>
             @endforeach
         </div>

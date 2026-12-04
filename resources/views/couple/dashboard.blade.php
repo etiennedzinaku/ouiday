@@ -129,7 +129,7 @@
         // Le couple n'a accès qu'à l'envoi des invitations : le reste est préparé par l'équipe.
         $canManage = Auth::user()->can('manageGuests', $wedding);
         if (! $canManage) {
-            $shortcuts = array_values(array_filter($shortcuts, fn (array $shortcut) => in_array($shortcut[0], \App\Http\Controllers\Couple\CoupleController::SENDING_ROUTES, true)));
+            $shortcuts = array_values(array_filter($shortcuts, fn (array $shortcut) => in_array($shortcut[0], \App\Http\Controllers\Couple\CoupleController::COUPLE_ROUTES, true)));
         }
     @endphp
     <section class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

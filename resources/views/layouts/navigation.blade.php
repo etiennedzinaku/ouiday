@@ -28,7 +28,10 @@
             ['label' => 'Invités', 'route' => 'couple.guests.index', 'active' => 'couple.guests.*'],
             ['label' => 'Messages des invités', 'route' => 'couple.messages', 'active' => 'couple.messages'],
         ];
-        $moreLinks = [];
+        $moreLinks = [
+            ['label' => 'Album photo', 'route' => 'couple.album', 'active' => 'couple.album*'],
+            ['label' => 'Bénédictions vocales', 'route' => 'couple.blessings', 'active' => 'couple.blessings*'],
+        ];
     }
 
     // Admin et organisateur : leur liste, puis le mariage qu'ils gèrent en ce moment.

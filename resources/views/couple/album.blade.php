@@ -43,6 +43,8 @@
                     </a>
                     <figcaption class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                         <span class="truncate text-ink-600">{{ $photo->author_name ?? 'Invité' }}@if ($photo->is_hidden) · <strong>masquée</strong>@endif</span>
+                        {{-- Masquer ou supprimer : l'équipe ; le couple regarde et télécharge. --}}
+                        @can('manageGuests', $wedding)
                         <span class="flex shrink-0 gap-2" x-show="!sure">
                             <form method="POST" action="{{ route('couple.album.toggle', $photo) }}">
                                 @csrf @method('PATCH')
@@ -55,6 +57,7 @@
                             <button class="font-semibold text-clay-700">Confirmer</button>
                             <button type="button" x-on:click="sure = false" class="text-ink-500">Annuler</button>
                         </form>
+                        @endcan
                     </figcaption>
                 </figure>
             @endforeach
