@@ -118,14 +118,12 @@
             ['couple.guests.send', ['groupe' => 'merci'], 'Remercier vos invités', $checkin['guests_in'].' invité(s) venu(s), un message chacun'],
             ['couple.album', [], 'L\'album photo', $photosCount.' photo(s) partagée(s) par vos invités'],
             ['couple.blessings', [], 'Les bénédictions vocales', $blessingsCount.' message(s) de vos proches'],
-            ['couple.gifts', [], 'La cagnotte', $giftsCount.' participation(s) déclarée(s)'],
         ] : [
             ['couple.guests.send', ['groupe' => 'non_envoye'], 'Envoyer les invitations', ($stats['total'] - $stats['sent']).' pas encore envoyée(s)'],
             ['couple.guests.send', ['groupe' => 'en_attente'], 'Relancer les retardataires', $stats['pending'].' en attente de réponse'],
             ['couple.guests.create', [], 'Ajouter un invité', 'ou importer une liste Excel'],
             ['couple.seating', [], 'Plan de tables', 'Placez vos invités dans la salle'],
             ['couple.live', [], 'Le jour J en direct', 'Suivez les arrivées en temps réel'],
-            ['couple.gifts', [], 'La cagnotte', $giftsCount.' participation(s) déclarée(s)'],
             ['couple.blessings', [], 'Les bénédictions vocales', $wedding->voice_blessings_enabled ? $blessingsCount.' message(s) reçu(s)' : 'Option à activer : la voix de vos proches'],
             ['couple.quiz', [], 'Le jeu des mariés', $wedding->quiz_enabled ? $quizCount.' question(s) prête(s)' : 'Option à activer : animez l\'attente'],
         ];

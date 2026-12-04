@@ -104,9 +104,8 @@
 
 /* ---------- Boutons et champs ---------- */
 .s-tissage .btn-primary, .s-tissage .fab-reply { border-radius: 2px; }
-.s-tissage .choice > span, .s-tissage textarea, .s-tissage .event-check, .s-tissage .companion-names input, .s-tissage .gift-amount input { border-radius: 0; }
+.s-tissage .choice > span, .s-tissage textarea, .s-tissage .event-check, .s-tissage .companion-names input { border-radius: 0; }
 .s-tissage .choice > span::before { border-radius: 0; rotate: 45deg; width: 18px; height: 18px; }
 .s-tissage .note { border-radius: 0; border-left: 6px solid var(--accent); }
-.s-tissage .gold-card { border-radius: 4px; }
 .s-tissage .ticket .ticket-qr { border-radius: 0; }
 .s-tissage .footer-names { font-family: var(--font-title); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: clamp(1.8rem, 8vw, 2.6rem); }

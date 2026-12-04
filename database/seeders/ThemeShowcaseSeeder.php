@@ -251,10 +251,6 @@ class ThemeShowcaseSeeder extends Seeder
             'practical_info' => "Parking disponible sur place.\nMerci d'arriver 20 minutes avant chaque cérémonie.",
             'protocol_name' => 'Elom',
             'protocol_phone' => '97 11 22 33',
-            'mobile_money' => [
-                ['operator' => 'Flooz', 'number' => '96 00 11 22', 'name' => "{$groom[0]} {$groom[1]}"],
-                ['operator' => 'Mixx by Yas', 'number' => '90 00 33 44', 'name' => "{$bride[0]} {$bride[1]}"],
-            ],
             'guestbook_enabled' => true,
             'local_greeting' => $greeting,
             'is_active' => true,

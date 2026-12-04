@@ -68,8 +68,6 @@ class Guest extends Model
             'companion_names' => 'array',
             'open_devices' => 'array',
             'shared_alert_at' => 'datetime',
-            'gift_declared_at' => 'datetime',
-            'gift_amount' => 'integer',
         ];
     }
 
@@ -401,19 +399,6 @@ class Guest extends Model
                 ]);
             }
         });
-    }
-
-    /**
-     * Participation déclarée à la cagnotte (le paiement se fait hors du site,
-     * par Mobile Money) : le couple sait qui remercier.
-     */
-    public function declareGift(?int $amount, ?string $note): void
-    {
-        $this->forceFill([
-            'gift_declared_at' => now(),
-            'gift_amount' => $amount ?: null,
-            'gift_note' => filled($note) ? trim($note) : null,
-        ])->save();
     }
 
     /** Langue de l'invitation pour cet invité. */

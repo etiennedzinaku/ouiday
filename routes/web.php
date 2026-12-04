@@ -9,7 +9,6 @@ use App\Http\Controllers\Couple\AlbumController as CoupleAlbumController;
 use App\Http\Controllers\Couple\BulkSendController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\Couple\ExportController;
-use App\Http\Controllers\Couple\GiftController;
 use App\Http\Controllers\Couple\GuestController;
 use App\Http\Controllers\Couple\ImportController;
 use App\Http\Controllers\Couple\LiveController;
@@ -73,8 +72,6 @@ Route::prefix('/i/{guest:token}')
         Route::get('/agenda/{event}.ics', [InvitationController::class, 'calendar'])->whereNumber('event')->name('calendar');
         // Invitation PDF avec billet d'entrée (invités confirmés uniquement).
         Route::get('/invitation.pdf', [InvitationController::class, 'ticket'])->middleware('throttle:20,1')->name('ticket');
-        // « J'ai participé à la cagnotte ».
-        Route::post('/cadeau', [InvitationController::class, 'gift'])->middleware('throttle:rsvp')->name('gift');
         // Photos déposées dans l'album depuis l'invitation.
         Route::post('/photos', [AlbumController::class, 'storeFromInvitation'])->middleware('throttle:30,1')->name('photos');
         // Bénédiction vocale laissée aux mariés (et réécoutée par l'invité).
@@ -227,7 +224,6 @@ Route::middleware(['auth', 'role:couple,organisateur'])
         Route::post('/invites/{guest}/nouveau-lien', [GuestController::class, 'regenerate'])->name('guests.regenerate');
 
         Route::get('/messages', MessageController::class)->name('messages');
-        Route::get('/cagnotte', GiftController::class)->name('gifts');
 
         // Le jour J en direct.
         Route::get('/jour-j', [LiveController::class, 'show'])->name('live');

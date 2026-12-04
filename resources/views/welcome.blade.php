@@ -48,7 +48,7 @@
         ['Combien ça coûte, et comment payer ?', 'Vous créez votre invitation gratuitement et l\'essayez avec '.config('ouiday.trial_max_guests').' invités. Quand vous êtes prêts, vous choisissez votre formule et payez une seule fois par Mobile Money (T-Money, Flooz). Pas d\'abonnement.'],
         ['Et si notre invitation est transférée à d\'autres personnes ?', 'Chaque lien est personnel. Si une invitation est ouverte sur plusieurs téléphones, vous êtes prévenus et pouvez créer un nouveau lien en un geste : l\'ancien lien et l\'ancien billet ne fonctionnent plus.'],
         ['Et s\'il n\'y a pas de réseau dans la salle ?', 'L\'accueil continue de fonctionner : la liste des invités est gardée sur le téléphone, les entrées sont vérifiées sur place et envoyées dès que le réseau revient.'],
-        ['Nos invités peuvent-ils nous offrir un cadeau ?', 'Si vous le souhaitez, l\'invitation affiche vos numéros Mobile Money (T-Money, Flooz) avec un bouton pour copier le numéro. L\'invité peut ensuite vous prévenir de son geste, et vous laisser un mot dans le livre d\'or.'],
+        ['Nos proches à l\'étranger peuvent-ils suivre la cérémonie ?', 'Oui. Ajoutez votre lien Zoom ou YouTube à un moment du programme, même le matin du jour J : un bouton « Suivre en direct » apparaît dans l\'invitation de vos invités, sans rien leur renvoyer.'],
         ['Nos invités de la diaspora parlent anglais…', 'Chaque invité peut lire son invitation en français ou en anglais : vous choisissez la langue pour lui, et il peut aussi changer lui-même en haut de la page.'],
         ['Je suis organisateur de mariages : puis-je l\'utiliser ?', 'Oui. L\'espace organisateur regroupe tous vos mariages : vous préparez chaque invitation, créez l\'accès des mariés et suivez les réponses de chaque couple.'],
         ['Nos informations restent-elles privées ?', 'Oui. Chaque invité a son propre lien secret, les invitations ne sont jamais référencées sur Google, et seuls vous et l\'équipe OuiDay voyez la liste des réponses.'],
@@ -361,18 +361,21 @@
                         <p class="mt-2 leading-relaxed text-ink-500">Chaque invité ne voit que ses moments, avec l'itinéraire et l'ajout à son agenda.</p>
                     </article>
 
-                    {{-- Mobile Money. --}}
+                    {{-- Retransmission en ligne. --}}
                     <article class="reveal card p-8 md:col-span-2" style="--delay:.08s">
                         <div class="space-y-2.5">
-                            @foreach ([['T-Money', 'bg-[#FFCC00] text-ink-900', '90 •• •• 12'], ['Flooz', 'bg-[#0066B3] text-white', '99 •• •• 47']] as [$name, $badge, $number])
+                            @foreach ([['Cérémonie', 'Samedi · 10 h'], ['Réception', 'Samedi · 19 h 30']] as [$event, $when])
                                 <div class="flex items-center justify-between rounded-xl border border-ivory-200 px-4 py-3">
-                                    <span class="flex items-center gap-3"><span class="rounded-md px-2 py-0.5 text-[0.65rem] font-bold {{ $badge }}">{{ $name }}</span><span class="text-sm font-semibold tracking-wider text-ink-700">{{ $number }}</span></span>
-                                    <span class="text-xs font-semibold text-gold-700">Copier</span>
+                                    <span><span class="block text-sm font-semibold text-ink-800">{{ $event }}</span><span class="text-xs text-ink-400">{{ $when }}</span></span>
+                                    <span class="flex items-center gap-1.5 text-xs font-semibold text-gold-700">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>
+                                        Suivre en direct
+                                    </span>
                                 </div>
                             @endforeach
                         </div>
-                        <h3 class="mt-7 font-serif text-2xl text-ink-900">Cadeaux Mobile Money</h3>
-                        <p class="mt-2 leading-relaxed text-ink-500">Vos numéros T-Money et Flooz, copiés en un geste. Vos invités vous préviennent de leur geste : vous savez qui remercier.</p>
+                        <h3 class="mt-7 font-serif text-2xl text-ink-900">Suivre en direct</h3>
+                        <p class="mt-2 leading-relaxed text-ink-500">Vos proches au loin suivent la cérémonie sur Zoom ou YouTube, en un geste depuis leur invitation.</p>
                     </article>
 
                     {{-- Livre d'or. --}}

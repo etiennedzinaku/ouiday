@@ -388,29 +388,6 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .note figcaption { margin-top: 10px; font-family: var(--font-title); font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
 
 /* ==================================================================
- | 9. Contributions : cartes dorées
- | ================================================================== */
-.gifts { padding: 20px 20px 40px; }
-.gift-message { max-width: 26rem; margin: 10px auto 0; font-size: .98rem; color: var(--muted-on-bg); white-space: pre-line; }
-.cards { display: grid; gap: 16px; margin-top: 24px; }
-.gold-card {
-    position: relative; overflow: hidden;
-    padding: 22px 22px 18px; border-radius: 16px; aspect-ratio: 1.75;
-    display: flex; flex-direction: column; justify-content: space-between;
-    background: var(--card-gradient);
-    color: var(--card-ink); box-shadow: 0 24px 40px -22px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5);
-}
-.gold-card::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent); animation: sheen 4.5s ease-in-out infinite; }
-.gold-card-top { display: flex; justify-content: space-between; align-items: center; }
-.gold-card .operator { font-family: var(--font-title); font-weight: 700; font-size: .82rem; letter-spacing: .2em; text-transform: uppercase; }
-.gold-card .chip { width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #FFF3C4, #B88A2C); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
-.gold-card .number { font-family: var(--font-title); font-size: clamp(1.3rem, 6.4vw, 1.6rem); letter-spacing: .08em; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
-.gold-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.gold-card .holder { font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; }
-.btn-copy { position: relative; z-index: 1; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: #2A1E06; color: var(--accent-light); font-size: .85rem; cursor: pointer; }
-.btn-copy.is-done { background: var(--accent-2); color: #fff; }
-
-/* ==================================================================
  | 10. Signature
  | ================================================================== */
 .footer { position: relative; z-index: 1; padding: 50px 20px 70px; text-align: center; }
@@ -446,7 +423,6 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 @media (min-width: 640px) {
     body { font-size: 18px; }
     .paper { padding: 48px 44px 42px; }
-    .cards { grid-template-columns: 1fr 1fr; }
     .corner { width: 140px; height: 140px; }
 }
 
@@ -493,26 +469,11 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .event-check strong { display: block; color: var(--ink); font-weight: 600; }
 .event-check small { color: var(--ink-soft); }
 .companion-names { display: grid; gap: 8px; margin-top: 14px; }
-.companion-names input, .gift-amount input {
+.companion-names input {
     width: 100%; min-height: 48px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px;
     background: #fff; font: inherit; font-size: 1rem; color: var(--ink);
 }
-.companion-names input:focus, .gift-amount input:focus { outline: none; border-color: var(--accent-dark); }
-
-/* ==================================================================
- | Cagnotte : « j'ai participé »
- | ================================================================== */
-.gift-declare { margin-top: 22px; text-align: center; }
-.gift-declare summary { display: inline-block; list-style: none; color: var(--title); }
-.gift-declare summary::-webkit-details-marker { display: none; }
-.gift-form { margin-top: 16px; padding: 22px; border-radius: 16px; background: var(--paper); color: var(--ink); text-align: left; box-shadow: 0 20px 40px -26px rgba(0,0,0,.6); }
-.gift-form .label { margin-top: 12px; }
-.gift-form .label:first-child { margin-top: 0; }
-.gift-form .help { color: var(--ink-soft); }
-.gift-amount { display: flex; align-items: center; gap: 10px; }
-.gift-amount span { font-family: var(--font-title); font-size: .8rem; letter-spacing: .12em; color: var(--ink-soft); }
-.gift-form textarea { min-height: 72px; }
-.gift-thanks { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: var(--glass); color: var(--on-bg); }
+.companion-names input:focus { outline: none; border-color: var(--accent-dark); }
 
 /* ==================================================================
  | Billet personnel, remerciements et album photo

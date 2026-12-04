@@ -59,9 +59,11 @@ class EventController extends Controller
             'venue_name' => ['required', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
             'google_maps_url' => ['nullable', 'url:https', 'max:500'],
+            'stream_url' => ['nullable', 'url:https', 'max:500'],
             'dress_code' => ['nullable', 'string', 'max:150'],
         ], [
             'google_maps_url.url' => 'Le lien Google Maps doit commencer par https://',
+            'stream_url.url' => 'Le lien pour suivre en ligne doit commencer par https://',
         ], [
             'title' => 'titre', 'starts_at' => 'date et heure', 'venue_name' => 'lieu',
             'address' => 'adresse', 'dress_code' => 'tenue',

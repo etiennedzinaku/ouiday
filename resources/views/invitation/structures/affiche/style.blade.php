@@ -122,13 +122,12 @@
 .s-affiche .btn-primary, .s-affiche .fab-reply { border: var(--border); border-radius: 0; background: var(--accent); box-shadow: 4px 4px 0 var(--ink); }
 .s-affiche .btn-primary::after { display: none; }
 .s-affiche .btn-primary:active, .s-affiche .fab-reply:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
-.s-affiche .choice > span, .s-affiche textarea, .s-affiche .event-check, .s-affiche .companion-names input, .s-affiche .gift-amount input { border: 2px solid var(--ink); border-radius: 0; }
+.s-affiche .choice > span, .s-affiche textarea, .s-affiche .event-check, .s-affiche .companion-names input { border: 2px solid var(--ink); border-radius: 0; }
 .s-affiche .choice input:checked + span { background: var(--accent-light); border-color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
 .s-affiche .note { border: var(--border); border-radius: 0; background: var(--paper); box-shadow: 4px 4px 0 var(--accent); }
 .s-affiche .note blockquote { color: var(--ink); }
 .s-affiche .note:nth-child(odd) { transform: rotate(-2deg); }
 .s-affiche .note:nth-child(even) { transform: rotate(2deg); }
-.s-affiche .gold-card { border: var(--border); border-radius: 0; box-shadow: var(--hard); }
 .s-affiche .ticket .ticket-qr { border: var(--border); border-radius: 0; box-shadow: 5px 5px 0 var(--accent); }
 .s-affiche .footer-names { font-family: var(--font-title); font-weight: 700; font-synthesis: none; text-transform: uppercase; font-size: clamp(2rem, 10vw, 3rem); }
 .s-affiche .footer .corner { display: none; }

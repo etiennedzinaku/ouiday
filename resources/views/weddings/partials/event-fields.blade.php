@@ -42,4 +42,10 @@
         <p class="mt-1.5 text-xs text-ink-400">Sans lien, le bouton « Itinéraire » cherche le lieu et l'adresse dans Google Maps.</p>
         <x-input-error :messages="$errors->get('google_maps_url')" class="mt-2" />
     </div>
+    <div class="sm:col-span-2">
+        <x-input-label value="Lien pour suivre en ligne : Zoom, YouTube… (facultatif)" />
+        <x-text-input name="stream_url" type="url" class="mt-2 block w-full" :value="$value('stream_url')" placeholder="https://zoom.us/j/…" />
+        <p class="mt-1.5 text-xs text-ink-400">Les invités voient un bouton « Suivre en direct » sur ce moment du programme. Vous pouvez l'ajouter jusqu'au jour J.</p>
+        <x-input-error :messages="$errors->get('stream_url')" class="mt-2" />
+    </div>
 </div>

@@ -158,6 +158,26 @@ class InvitationTest extends TestCase
             ->assertDontSee('Cérémonie privée de la dot');
     }
 
+    public function test_le_lien_pour_suivre_en_ligne_n_apparait_que_sur_l_evenement_retransmis(): void
+    {
+        $wedding = Wedding::factory()->create();
+        $ceremony = Event::factory()->for($wedding)->create(['title' => 'Cérémonie', 'starts_at' => now()->addMonth(), 'stream_url' => 'https://zoom.us/j/123456789']);
+        $townHall = Event::factory()->for($wedding)->create(['title' => 'Mairie', 'starts_at' => now()->addMonth()->addDay(), 'stream_url' => null]);
+
+        $guest = $this->guest(wedding: $wedding);
+        $guest->events()->attach([$ceremony->id, $townHall->id]);
+
+        $this->get("/i/{$guest->token}")
+            ->assertOk()
+            ->assertSee('href="https://zoom.us/j/123456789"', false)
+            ->assertSeeTextInOrder(['Cérémonie', 'Suivre en direct', 'Mairie']);
+
+        $townHall->delete();
+        $ceremony->update(['stream_url' => null]);
+
+        $this->get("/i/{$guest->token}")->assertDontSee('Suivre en direct');
+    }
+
     public function test_l_invite_confirme_sa_presence(): void
     {
         $guest = $this->guest();
@@ -230,14 +250,12 @@ class InvitationTest extends TestCase
             'bride_family' => 'Lawson',
             'practical_info' => "Parking gardé\nRéception réservée aux adultes",
             'protocol_phone' => '97 88 99 00',
-            'mobile_money' => [['operator' => 'Flooz', 'number' => '96 12 34 56']],
         ]);
 
         $this->get('/i/'.$this->guest(wedding: $wedding)->token)
             ->assertSee('AMOUZOU et LAWSON')
             ->assertSee('Réception réservée aux adultes')
             ->assertSee('wa.me/22897889900', false)
-            ->assertSee('+228 96 12 34 56')
             ->assertSee('Woezɔ');
     }
 
@@ -246,7 +264,6 @@ class InvitationTest extends TestCase
         $this->get('/i/'.$this->guest()->token)
             ->assertDontSee('class="families"', false)
             ->assertDontSee('Infos pratiques')
-            ->assertDontSee('Contribuer à notre foyer')
             ->assertDontSee('class="guestbook"', false)
             ->assertDontSee('class="blessing"', false)
             ->assertDontSee('class="hijri"', false);

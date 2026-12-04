@@ -20,7 +20,6 @@
     $isOver ??= false;
     $photos ??= collect();
     $seatingTable ??= null;
-    $giftSaved ??= false;
 
     $structure = $theme->structure();
     $hasHeroPhoto = $theme->usesPhotoHero() && $wedding->hero_photo_url;
@@ -51,7 +50,6 @@
         : $events->pluck('id')->all());
 
     $companionsText = fn (int $n) => $n === 0 ? '' : ' '.trans_choice('avec :count accompagnant|avec :count accompagnants', $n, ['count' => $n]);
-    $accounts = $wedding->mobileMoneyAccounts();
     $initials = str_replace(' ', '', $wedding->initials);
     $greeting = $wedding->local_greeting ?: 'Woezɔ !';
 
@@ -138,7 +136,6 @@
         'album' => $wedding->album_enabled,
         'blessing' => $wedding->voice_blessings_enabled,
         'guestbook' => $guestbook->isNotEmpty(),
-        'gifts' => count($accounts) > 0,
         'footer' => true,
     ] : [
         'hero' => true,
@@ -153,14 +150,12 @@
         'album' => $albumOpen,
         'blessing' => $wedding->voice_blessings_enabled,
         'guestbook' => $guestbook->isNotEmpty(),
-        'gifts' => count($accounts) > 0,
         'footer' => true,
     ]));
 
-    // Retour sur la page après une action (réponse, cagnotte, photos) : pas d'enveloppe, on revient à la bonne section.
+    // Retour sur la page après une action (réponse, photos) : pas d'enveloppe, on revient à la bonne section.
     $startPage = match (true) {
         $justAnswered => 'rsvp',
-        $giftSaved => 'gifts',
         (bool) session('album_saved') => 'album',
         (bool) session('blessing_saved') => 'blessing',
         default => null,

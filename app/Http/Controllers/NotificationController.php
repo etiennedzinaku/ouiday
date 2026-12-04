@@ -8,7 +8,7 @@ use Illuminate\View\View;
 
 /**
  * Notifications de l'espace (cloche du menu) : réponses des invités,
- * participations à la cagnotte, liens transférés.
+ * bénédictions vocales, liens transférés.
  */
 class NotificationController extends Controller
 {

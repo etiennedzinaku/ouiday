@@ -9,7 +9,7 @@ Invitations de mariage numériques pour le Togo : une invitation animée au nom 
 - Réponse par événement (dot, mairie, église, réception), accompagnants avec leurs prénoms, mot pour les mariés.
 - Billet d'entrée QR code (page et PDF), « billet personnel, ne pas transférer ».
 - Français ou anglais (choix des mariés, ou de l'invité en haut de la page).
-- Cagnotte Mobile Money avec « J'ai participé », livre d'or, album photo partagé.
+- Bouton « Suivre en direct » (Zoom, YouTube) sur les moments retransmis, livre d'or, album photo partagé.
 - Après le mariage, l'invitation se transforme : remerciements et album.
 
 **Pour les mariés** (`/mon-mariage`)

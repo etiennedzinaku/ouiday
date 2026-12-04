@@ -16,7 +16,6 @@
     };
     $section = session('section');
     $colors = $wedding->custom_colors ?? [];
-    $accounts = array_pad($wedding->mobile_money ?? [], 3, ['operator' => '', 'number' => '', 'name' => '']);
     $textarea = 'mt-2 block w-full rounded-xl border-ivory-300 text-ink-900 focus:border-gold-400 focus:ring-4 focus:ring-gold-100';
     $credentials = session('credentials');
     $nav = ['informations' => 'Informations', 'apparence' => 'Apparence', 'programme' => 'Programme', 'contenus' => 'Contenus', 'medias' => 'Médias', 'acces' => 'Accès'];
@@ -327,26 +326,6 @@
                         <x-text-input id="protocol_phone" name="protocol_phone" type="tel" class="mt-2 block w-full" :value="old('protocol_phone', PhoneNumber::format($wedding->protocol_phone))" placeholder="97 88 99 00" />
                         <x-input-error :messages="$errors->get('protocol_phone')" class="mt-2" />
                     </div>
-                </div>
-
-                <div class="rounded-2xl border border-ivory-200 p-5">
-                    <p class="font-semibold text-ink-900">Contributions Mobile Money</p>
-                    <p class="text-sm text-ink-500">Section discrète en fin d'invitation, avec bouton « Copier ».</p>
-                    <div class="mt-4 space-y-3">
-                        @foreach ($accounts as $i => $account)
-                            <div class="grid gap-3 sm:grid-cols-3">
-                                <select name="mobile_money[{{ $i }}][operator]" class="rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">
-                                    @foreach (['Flooz', 'Mixx by Yas', 'Orange Money', 'Wave', 'Autre'] as $op)
-                                        <option @selected(old("mobile_money.$i.operator", $account['operator'] ?? '') === $op)>{{ $op }}</option>
-                                    @endforeach
-                                </select>
-                                <input type="tel" name="mobile_money[{{ $i }}][number]" value="{{ old("mobile_money.$i.number", PhoneNumber::format($account['number'] ?? null)) }}" placeholder="Numéro" class="rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">
-                                <input type="text" name="mobile_money[{{ $i }}][name]" value="{{ old("mobile_money.$i.name", $account['name'] ?? '') }}" placeholder="Titulaire" class="rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">
-                            </div>
-                        @endforeach
-                    </div>
-                    <x-input-error :messages="collect($errors->get('mobile_money.*'))->flatten()->all()" class="mt-2" />
-                    <textarea name="gift_message" rows="2" class="{{ $textarea }} mt-4 text-sm" placeholder="Votre présence est notre plus beau cadeau…">{{ old('gift_message', $wedding->gift_message) }}</textarea>
                 </div>
 
                 <label class="flex items-start gap-3 rounded-2xl border border-ivory-200 p-5">

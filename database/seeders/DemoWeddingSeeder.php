@@ -57,13 +57,6 @@ class DemoWeddingSeeder extends Seeder
             'protocol_name' => 'Edem',
             'protocol_phone' => '97 88 99 00',
 
-            'mobile_money' => [
-                ['operator' => 'Flooz', 'number' => '96 12 34 56', 'name' => 'Kossi Amouzou'],
-                ['operator' => 'Mixx by Yas', 'number' => '90 65 43 21', 'name' => 'Ella Lawson'],
-            ],
-            'gift_message' => "Votre présence est notre plus beau cadeau.\n"
-                .'Pour ceux qui souhaitent nous gâter, ou qui nous suivront de loin, voici nos numéros.',
-
             'guestbook_enabled' => true,
 
             // Accueil le jour J : PIN fixe pour la démonstration (à changer en production).

@@ -378,34 +378,6 @@
     }
 
     /* ---------------------------------------------------------------
-     | Mobile Money : copier le numéro en un geste.
-     | --------------------------------------------------------------- */
-    document.querySelectorAll('[data-copy]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var text = btn.getAttribute('data-copy');
-            var label = btn.textContent;
-            var done = function () {
-                btn.textContent = btn.getAttribute('data-copied') || '✓';
-                btn.classList.add('is-done');
-                setTimeout(function () { btn.textContent = label; btn.classList.remove('is-done'); }, 2000);
-            };
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).then(done, function () {});
-            } else {
-                // Repli pour les anciens navigateurs Android ou en HTTP.
-                var area = document.createElement('textarea');
-                area.value = text;
-                area.style.position = 'fixed';
-                area.style.opacity = '0';
-                document.body.appendChild(area);
-                area.select();
-                try { document.execCommand('copy'); done(); } catch (e) {}
-                area.remove();
-            }
-        });
-    });
-
-    /* ---------------------------------------------------------------
      | Musique : démarre quand l'invité ouvre l'enveloppe (un geste de
      | sa part, condition des navigateurs), puis bouton lecture / pause.
      | --------------------------------------------------------------- */

@@ -84,14 +84,10 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame(InvitationLayout::Livret, $wedding->layout);
         $this->assertSame(['accent' => '#7A1F3D'], $wedding->custom_colors);
 
-        // Contenus : Mobile Money normalisé, lignes vides ignorées.
+        // Contenus : numéro du protocole normalisé, options cochées.
         $this->actingAs($this->admin)->put("/mariages/{$wedding->id}/contenus", [
             'welcome_message' => 'Bienvenue !',
             'protocol_phone' => '97 88 99 00',
-            'mobile_money' => [
-                ['operator' => 'Flooz', 'number' => '96 12 34 56', 'name' => 'Kossi'],
-                ['operator' => 'Flooz', 'number' => '', 'name' => ''],
-            ],
             'guestbook_enabled' => '1',
             'blessing_text' => 'La corde à trois fils ne se rompt pas facilement.',
             'blessing_source' => 'Ecclésiaste 4:12',
@@ -101,8 +97,6 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame('Ecclésiaste 4:12', $wedding->blessing_source);
         $this->assertTrue($wedding->show_hijri_date);
         $this->assertSame('+22897889900', $wedding->protocol_phone);
-        $this->assertCount(1, $wedding->mobile_money);
-        $this->assertSame('+22896123456', $wedding->mobile_money[0]['number']);
         $this->assertTrue($wedding->guestbook_enabled);
 
         // Accès : PIN et désactivation.
@@ -146,6 +140,23 @@ class AdminWeddingsTest extends TestCase
 
         $this->actingAs($this->admin)->delete("/mariages/{$wedding->id}/evenements/{$event->id}")->assertRedirect();
         $this->assertSame(0, $wedding->events()->count());
+    }
+
+    public function test_le_couple_ajoute_le_lien_pour_suivre_en_ligne(): void
+    {
+        $wedding = Wedding::factory()->create();
+        $event = Event::factory()->for($wedding)->create();
+        $fields = ['type' => 'religieux', 'title' => 'Cérémonie', 'starts_at' => '2026-12-26T10:00', 'venue_name' => 'Salle du Royaume'];
+
+        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
+            'stream_url' => 'http://zoom.us/j/123456789',
+        ])->assertSessionHasErrors(['stream_url' => 'Le lien pour suivre en ligne doit commencer par https://']);
+
+        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
+            'stream_url' => 'https://zoom.us/j/123456789',
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame('https://zoom.us/j/123456789', $event->fresh()->stream_url);
     }
 
     public function test_compte_couple_et_mot_de_passe_affiche_une_fois(): void

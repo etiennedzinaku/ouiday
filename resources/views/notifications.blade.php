@@ -3,7 +3,7 @@
     <x-slot name="header">
         <p class="eyebrow">Votre espace</p>
         <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Les <span class="italic text-gold-600">nouvelles</span></h1>
-        <p class="mt-2 text-ink-500">Réponses de vos invités, participations à la cagnotte et alertes, au fil de l'eau.</p>
+        <p class="mt-2 text-ink-500">Réponses de vos invités et alertes, au fil de l'eau.</p>
     </x-slot>
 
     @if ($notifications->isEmpty())

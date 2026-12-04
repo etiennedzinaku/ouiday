@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Récapitulatif du soir pour les mariés qui ont choisi un seul e-mail par
- * jour : les réponses et participations des dernières 24 heures.
+ * jour : les réponses des dernières 24 heures.
  */
 class DailyDigest extends Notification
 {
@@ -20,12 +20,10 @@ class DailyDigest extends Notification
 
     /**
      * @param  Collection<int, Guest>  $responses
-     * @param  Collection<int, Guest>  $gifts
      */
     public function __construct(
         public Wedding $wedding,
         public Collection $responses,
-        public Collection $gifts,
     ) {}
 
     /**
@@ -51,9 +49,6 @@ class DailyDigest extends Notification
         }
         if ($declined->isNotEmpty()) {
             $mail->line('Ne pourront pas venir : '.$declined->pluck('display_name')->join(', ').'.');
-        }
-        if ($this->gifts->isNotEmpty()) {
-            $mail->line('💝 Ont participé à la cagnotte : '.$this->gifts->pluck('display_name')->join(', ').'.');
         }
 
         return $mail

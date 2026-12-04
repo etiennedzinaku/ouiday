@@ -6,7 +6,6 @@ use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
 use App\Models\Event;
 use App\Models\Guest;
-use App\Notifications\GiftDeclared;
 use App\Notifications\GuestResponded;
 use App\Notifications\SharedLinkSuspected;
 use App\Support\CoupleNotifier;
@@ -69,7 +68,6 @@ class InvitationController extends Controller
             'countdownTarget' => $countdownTarget,
             'rsvpOpen' => $wedding->isRsvpOpen() && ! $isOver,
             'justAnswered' => session('rsvp_saved', false),
-            'giftSaved' => session('gift_saved', false),
             'guestbook' => $wedding->guestbookMessages(),
             // Couleurs personnalisées éventuelles, par-dessus le thème.
             'palette' => ThemePalette::build($wedding->theme, $wedding->custom_colors),
@@ -121,30 +119,6 @@ class InvitationController extends Controller
         CoupleNotifier::send($wedding, new GuestResponded($guest->fresh(['wedding', 'events'])));
 
         return $redirect->with('rsvp_saved', true);
-    }
-
-    /**
-     * « J'ai participé à la cagnotte » : l'invité prévient les mariés de son
-     * geste (le paiement lui-même se fait par Mobile Money, hors du site).
-     */
-    public function gift(Request $request, Guest $guest): RedirectResponse
-    {
-        abort_unless($guest->wedding->is_active, 404);
-        PublicLocale::apply($request, $guest->preferredLocale());
-
-        $data = $request->validate([
-            'gift_amount' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'gift_note' => ['nullable', 'string', 'max:300'],
-        ]);
-
-        $alreadyDeclared = $guest->gift_declared_at !== null;
-        $guest->declareGift($data['gift_amount'] ?? null, $data['gift_note'] ?? null);
-
-        if (! $alreadyDeclared) {
-            CoupleNotifier::send($guest->wedding, new GiftDeclared($guest));
-        }
-
-        return redirect()->to(route('invitation.show', $guest->token).'#cadeaux')->with('gift_saved', true);
     }
 
     /**

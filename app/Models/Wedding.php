@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
     'welcome_message', 'whatsapp_template', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
-    'mobile_money', 'gift_message', 'practical_info', 'protocol_name', 'protocol_phone',
+    'practical_info', 'protocol_name', 'protocol_phone',
     'gallery', 'guestbook_enabled', 'custom_colors', 'checkin_pin',
     'whatsapp_reminder_template', 'whatsapp_thanks_template', 'thank_you_message',
     'notify_mode', 'locale', 'local_greeting', 'album_enabled',
@@ -65,7 +65,6 @@ class Wedding extends Model
             'is_active' => 'boolean',
             'theme' => WeddingTheme::class,
             'layout' => InvitationLayout::class,
-            'mobile_money' => 'array',
             'gallery' => 'array',
             'guestbook_enabled' => 'boolean',
             'custom_colors' => 'array',
@@ -323,15 +322,6 @@ class Wedding extends Model
     public function hasPracticalInfo(): bool
     {
         return filled($this->practical_info) || filled($this->protocol_phone);
-    }
-
-    /** Numéros Mobile Money valides uniquement. */
-    public function mobileMoneyAccounts(): array
-    {
-        return collect($this->mobile_money ?? [])
-            ->filter(fn ($account) => filled($account['number'] ?? null))
-            ->values()
-            ->all();
     }
 
     protected function protocolPhone(): Attribute

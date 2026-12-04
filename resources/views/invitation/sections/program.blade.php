@@ -26,6 +26,13 @@
                             <p class="dress"><span>{{ __('Tenue') }}</span> {{ $event->dress_code }}</p>
                         @endif
                         <div class="event-actions">
+                            {{-- Retransmission en ligne, pour les invités qui ne peuvent pas venir. --}}
+                            @if ($event->stream_url)
+                                <a href="{{ $event->stream_url }}" target="_blank" rel="noopener noreferrer">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></svg>
+                                    {{ __('Suivre en direct') }}
+                                </a>
+                            @endif
                             <a href="{{ $event->directions_url }}" target="_blank" rel="noopener noreferrer">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
                                 {{ __('Itinéraire') }}

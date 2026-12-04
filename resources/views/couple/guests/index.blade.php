@@ -199,9 +199,6 @@
                                         ⚠ Ouverte sur {{ $guest->devicesCount() }} téléphones
                                     </a>
                                 @endif
-                                @if ($guest->gift_declared_at)
-                                    <span class="pill bg-gold-100 text-gold-700">💝 Cagnotte</span>
-                                @endif
                             </div>
                             <p class="mt-0.5 truncate text-sm text-ink-500">
                                 {{ $guest->full_name }}@if ($guest->phone) · {{ \App\Support\PhoneNumber::format($guest->phone) }}@endif

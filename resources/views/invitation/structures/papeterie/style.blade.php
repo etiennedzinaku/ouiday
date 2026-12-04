@@ -160,17 +160,15 @@ body.s-papeterie { background: var(--grain), linear-gradient(180deg, var(--bg) 0
 /* Boutons et champs : encre indigo, lettres d'or. */
 .s-papeterie .btn-primary, .s-papeterie .fab-reply { background: var(--ink); color: #EBD9AE; font-weight: 600; letter-spacing: .26em; box-shadow: 0 12px 26px -14px rgba(20, 22, 50, .75); }
 .s-papeterie .btn-primary::after { display: none; }
-.s-papeterie .choice > span, .s-papeterie textarea, .s-papeterie .event-check, .s-papeterie .companion-names input, .s-papeterie .gift-amount input { border-radius: 2px; background: #FFFEFB; }
+.s-papeterie .choice > span, .s-papeterie textarea, .s-papeterie .event-check, .s-papeterie .companion-names input { border-radius: 2px; background: #FFFEFB; }
 .s-papeterie .choice input:checked + span { border-color: var(--ink); background: var(--paper-2); }
 .s-papeterie .choice input:checked + span::before { border-color: var(--ink); box-shadow: inset 0 0 0 5px var(--ink); }
 .s-papeterie .stepper button { background: #FFFEFB; }
 
-/* Livre d'or, cagnotte, billet, signature. */
+/* Livre d'or, billet, signature. */
 .s-papeterie .note { border: 0; border-radius: 2px; background: var(--grain), var(--paper); box-shadow: var(--soft-shadow); }
 .s-papeterie .note blockquote { color: var(--ink); }
 .s-papeterie .note figcaption { color: var(--accent-dark); font-weight: 600; }
-.s-papeterie .gold-card { border-radius: 8px; }
-.s-papeterie .gift-form { border-radius: 2px; background: var(--grain), var(--paper); }
 .s-papeterie .ticket .ticket-qr { border-radius: 2px; box-shadow: 0 0 0 1px var(--line), var(--soft-shadow); }
 .s-papeterie .footer-names { color: var(--title); }
 .s-papeterie .footer .corner { display: none; }

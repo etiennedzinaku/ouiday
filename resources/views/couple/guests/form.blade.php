@@ -106,9 +106,6 @@
                     @if ($guest->companion_names)
                         <p class="mt-2 text-sm text-ink-600">Avec {{ collect($guest->companion_names)->filter()->join(', ', ' et ') ?: $guest->companions_count.' accompagnant(s)' }}</p>
                     @endif
-                    @if ($guest->gift_declared_at)
-                        <p class="mt-2 text-sm text-gold-700">💝 A participé à la cagnotte{{ $guest->gift_amount ? ' · '.number_format($guest->gift_amount, 0, ',', ' ').' FCFA' : '' }}</p>
-                    @endif
                 </section>
             @endif
 

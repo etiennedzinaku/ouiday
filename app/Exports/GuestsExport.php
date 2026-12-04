@@ -57,7 +57,7 @@ class GuestsExport extends StringValueBinder implements FromQuery, ShouldAutoSiz
             'Nom complet', 'Nom affiché', 'Téléphone', 'Réponse', 'Accompagnants', 'Prénoms des accompagnants',
             'Personnes attendues', 'Table',
             ...$this->events->map(fn (Event $event) => $event->title.' ('.$event->starts_at->format('d/m').')')->all(),
-            'Message aux mariés', 'Cagnotte', 'Langue',
+            'Message aux mariés', 'Langue',
             'Invitation envoyée le', 'Relancé le', 'Ouverte le', 'Répondu le', 'Arrivé(e) à', 'Lien de l\'invitation',
         ];
     }
@@ -83,7 +83,6 @@ class GuestsExport extends StringValueBinder implements FromQuery, ShouldAutoSiz
             $guest->table_name ?? '',
             ...$this->events->map(fn (Event $event) => $answers->get($event->id, ''))->all(),
             $guest->message_to_couple ?? '',
-            $guest->gift_declared_at ? trim('Oui '.($guest->gift_amount ? number_format($guest->gift_amount, 0, ',', ' ').' FCFA' : '')) : '',
             $guest->locale === 'en' ? 'Anglais' : 'Français',
             $date($guest->invitation_sent_at),
             $date($guest->reminder_sent_at),

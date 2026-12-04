@@ -8,7 +8,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Wedding;
 use App\Support\CoverImage;
 use App\Support\CurrentWedding;
-use App\Support\PhoneNumber;
 use App\Support\ThemePalette;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -103,30 +102,14 @@ class WeddingController extends Controller
             'practical_info' => ['nullable', 'string', 'max:2000'],
             'protocol_name' => ['nullable', 'string', 'max:100'],
             'protocol_phone' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
-            'gift_message' => ['nullable', 'string', 'max:1000'],
-            'mobile_money' => ['array', 'max:3'],
-            'mobile_money.*.operator' => ['nullable', 'string', 'max:40'],
-            'mobile_money.*.number' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
-            'mobile_money.*.name' => ['nullable', 'string', 'max:80'],
             'local_greeting' => ['nullable', 'string', 'max:80'],
             'blessing_text' => ['nullable', 'string', 'max:600'],
             'blessing_source' => ['nullable', 'string', 'max:120'],
             'thank_you_message' => ['nullable', 'string', 'max:1500'],
         ], [
             'protocol_phone.regex' => 'Le numéro du protocole n\'est pas valide.',
-            'mobile_money.*.number.regex' => 'Un numéro Mobile Money n\'est pas valide.',
         ], $this->attributeNames());
 
-        // Numéros Mobile Money normalisés ; les lignes vides sont ignorées.
-        $data['mobile_money'] = collect($data['mobile_money'] ?? [])
-            ->filter(fn ($a) => filled($a['number'] ?? null))
-            ->map(fn ($a) => [
-                'operator' => $a['operator'] ?: 'Mobile Money',
-                'number' => PhoneNumber::normalize($a['number']),
-                'name' => $a['name'] ?? null,
-            ])
-            ->values()
-            ->all() ?: null;
         $data['guestbook_enabled'] = $request->boolean('guestbook_enabled');
         $data['album_enabled'] = $request->boolean('album_enabled');
         $data['voice_blessings_enabled'] = $request->boolean('voice_blessings_enabled');

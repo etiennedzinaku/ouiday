@@ -102,14 +102,11 @@
 .s-editorial .btn-primary { border-radius: 0; background: var(--ink); color: var(--paper); box-shadow: none; font-family: var(--font-body); font-weight: 500; letter-spacing: .24em; }
 .s-editorial .btn-primary::after { display: none; }
 .s-editorial .fab-reply { border-radius: 0; background: var(--title); color: var(--bg); box-shadow: 0 10px 30px -12px rgba(0,0,0,.5); font-family: var(--font-body); font-weight: 500; letter-spacing: .2em; }
-.s-editorial .choice > span, .s-editorial textarea, .s-editorial .event-check, .s-editorial .companion-names input, .s-editorial .gift-amount input { border-radius: 0; border-width: 1px; }
+.s-editorial .choice > span, .s-editorial textarea, .s-editorial .event-check, .s-editorial .companion-names input { border-radius: 0; border-width: 1px; }
 .s-editorial .choice input:checked + span { background: var(--paper); border-color: var(--ink); box-shadow: inset 4px 0 0 var(--ink); }
 .s-editorial .choice input:checked + span::before { border-color: var(--ink); box-shadow: inset 0 0 0 5px var(--ink); }
 .s-editorial .note { width: 280px; padding: 4px 0 4px 18px; border: 0; border-left: 1px solid var(--accent); border-radius: 0; background: none; }
 .s-editorial .note blockquote { font-family: var(--font-title); font-size: 1.15rem; line-height: 1.4; }
-.s-editorial .gifts .section-head, .s-editorial .gifts .gift-message { text-align: left; margin-left: 0; }
-.s-editorial .gold-card { border-radius: 2px; }
-.s-editorial .gold-card::after { display: none; }
 .s-editorial .ticket .ticket-qr { margin-left: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--ink); }
 .s-editorial .table-badge, .s-editorial .ticket .ticket-personal { border-radius: 0; }
 .s-editorial .footer { text-align: left; max-width: 40rem; margin: 0 auto; padding-left: 24px; padding-right: 24px; }

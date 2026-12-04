@@ -13,10 +13,8 @@ body.layout-stories, body.layout-livret { height: 100vh; height: 100svh; overflo
 .layout-stories .hero, .layout-livret .hero { min-height: 0; padding: 30px 12px; overflow: visible; }
 .layout-stories .scroll-cue, .layout-livret .scroll-cue { display: none; }
 .js body.layout-stories .timeline-line span, .js body.layout-livret .timeline-line span { transform: scaleY(1); transition: transform 1.6s cubic-bezier(.3,.8,.3,1) .3s; }
-.layout-stories .program, .layout-stories .story, .layout-stories .countdown, .layout-stories .guestbook, .layout-stories .gifts, .layout-stories .footer,
-.layout-livret .program, .layout-livret .story, .layout-livret .countdown, .layout-livret .guestbook, .layout-livret .gifts, .layout-livret .footer { padding-top: 0; padding-bottom: 0; }
-.layout-stories .gifts, .layout-livret .gifts { padding-left: 0; padding-right: 0; }
-.layout-stories .cards, .layout-livret .cards { grid-template-columns: 1fr; }
+.layout-stories .program, .layout-stories .story, .layout-stories .countdown, .layout-stories .guestbook, .layout-stories .footer,
+.layout-livret .program, .layout-livret .story, .layout-livret .countdown, .layout-livret .guestbook, .layout-livret .footer { padding-top: 0; padding-bottom: 0; }
 .js .layout-stories .fab-reply, .js .layout-livret .fab-reply { transition: opacity .4s, transform .4s cubic-bezier(.3,1.4,.5,1); }
 
 /* ==================================================================

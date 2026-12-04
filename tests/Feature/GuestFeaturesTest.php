@@ -9,7 +9,6 @@ use App\Models\Guest;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Notifications\DailyDigest;
-use App\Notifications\GiftDeclared;
 use App\Notifications\GuestResponded;
 use App\Notifications\SharedLinkSuspected;
 use App\Support\WhatsAppMessage;
@@ -30,10 +29,7 @@ class GuestFeaturesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->wedding = Wedding::factory()->create([
-            'groom_name' => 'Kossi', 'bride_name' => 'Ella',
-            'mobile_money' => [['operator' => 'Flooz', 'number' => '+22899000000', 'name' => 'Ella']],
-        ]);
+        $this->wedding = Wedding::factory()->create(['groom_name' => 'Kossi', 'bride_name' => 'Ella']);
         $this->dot = Event::factory()->for($this->wedding)->create(['title' => 'La dot', 'starts_at' => now()->addMonths(2)]);
         $this->reception = Event::factory()->for($this->wedding)->create(['title' => 'Réception', 'starts_at' => now()->addMonths(2)->addHours(8)]);
     }
@@ -137,22 +133,6 @@ class GuestFeaturesTest extends TestCase
 
         $this->actingAs($this->wedding->user)->get('/notifications')->assertOk()->assertSee('Afi vient de confirmer');
         $this->assertSame(0, $this->wedding->user->unreadNotifications()->count());
-    }
-
-    /* ---------------- Cagnotte ---------------- */
-
-    public function test_j_ai_participe_previent_les_maries_une_seule_fois(): void
-    {
-        Notification::fake();
-        $guest = $this->guest();
-
-        $this->post("/i/{$guest->token}/cadeau", ['gift_amount' => 10000, 'gift_note' => 'Pour votre foyer'])->assertRedirect();
-        $this->post("/i/{$guest->token}/cadeau", ['gift_amount' => 15000]);
-
-        Notification::assertSentToTimes($this->wedding->user, GiftDeclared::class, 1);
-        $this->assertSame(15000, $guest->fresh()->gift_amount);
-
-        $this->actingAs($this->wedding->user)->get('/mon-mariage/cagnotte')->assertOk()->assertSee('Afi')->assertSee('15 000');
     }
 
     /* ---------------- Liens transférés ---------------- */

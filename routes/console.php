@@ -17,13 +17,12 @@ Artisan::command('ouiday:digest', function () {
 
     Wedding::active()->where('notify_mode', NotifyMode::Daily)->with(['user', 'organizer'])->each(function (Wedding $wedding) use ($since, &$sent) {
         $responses = $wedding->guests()->where('responded_at', '>=', $since)->orderBy('display_name')->get();
-        $gifts = $wedding->guests()->where('gift_declared_at', '>=', $since)->orderBy('display_name')->get();
 
-        if ($responses->isEmpty() && $gifts->isEmpty()) {
+        if ($responses->isEmpty()) {
             return;
         }
 
-        Notification::send($wedding->managers(), new DailyDigest($wedding, $responses, $gifts));
+        Notification::send($wedding->managers(), new DailyDigest($wedding, $responses));
         $sent++;
     });
 

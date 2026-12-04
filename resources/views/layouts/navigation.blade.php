@@ -16,7 +16,6 @@
     // Pages secondaires, regroupées dans « Plus ».
     $moreLinks = $current ? [
         ['label' => 'Messages des invités', 'route' => 'couple.messages', 'active' => 'couple.messages'],
-        ['label' => 'Cagnotte', 'route' => 'couple.gifts', 'active' => 'couple.gifts'],
         ['label' => 'Album photo', 'route' => 'couple.album', 'active' => 'couple.album*'],
         ['label' => 'Bénédictions vocales', 'route' => 'couple.blessings', 'active' => 'couple.blessings*'],
         ['label' => 'Jeu des mariés', 'route' => 'couple.quiz', 'active' => 'couple.quiz*'],
