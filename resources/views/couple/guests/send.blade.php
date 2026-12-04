@@ -34,11 +34,14 @@
         </select>
     </div>
 
+    {{-- Chacun des mariés envoie à ses propres invités. --}}
+    @include('couple.guests.partials.side-tabs', ['route' => 'couple.guests.send', 'params' => array_filter(['groupe' => $segment])])
+
     {{-- Choix du groupe. --}}
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($segments as $key => [$title, $description])
             @continue($key === 'merci' && ! $isOver && $counts[$key] === 0)
-            <a href="{{ route('couple.guests.send', ['groupe' => $key]) }}"
+            <a href="{{ route('couple.guests.send', array_filter(['groupe' => $key, 'cote' => $side])) }}"
                @class([
                    'group rounded-2xl border p-5 transition',
                    'border-ink-900 bg-ink-900 text-ivory-50 shadow-lift' => $segment === $key,
@@ -184,7 +187,7 @@
                     </p>
                     <div class="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                         <a href="{{ route('couple.guests.index') }}" class="rounded-full bg-ink-900 px-6 py-3 text-sm font-semibold text-ivory-50">Retour à la liste</a>
-                        <a href="{{ route('couple.guests.send', ['groupe' => $segment]) }}" class="rounded-full border border-ivory-300 px-6 py-3 text-sm font-semibold text-ink-800">Recommencer avec ce groupe</a>
+                        <a href="{{ route('couple.guests.send', array_filter(['groupe' => $segment, 'cote' => $side])) }}" class="rounded-full border border-ivory-300 px-6 py-3 text-sm font-semibold text-ink-800">Recommencer avec ce groupe</a>
                     </div>
                 </div>
             </template>

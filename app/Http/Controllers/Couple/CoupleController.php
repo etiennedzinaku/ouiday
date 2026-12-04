@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Couple;
 
+use App\Enums\GuestSide;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Models\Wedding;
@@ -17,8 +18,8 @@ use Illuminate\Http\Request;
 abstract class CoupleController extends Controller
 {
     /**
-     * Les seules pages ouvertes au couple : sa liste d'invités, l'envoi des
-     * invitations sur WhatsApp, les messages reçus, et la consultation de
+     * Les seules pages ouvertes au couple : sa liste d'invités (et leur
+     * répartition entre les mariés), l'envoi des invitations sur WhatsApp, les messages reçus, et la consultation de
      * l'album, des bénédictions vocales et des résultats du quiz de
      * l'invitation (sans rien y modifier). Tout le
      * reste est préparé par l'équipe (ou l'organisateur).
@@ -30,6 +31,7 @@ abstract class CoupleController extends Controller
         'couple.guests.send',
         'couple.guests.whatsapp',
         'couple.guests.sent',
+        'couple.guests.side',
         'couple.messages',
         'couple.album',
         'couple.album.download',
@@ -58,6 +60,30 @@ abstract class CoupleController extends Controller
         $this->authorize($request->routeIs(self::COUPLE_ROUTES) ? 'sendInvitations' : 'manageGuests', $wedding);
 
         return $wedding;
+    }
+
+    /** Onglet « invités de… » demandé : marié, mariée, à répartir, ou toute la liste (null). */
+    protected function side(Request $request): ?string
+    {
+        $side = (string) $request->query('cote');
+
+        return GuestSide::tryFrom($side) || $side === Guest::UNASSIGNED_SIDE ? $side : null;
+    }
+
+    /**
+     * Nombre d'invités de chaque côté, pour les onglets.
+     *
+     * @return array{marie: int, mariee: int, a_repartir: int}
+     */
+    protected function sideCounts(Wedding $wedding): array
+    {
+        $bySide = $wedding->guests()->toBase()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
+
+        return [
+            GuestSide::Groom->value => (int) ($bySide[GuestSide::Groom->value] ?? 0),
+            GuestSide::Bride->value => (int) ($bySide[GuestSide::Bride->value] ?? 0),
+            Guest::UNASSIGNED_SIDE => (int) ($bySide[''] ?? 0),
+        ];
     }
 
     /** Un invité de CE mariage (sinon 404, même si l'identifiant existe ailleurs). */

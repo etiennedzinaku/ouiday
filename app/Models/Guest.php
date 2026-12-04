@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\GuestSide;
 use App\Enums\RsvpStatus;
 use App\Support\PhoneNumber;
 use Carbon\CarbonInterface;
@@ -55,6 +56,7 @@ class Guest extends Model
     {
         return [
             'rsvp_status' => RsvpStatus::class,
+            'side' => GuestSide::class,
             'max_companions' => 'integer',
             'companions_count' => 'integer',
             'responded_at' => 'datetime',
@@ -247,6 +249,19 @@ class Guest extends Model
         'arrive' => 'Arrivés',
         'transfere' => 'Liens transférés ?',
     ];
+
+    /** Valeur de l'onglet des invités non encore répartis entre les mariés. */
+    public const UNASSIGNED_SIDE = 'a_repartir';
+
+    /** Invités du marié, de la mariée, ou pas encore répartis ; une valeur inconnue est ignorée. */
+    public function scopeSide(Builder $query, ?string $side): void
+    {
+        if ($side === self::UNASSIGNED_SIDE) {
+            $query->whereNull('side');
+        } elseif (GuestSide::tryFrom((string) $side)) {
+            $query->where('side', $side);
+        }
+    }
 
     /** Applique un filtre de la liste (voir FILTERS) ; une valeur inconnue est ignorée. */
     public function scopeFilter(Builder $query, ?string $filter): void

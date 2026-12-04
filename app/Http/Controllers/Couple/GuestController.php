@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Couple;
 
+use App\Enums\GuestSide;
 use App\Http\Requests\GuestRequest;
 use App\Models\Guest;
 use App\Support\WhatsAppMessage;
@@ -22,25 +23,29 @@ class GuestController extends CoupleController
         $wedding = $this->wedding($request);
         $filter = array_key_exists($request->query('filtre'), Guest::FILTERS) ? $request->query('filtre') : null;
         $search = trim((string) $request->query('q'));
+        $side = $this->side($request);
 
         $guests = $wedding->guests()
             ->with('events:id,title')
+            ->side($side)
             ->filter($filter)
             ->search($search)
             ->orderBy('display_name')
             ->paginate(25)
             ->withQueryString();
 
-        // Compteurs de chaque filtre, pour les pastilles.
-        $counts = collect(Guest::FILTERS)->map(fn ($label, $key) => $wedding->guests()->filter($key)->count());
+        // Compteurs de chaque filtre (dans l'onglet choisi), pour les pastilles.
+        $counts = collect(Guest::FILTERS)->map(fn ($label, $key) => $wedding->guests()->side($side)->filter($key)->count());
 
         return view('couple.guests.index', [
             'wedding' => $wedding,
             'guests' => $guests,
             'filter' => $filter,
             'search' => $search,
+            'side' => $side,
+            'sideCounts' => $this->sideCounts($wedding),
             'counts' => $counts,
-            'total' => $wedding->guests()->count(),
+            'total' => $wedding->guests()->side($side)->count(),
             'trashed' => $wedding->guests()->onlyTrashed()->count(),
             'stats' => $wedding->stats(),
             'templates' => collect(WhatsAppMessage::KINDS)->mapWithKeys(fn ($kind) => [$kind => WhatsAppMessage::template($wedding, $kind)]),
@@ -162,6 +167,20 @@ class GuestController extends CoupleController
         $guest->forceFill([$column => now()])->saveQuietly();
 
         return response()->json(['sent_at' => $guest->{$column}->toIso8601String()]);
+    }
+
+    /** Range un invité du côté du marié ou de la mariée (vide : à répartir). */
+    public function assignSide(Request $request, Guest $guest): JsonResponse|RedirectResponse
+    {
+        $wedding = $this->wedding($request);
+        $this->guestOf($wedding, $guest);
+
+        $data = $request->validate(['side' => ['nullable', Rule::enum(GuestSide::class)]]);
+        $guest->forceFill(['side' => $data['side'] ?? null])->saveQuietly();
+
+        return $request->expectsJson()
+            ? response()->json(['side' => $guest->side?->value, 'counts' => $this->sideCounts($wedding)])
+            : back();
     }
 
     /** Modèles des messages WhatsApp (invitation, relance, merci), personnalisables par le couple. */

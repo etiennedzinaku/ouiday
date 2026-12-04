@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Guest;
+use App\Models\Wedding;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Chacun des mariés envoie les invitations à ses propres invités : ils se
+ * répartissent la liste, puis chacun travaille dans son onglet.
+ */
+class GuestSidesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Wedding $wedding;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->wedding = Wedding::factory()->create(['groom_name' => 'Magloire', 'bride_name' => 'Daniela']);
+    }
+
+    private function guest(string $name, ?string $side = null): Guest
+    {
+        return Guest::factory()->for($this->wedding)->create(['display_name' => $name, 'side' => $side]);
+    }
+
+    public function test_le_couple_range_un_invite_d_un_cote_puis_le_remet_a_repartir(): void
+    {
+        $guest = $this->guest('Tante Yawa');
+        $couple = $this->wedding->user;
+
+        $this->actingAs($couple)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['side' => 'mariee'])
+            ->assertOk()
+            ->assertJson(['side' => 'mariee', 'counts' => ['marie' => 0, 'mariee' => 1, 'a_repartir' => 0]]);
+
+        $this->actingAs($couple)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['side' => null])->assertOk();
+        $this->assertNull($guest->fresh()->side);
+
+        $this->actingAs($couple)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['side' => 'cousin'])->assertUnprocessable();
+    }
+
+    public function test_un_invite_d_un_autre_mariage_ne_peut_pas_etre_range(): void
+    {
+        $stranger = Guest::factory()->create();
+
+        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$stranger->id}/cote", ['side' => 'marie'])->assertNotFound();
+        $this->assertNull($stranger->fresh()->side);
+    }
+
+    public function test_chaque_onglet_montre_les_invites_de_l_un_des_maries(): void
+    {
+        $this->guest('Frère Edem', 'marie');
+        $this->guest('Tante Yawa', 'mariee');
+        $this->guest('Komla');
+        $couple = $this->wedding->user;
+
+        $this->actingAs($couple)->get('/mon-mariage/invites?cote=marie')
+            ->assertOk()->assertSee('Frère Edem')->assertDontSee('Tante Yawa')->assertDontSee('Komla');
+
+        $this->actingAs($couple)->get('/mon-mariage/invites?cote=a_repartir')
+            ->assertOk()->assertSee('Komla')->assertDontSee('Frère Edem');
+
+        $this->actingAs($couple)->get('/mon-mariage/invites')
+            ->assertOk()->assertSee('Invités de Magloire')->assertSee('Invités de Daniela')->assertSee('À répartir');
+    }
+
+    public function test_l_envoi_en_serie_ne_prend_que_les_invites_de_l_onglet(): void
+    {
+        $this->guest('Frère Edem', 'marie');
+        $this->guest('Tante Yawa', 'mariee');
+
+        $this->actingAs($this->wedding->user)->get('/mon-mariage/invites/envoi?groupe=non_envoye&cote=mariee')
+            ->assertOk()->assertSee('Tante Yawa')->assertDontSee('Frère Edem');
+    }
+}

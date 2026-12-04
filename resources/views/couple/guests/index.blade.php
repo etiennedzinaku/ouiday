@@ -138,15 +138,18 @@
     </details>
     @endif
 
+    {{-- Invités de chacun des mariés : chacun envoie à ses propres invités. --}}
+    @include('couple.guests.partials.side-tabs', ['route' => 'couple.guests.index', 'params' => array_filter(['filtre' => $filter, 'q' => $search])])
+
     {{-- Filtres et recherche. --}}
     <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0 [&::-webkit-scrollbar]:hidden">
-            <a href="{{ route('couple.guests.index', array_filter(['q' => $search])) }}"
+            <a href="{{ route('couple.guests.index', array_filter(['q' => $search, 'cote' => $side])) }}"
                @class(['shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50' => ! $filter, 'bg-white text-ink-600 ring-1 ring-ivory-200 hover:ring-gold-300' => $filter])>
                 Tous <span class="opacity-60">{{ $total }}</span>
             </a>
             @foreach (\App\Models\Guest::FILTERS as $key => $label)
-                <a href="{{ route('couple.guests.index', array_filter(['filtre' => $key, 'q' => $search])) }}"
+                <a href="{{ route('couple.guests.index', array_filter(['filtre' => $key, 'q' => $search, 'cote' => $side])) }}"
                    @class(['shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50' => $filter === $key, 'bg-white text-ink-600 ring-1 ring-ivory-200 hover:ring-gold-300' => $filter !== $key])>
                     {{ $label }} <span class="opacity-60">{{ $counts[$key] }}</span>
                 </a>
@@ -154,6 +157,7 @@
         </nav>
         <form method="GET" class="relative lg:w-72">
             @if ($filter) <input type="hidden" name="filtre" value="{{ $filter }}"> @endif
+            @if ($side) <input type="hidden" name="cote" value="{{ $side }}"> @endif
             <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
             <input type="search" name="q" value="{{ $search }}" placeholder="Nom ou téléphone…"
                    class="w-full rounded-full border-ivory-300 bg-white py-2.5 pl-11 pr-4 text-sm focus:border-gold-400 focus:ring-gold-100">
@@ -220,6 +224,26 @@
                             @if ($guest->companion_names)
                                 <p class="mt-1 text-xs text-ink-500">Avec {{ collect($guest->companion_names)->filter()->join(', ', ' et ') }}</p>
                             @endif
+                            {{-- Invité de qui ? Un toucher suffit ; toucher à nouveau le même prénom le remet « à répartir ». --}}
+                            <div class="mt-2 inline-flex items-center gap-1 rounded-full bg-ivory-100 p-0.5 text-xs"
+                                 x-data="{ side: @js($guest->side?->value), saving: false,
+                                     async pick(value) {
+                                         const next = this.side === value ? null : value; const previous = this.side;
+                                         this.side = next; this.saving = true;
+                                         const response = await fetch(@js(route('couple.guests.side', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' }, body: JSON.stringify({ side: next }) }).catch(() => null);
+                                         if (! response?.ok) { this.side = previous; }
+                                         this.saving = false;
+                                     } }">
+                                <span class="px-2 text-ink-400">Invité de</span>
+                                @foreach (\App\Enums\GuestSide::cases() as $guestSide)
+                                    <form method="POST" action="{{ route('couple.guests.side', $guest) }}" x-on:submit.prevent="pick(@js($guestSide->value))">
+                                        @csrf @method('PUT')
+                                        <input type="hidden" name="side" value="{{ $guest->side === $guestSide ? '' : $guestSide->value }}">
+                                        <button class="rounded-full px-3 py-1 font-semibold transition" x-bind:disabled="saving"
+                                                x-bind:class="side === @js($guestSide->value) ? 'bg-ink-900 text-ivory-50' : 'text-ink-600 hover:text-ink-900'">{{ $guestSide->label($wedding) }}</button>
+                                    </form>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
 
