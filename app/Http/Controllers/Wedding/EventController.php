@@ -52,7 +52,7 @@ class EventController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $validated = $request->validate([
             'type' => ['required', Rule::enum(EventType::class)],
             'title' => ['required', 'string', 'max:150'],
             'starts_at' => ['required', 'date'],
@@ -68,6 +68,8 @@ class EventController extends Controller
             'title' => 'titre', 'starts_at' => 'date et heure', 'venue_name' => 'lieu',
             'address' => 'adresse', 'dress_code' => 'tenue',
         ]);
+
+        return $validated + ['stream_planned' => $request->boolean('stream_planned')];
     }
 
     private function back(Wedding $wedding, string $message): RedirectResponse

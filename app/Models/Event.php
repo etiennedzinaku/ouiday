@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 #[Fillable([
     'wedding_id', 'type', 'title', 'starts_at', 'venue_name', 'address',
-    'google_maps_url', 'stream_url', 'dress_code',
+    'google_maps_url', 'stream_url', 'stream_planned', 'dress_code',
 ])]
 class Event extends Model
 {
@@ -28,6 +28,7 @@ class Event extends Model
         return [
             'type' => EventType::class,
             'starts_at' => 'datetime',
+            'stream_planned' => 'boolean',
         ];
     }
 

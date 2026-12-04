@@ -304,6 +304,7 @@ p { margin: 0; }
 }
 .event-actions svg { width: 15px; height: 15px; flex: none; }
 .event-actions a:active { background: var(--paper-2); }
+.stream-soon { margin-top: 10px; padding: 10px 14px; border-radius: 6px; background: var(--paper-2); color: var(--ink-soft); font-size: .88rem; line-height: 1.5; text-align: center; }
 
 /* ==================================================================
  | 5. Notre histoire

@@ -378,6 +378,19 @@
     }
 
     /* ---------------------------------------------------------------
+     | Direct annoncé sans lien : on explique que le lien arrive le jour J.
+     | --------------------------------------------------------------- */
+    document.querySelectorAll('[data-stream-soon]').forEach(function (button) {
+        button.addEventListener('click', function (event) {
+            event.preventDefault();
+            var note = button.closest('.event-card').querySelector('[data-stream-soon-note]');
+            if (!note) return;
+            note.hidden = !note.hidden;
+            button.setAttribute('aria-expanded', note.hidden ? 'false' : 'true');
+        });
+    });
+
+    /* ---------------------------------------------------------------
      | Musique : démarre quand l'invité ouvre l'enveloppe (un geste de
      | sa part, condition des navigateurs), puis bouton lecture / pause.
      | --------------------------------------------------------------- */

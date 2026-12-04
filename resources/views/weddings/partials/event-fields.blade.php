@@ -47,5 +47,9 @@
         <x-text-input name="stream_url" type="url" class="mt-2 block w-full" :value="$value('stream_url')" placeholder="https://zoom.us/j/…" />
         <p class="mt-1.5 text-xs text-ink-400">Les invités voient un bouton « Suivre en direct » sur ce moment du programme. Vous pouvez l'ajouter jusqu'au jour J.</p>
         <x-input-error :messages="$errors->get('stream_url')" class="mt-2" />
+        <label class="mt-3 flex items-start gap-3 text-sm text-ink-600">
+            <input type="checkbox" name="stream_planned" value="1" @checked($value('stream_planned')) class="mt-0.5 h-5 w-5 rounded-md border-ivory-300 text-gold-500 focus:ring-gold-300">
+            <span>Retransmission prévue, lien ajouté plus tard : le bouton « Suivre en direct » s'affiche déjà et indique aux invités que le lien arrivera le jour J.</span>
+        </label>
     </div>
 </div>

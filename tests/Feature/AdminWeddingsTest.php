@@ -179,6 +179,20 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame('https://zoom.us/j/123456789', $event->fresh()->stream_url);
     }
 
+    public function test_l_equipe_annonce_un_direct_avant_d_avoir_le_lien(): void
+    {
+        $wedding = Wedding::factory()->create();
+        $event = Event::factory()->for($wedding)->create();
+        $fields = ['type' => 'religieux', 'title' => 'Cérémonie', 'starts_at' => '2026-12-26T10:00', 'venue_name' => 'Salle du Royaume'];
+
+        $this->actingAsTeamOf($wedding)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + ['stream_planned' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($event->fresh()->stream_planned);
+
+        // Case décochée : le navigateur n'envoie rien, l'annonce est retirée.
+        $this->actingAsTeamOf($wedding)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields)->assertSessionHasNoErrors();
+        $this->assertFalse($event->fresh()->stream_planned);
+    }
+
     public function test_compte_couple_et_mot_de_passe_affiche_une_fois(): void
     {
         $wedding = Wedding::factory()->create(['user_id' => null]);

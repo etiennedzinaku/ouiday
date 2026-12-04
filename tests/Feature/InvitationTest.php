@@ -178,6 +178,25 @@ class InvitationTest extends TestCase
         $this->get("/i/{$guest->token}")->assertDontSee('Suivre en direct');
     }
 
+    public function test_un_direct_annonce_sans_lien_fait_patienter_jusqu_au_jour_j(): void
+    {
+        $wedding = Wedding::factory()->create();
+        $ceremony = Event::factory()->for($wedding)->create(['title' => 'Cérémonie', 'stream_url' => null, 'stream_planned' => true]);
+        $guest = $this->guest(wedding: $wedding);
+        $guest->events()->attach($ceremony);
+
+        $this->get("/i/{$guest->token}")
+            ->assertSee('Suivre en direct')
+            ->assertSee('data-stream-soon', false)
+            ->assertSee('sera disponible ici le jour J');
+
+        $ceremony->update(['stream_url' => 'https://zoom.us/j/123456789']);
+
+        $this->get("/i/{$guest->token}")
+            ->assertSee('href="https://zoom.us/j/123456789"', false)
+            ->assertDontSee('sera disponible ici le jour J');
+    }
+
     public function test_l_invite_confirme_sa_presence(): void
     {
         $guest = $this->guest();
