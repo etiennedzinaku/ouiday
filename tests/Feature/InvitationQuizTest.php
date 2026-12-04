@@ -94,8 +94,8 @@ class InvitationQuizTest extends TestCase
         $this->assertSame(1, QuizAnswer::where('guest_id', $guest->id)->where('is_correct', true)->count());
 
         $this->get("/i/{$guest->token}")
-            ->assertSee('Défi relevé ! 🎉')
-            ->assertDontSee('Je relève le défi 🎯')
+            ->assertSee('Défi relevé !')
+            ->assertDontSee('Je relève le défi')
             ->assertDontSee('1 / 2');
 
         // Une seconde tentative (après avoir comparé avec un autre invité) ne change rien.

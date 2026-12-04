@@ -560,7 +560,10 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .quiz-teaser { display: flex; align-items: center; gap: 14px; margin: 22px auto 0; max-width: 30rem; padding: 14px 18px; border: 1px solid var(--accent); border-radius: 18px; text-align: left; text-decoration: none; color: inherit; background: color-mix(in srgb, var(--accent) 10%, transparent); animation: quiz-teaser-pulse 2.6s ease-in-out infinite; }
 .quiz-teaser strong { display: block; font-family: var(--font-title); font-size: 1.1rem; }
 .quiz-teaser span span { display: block; font-size: .9rem; opacity: .85; }
-.quiz-teaser-icon { font-size: 1.8rem; line-height: 1; }
+.quiz-teaser-icon { display: flex; flex: none; align-items: center; justify-content: center; width: 46px; height: 46px; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent-dark); }
+.quiz-teaser-icon svg { width: 24px; height: 24px; }
+.quiz-thanks-icon { display: block; width: 44px; height: 44px; margin: 0 auto 8px; color: var(--accent-dark); }
+.quiz-thanks-icon svg { width: 100%; height: 100%; }
 @keyframes quiz-teaser-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
 @media (prefers-reduced-motion: reduce) { .quiz-teaser { animation: none; } }
 .quiz-score { margin-top: 14px; font-family: var(--font-title); font-size: 1.6rem; color: var(--ink) !important; }
