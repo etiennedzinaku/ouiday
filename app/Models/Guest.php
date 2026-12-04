@@ -259,7 +259,8 @@ class Guest extends Model
         if ($side === self::UNASSIGNED_SIDE) {
             $query->whereNull('side');
         } elseif (GuestSide::tryFrom((string) $side)) {
-            $query->where('side', $side);
+            // Un invité commun apparaît dans l'onglet de chacun des mariés.
+            $query->whereIn('side', [$side, GuestSide::Both->value]);
         }
     }
 

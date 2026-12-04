@@ -7,7 +7,7 @@
     use App\Models\Guest;
 
     $tabs = [
-        null => ['Toute la liste', array_sum($sideCounts)],
+        null => ['Toute la liste', $sideCounts['tous']],
         GuestSide::Groom->value => ['Invités de '.GuestSide::Groom->label($wedding), $sideCounts[GuestSide::Groom->value]],
         GuestSide::Bride->value => ['Invités de '.GuestSide::Bride->label($wedding), $sideCounts[GuestSide::Bride->value]],
     ];

@@ -224,23 +224,29 @@
                             @if ($guest->companion_names)
                                 <p class="mt-1 text-xs text-ink-500">Avec {{ collect($guest->companion_names)->filter()->join(', ', ' et ') }}</p>
                             @endif
-                            {{-- Invité de qui ? Un toucher suffit ; toucher à nouveau le même prénom le remet « à répartir ». --}}
+                            {{-- Invité de qui ? Chaque prénom s'allume ou s'éteint ; les deux allumés : invité commun, dans les deux onglets. --}}
+                            @php
+                                $hasGroom = $guest->side?->includes(\App\Enums\GuestSide::Groom) ?? false;
+                                $hasBride = $guest->side?->includes(\App\Enums\GuestSide::Bride) ?? false;
+                                $sideFor = fn (bool $groom, bool $bride) => match (true) { $groom && $bride => 'commun', $groom => 'marie', $bride => 'mariee', default => '' };
+                            @endphp
                             <div class="mt-2 inline-flex items-center gap-1 rounded-full bg-ivory-100 p-0.5 text-xs"
-                                 x-data="{ side: @js($guest->side?->value), saving: false,
-                                     async pick(value) {
-                                         const next = this.side === value ? null : value; const previous = this.side;
-                                         this.side = next; this.saving = true;
-                                         const response = await fetch(@js(route('couple.guests.side', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' }, body: JSON.stringify({ side: next }) }).catch(() => null);
-                                         if (! response?.ok) { this.side = previous; }
+                                 x-data="{ groom: @js($hasGroom), bride: @js($hasBride), saving: false,
+                                     async toggle(who) {
+                                         const previous = [this.groom, this.bride];
+                                         this[who] = ! this[who]; this.saving = true;
+                                         const side = this.groom && this.bride ? 'commun' : (this.groom ? 'marie' : (this.bride ? 'mariee' : null));
+                                         const response = await fetch(@js(route('couple.guests.side', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' }, body: JSON.stringify({ side }) }).catch(() => null);
+                                         if (! response?.ok) { [this.groom, this.bride] = previous; }
                                          this.saving = false;
                                      } }">
                                 <span class="px-2 text-ink-400">Invité de</span>
-                                @foreach (\App\Enums\GuestSide::cases() as $guestSide)
-                                    <form method="POST" action="{{ route('couple.guests.side', $guest) }}" x-on:submit.prevent="pick(@js($guestSide->value))">
+                                @foreach (['groom' => [\App\Enums\GuestSide::Groom, $sideFor(! $hasGroom, $hasBride)], 'bride' => [\App\Enums\GuestSide::Bride, $sideFor($hasGroom, ! $hasBride)]] as $who => [$guestSide, $nextSide])
+                                    <form method="POST" action="{{ route('couple.guests.side', $guest) }}" x-on:submit.prevent="toggle(@js($who))">
                                         @csrf @method('PUT')
-                                        <input type="hidden" name="side" value="{{ $guest->side === $guestSide ? '' : $guestSide->value }}">
+                                        <input type="hidden" name="side" value="{{ $nextSide }}">
                                         <button class="rounded-full px-3 py-1 font-semibold transition" x-bind:disabled="saving"
-                                                x-bind:class="side === @js($guestSide->value) ? 'bg-ink-900 text-ivory-50' : 'text-ink-600 hover:text-ink-900'">{{ $guestSide->label($wedding) }}</button>
+                                                x-bind:class="{{ $who }} ? 'bg-ink-900 text-ivory-50' : 'text-ink-600 hover:text-ink-900'">{{ $guestSide->label($wedding) }}</button>
                                     </form>
                                 @endforeach
                             </div>

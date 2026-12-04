@@ -68,6 +68,19 @@ class GuestSidesTest extends TestCase
             ->assertOk()->assertSee('Invités de Magloire')->assertSee('Invités de Daniela')->assertSee('À répartir');
     }
 
+    public function test_un_invite_commun_apparait_chez_les_deux_maries(): void
+    {
+        $guest = $this->guest('Hana Konyo');
+        $couple = $this->wedding->user;
+
+        $this->actingAs($couple)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['side' => 'commun'])
+            ->assertOk()
+            ->assertJson(['counts' => ['tous' => 1, 'marie' => 1, 'mariee' => 1, 'a_repartir' => 0]]);
+
+        $this->actingAs($couple)->get('/mon-mariage/invites?cote=marie')->assertSee('Hana Konyo');
+        $this->actingAs($couple)->get('/mon-mariage/invites/envoi?groupe=non_envoye&cote=mariee')->assertSee('Hana Konyo');
+    }
+
     public function test_l_envoi_en_serie_ne_prend_que_les_invites_de_l_onglet(): void
     {
         $this->guest('Frère Edem', 'marie');

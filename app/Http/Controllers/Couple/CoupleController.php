@@ -71,18 +71,21 @@ abstract class CoupleController extends Controller
     }
 
     /**
-     * Nombre d'invités de chaque côté, pour les onglets.
+     * Nombre d'invités de chaque côté, pour les onglets (les invités communs
+     * comptent chez les deux).
      *
-     * @return array{marie: int, mariee: int, a_repartir: int}
+     * @return array{tous: int, marie: int, mariee: int, a_repartir: int}
      */
     protected function sideCounts(Wedding $wedding): array
     {
         $bySide = $wedding->guests()->toBase()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
+        $count = fn (string $side): int => (int) ($bySide[$side] ?? 0);
 
         return [
-            GuestSide::Groom->value => (int) ($bySide[GuestSide::Groom->value] ?? 0),
-            GuestSide::Bride->value => (int) ($bySide[GuestSide::Bride->value] ?? 0),
-            Guest::UNASSIGNED_SIDE => (int) ($bySide[''] ?? 0),
+            'tous' => (int) $bySide->sum(),
+            GuestSide::Groom->value => $count(GuestSide::Groom->value) + $count(GuestSide::Both->value),
+            GuestSide::Bride->value => $count(GuestSide::Bride->value) + $count(GuestSide::Both->value),
+            Guest::UNASSIGNED_SIDE => $count(''),
         ];
     }
 
