@@ -7,6 +7,7 @@ use App\Enums\WeddingTheme;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Models\Wedding;
+use App\Support\InvitationQuiz;
 use App\Support\ThemePalette;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -59,6 +60,9 @@ class PreviewController extends Controller
             'guestbook' => $wedding->guestbookMessages(),
             'palette' => ThemePalette::build($preview->theme, $preview->custom_colors),
             'ticketQr' => null,
+            // Le quiz s'affiche dans l'aperçu (bouton d'envoi désactivé).
+            'quizQuestions' => InvitationQuiz::isOpen($wedding) ? $wedding->quizQuestions()->get() : collect(),
+            'quizPlayed' => false,
             'preview' => true,
         ])->render();
 

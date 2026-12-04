@@ -32,6 +32,9 @@
             ['label' => 'Album photo', 'route' => 'couple.album', 'active' => 'couple.album*'],
             ['label' => 'Bénédictions vocales', 'route' => 'couple.blessings', 'active' => 'couple.blessings*'],
         ];
+        if ($current->quiz_enabled && $current->quiz_mode === \App\Enums\QuizMode::Invitation) {
+            $moreLinks[] = ['label' => 'Résultats du quiz', 'route' => 'couple.quiz.results', 'active' => 'couple.quiz.results'];
+        }
     }
 
     // Admin et organisateur : leur liste, puis le mariage qu'ils gèrent en ce moment.

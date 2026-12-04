@@ -61,7 +61,28 @@
         ])>{{ $wedding->quiz_enabled ? 'Désactiver' : 'Activer le jeu' }}</button>
     </form>
 
-    @if ($wedding->quiz_enabled)
+    {{-- Quand se joue le jeu : le jour J sur grand écran, ou avant, en bas de l'invitation. --}}
+    <form method="POST" action="{{ route('couple.quiz.mode') }}" class="card mb-6 p-5 sm:p-6">
+        @csrf @method('PUT')
+        <p class="font-semibold text-ink-900">Quand se joue le jeu ?</p>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            @foreach (\App\Enums\QuizMode::cases() as $mode)
+                <button name="mode" value="{{ $mode->value }}" @class([
+                    'rounded-2xl border p-4 text-left transition',
+                    'border-gold-400 bg-gold-100/60' => $wedding->quiz_mode === $mode,
+                    'border-ivory-200 bg-white hover:border-gold-300' => $wedding->quiz_mode !== $mode,
+                ])>
+                    <span class="block font-semibold text-ink-900">{{ $wedding->quiz_mode === $mode ? '● ' : '' }}{{ $mode->label() }}</span>
+                    <span class="mt-1 block text-sm text-ink-500">{{ $mode->description() }}</span>
+                </button>
+            @endforeach
+        </div>
+        @if ($wedding->quiz_mode === \App\Enums\QuizMode::Invitation)
+            <a href="{{ route('couple.quiz.results') }}" class="mt-4 inline-block text-sm font-semibold text-gold-700 hover:underline">Voir qui connaît le mieux les mariés →</a>
+        @endif
+    </form>
+
+    @if ($wedding->quiz_enabled && $wedding->quiz_mode === \App\Enums\QuizMode::JourJ)
         {{-- L'écran de la salle, à confier à l'animateur. --}}
         <section class="pattern-lattice relative mb-6 overflow-hidden rounded-[2rem] bg-ink-900 px-6 py-8 text-ivory-50 shadow-lift sm:px-10" x-data="{ copied: false }">
             <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-gold-500/15 blur-3xl"></div>

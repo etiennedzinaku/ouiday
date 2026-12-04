@@ -19,6 +19,7 @@ use App\Http\Controllers\Couple\SettingsController;
 use App\Http\Controllers\Couple\TrashController;
 use App\Http\Controllers\Couple\VoiceBlessingController as CoupleVoiceBlessingController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\InvitationQuizController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
 use App\Http\Controllers\ProfileController;
@@ -71,6 +72,8 @@ Route::prefix('/i/{guest:token}')
         // Jeu des mariés : état de la partie et réponse de l'invité.
         Route::get('/jeu', [QuizController::class, 'state'])->middleware('throttle:quiz')->name('quiz');
         Route::post('/jeu', [QuizController::class, 'answer'])->middleware('throttle:quiz')->name('quiz.answer');
+        // Quiz « Connaissez-vous les mariés ? » en bas de l'invitation, avant le mariage.
+        Route::post('/quiz', [InvitationQuizController::class, 'store'])->middleware('throttle:10,1')->name('couple-quiz');
     });
 
 /*
@@ -245,6 +248,8 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         // Jeu des mariés : questions, activation, remise à zéro.
         Route::get('/jeu', [CoupleQuizController::class, 'index'])->name('quiz');
         Route::put('/jeu/activation', [CoupleQuizController::class, 'toggle'])->name('quiz.toggle');
+        Route::put('/jeu/mode', [CoupleQuizController::class, 'mode'])->name('quiz.mode');
+        Route::get('/jeu/resultats', [CoupleQuizController::class, 'results'])->name('quiz.results');
         Route::post('/jeu/remise-a-zero', [CoupleQuizController::class, 'reset'])->name('quiz.reset');
         Route::post('/jeu/questions', [CoupleQuizController::class, 'store'])->name('quiz.store');
         Route::put('/jeu/questions/{question}', [CoupleQuizController::class, 'update'])->name('quiz.update');

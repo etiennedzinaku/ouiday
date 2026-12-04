@@ -192,5 +192,12 @@
     "Le micro est bloqué. Autorisez-le pour ce site dans votre navigateur, puis touchez à nouveau « Enregistrer ».": "The microphone is blocked. Allow it for this site in your browser, then tap “Record” again.",
     "Votre navigateur ne permet pas d'enregistrer un vocal. Ouvrez cette invitation dans Chrome ou Safari pour laisser votre bénédiction.": "Your browser can't record a voice message. Open this invitation in Chrome or Safari to leave your blessing.",
     "Enregistrez votre message avec le bouton micro de l'invitation.": "Record your message with the invitation's microphone button.",
-    "Votre message ne doit pas dépasser une minute.": "Your message must not exceed one minute."
+    "Votre message ne doit pas dépasser une minute.": "Your message must not exceed one minute.",
+    "Petit jeu": "A little game",
+    "Connaissez-vous bien :couple ?": "How well do you know :couple?",
+    "Merci, vos réponses sont enregistrées !": "Thank you, your answers have been saved!",
+    "Les bonnes réponses restent secrètes : :couple découvriront qui les connaît le mieux.": "The right answers stay secret: :couple will find out who knows them best.",
+    "Quelques questions pour voir si vous les connaissez vraiment. Les réponses restent secrètes : seuls les mariés sauront qui a tout bon !": "A few questions to see how well you really know them. The answers stay secret: only the couple will know who got everything right!",
+    "Envoyer mes réponses": "Send my answers",
+    "Répondez à toutes les questions avant d'envoyer.": "Please answer every question before sending."
 }

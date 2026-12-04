@@ -19,7 +19,8 @@ abstract class CoupleController extends Controller
     /**
      * Les seules pages ouvertes au couple : sa liste d'invités, l'envoi des
      * invitations sur WhatsApp, les messages reçus, et la consultation de
-     * l'album et des bénédictions vocales (sans rien y modifier). Tout le
+     * l'album, des bénédictions vocales et des résultats du quiz de
+     * l'invitation (sans rien y modifier). Tout le
      * reste est préparé par l'équipe (ou l'organisateur).
      *
      * @var list<string>
@@ -36,6 +37,7 @@ abstract class CoupleController extends Controller
         'couple.blessings',
         'couple.blessings.download',
         'couple.blessings.play',
+        'couple.quiz.results',
     ];
 
     protected function wedding(Request $request): Wedding

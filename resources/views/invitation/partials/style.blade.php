@@ -546,5 +546,16 @@ textarea:focus { outline: none; border-color: var(--accent-dark); }
 .quiz-verdict { font-family: var(--font-title); font-size: 1.35rem; }
 .quiz-verdict.is-right { color: #3F6B52 !important; }
 .quiz-verdict.is-wrong { color: #8F3F26 !important; }
+/* Quiz « Connaissez-vous les mariés ? » : cases à cocher, réponses gardées secrètes. */
+.couple-quiz-form { margin-top: 20px; text-align: left; }
+.couple-quiz-question { margin: 0 0 22px; padding: 0; border: 0; min-width: 0; }
+.couple-quiz-question legend { display: block; width: 100%; padding: 0; }
+.couple-quiz-question .quiz-question { display: block; }
+.couple-quiz .quiz-choice { position: relative; opacity: .82; }
+.couple-quiz .quiz-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.couple-quiz .quiz-choice:has(input:checked) { opacity: 1; outline: 3px solid var(--ink); outline-offset: 2px; }
+.couple-quiz .quiz-choice:has(input:focus-visible) { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
+.couple-quiz .btn-primary { margin-top: 6px; }
+.quiz-thanks { margin-top: 10px; font-family: var(--font-title); font-size: 1.3rem; color: var(--ink) !important; }
 .quiz-score { margin-top: 14px; font-family: var(--font-title); font-size: 1.6rem; color: var(--ink) !important; }
 .quiz-rank { margin-top: 4px; font-family: var(--font-title); font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-dark) !important; }

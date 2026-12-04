@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\QuizMode;
 use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
 use App\Models\Event;
@@ -9,6 +10,7 @@ use App\Models\Guest;
 use App\Notifications\GuestResponded;
 use App\Notifications\SharedLinkSuspected;
 use App\Support\CoupleNotifier;
+use App\Support\InvitationQuiz;
 use App\Support\LinkPreviewBot;
 use App\Support\OgImage;
 use App\Support\PublicLocale;
@@ -59,6 +61,7 @@ class InvitationController extends Controller
         $countdownTarget = $events->first()?->starts_at ?? $wedding->wedding_date->copy()->setTime(10, 0);
 
         $isOver = $wedding->isOver();
+        $coupleQuizOpen = InvitationQuiz::isOpen($wedding);
 
         $html = view('invitation.show', [
             'guest' => $guest,
@@ -82,8 +85,11 @@ class InvitationController extends Controller
             'photos' => $wedding->album_enabled ? $wedding->photos()->visible()->limit(60)->get() : collect(),
             // Bénédiction vocale déjà laissée par l'invité (à réécouter).
             'myBlessing' => $wedding->voice_blessings_enabled ? $guest->voiceBlessing : null,
-            // Jeu des mariés activé et préparé (au moins une question).
-            'quizReady' => $wedding->quiz_enabled && $wedding->quizQuestions()->exists(),
+            // Jeu des mariés du jour J (grand écran), activé et préparé.
+            'quizReady' => $wedding->quiz_enabled && $wedding->quiz_mode === QuizMode::JourJ && $wedding->quizQuestions()->exists(),
+            // Quiz « Connaissez-vous les mariés ? » en bas de l'invitation, avant le mariage.
+            'quizQuestions' => $coupleQuizOpen ? $wedding->quizQuestions()->get() : collect(),
+            'quizPlayed' => $coupleQuizOpen && InvitationQuiz::hasPlayed($guest),
             'locale' => $locale,
         ])->render();
 

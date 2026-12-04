@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Couple;
 
+use App\Enums\QuizMode;
 use App\Models\QuizQuestion;
 use App\Models\Wedding;
+use App\Support\InvitationQuiz;
 use App\Support\QuizGame;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -40,6 +43,30 @@ class QuizController extends CoupleController
         return back()->with('status', $wedding->quiz_enabled
             ? 'Le jeu des mariés est activé. Le jour J, vos invités y joueront depuis leur invitation.'
             : 'Le jeu des mariés est désactivé.');
+    }
+
+    /** Jouer le jour J sur grand écran, ou avant le mariage en bas de l'invitation. */
+    public function mode(Request $request): RedirectResponse
+    {
+        $wedding = $this->wedding($request);
+        $data = $request->validate(['mode' => ['required', Rule::enum(QuizMode::class)]]);
+
+        $wedding->update(['quiz_mode' => $data['mode']]);
+
+        return back()->with('status', $wedding->quiz_mode === QuizMode::Invitation
+            ? 'Le quiz s\'affiche en bas de l\'invitation. Les invités répondent sans voir les bonnes réponses.'
+            : 'Le jeu se jouera le jour J, sur grand écran.');
+    }
+
+    /** Qui connaît le mieux les mariés : classement et réponses, pour le couple et l'équipe. */
+    public function results(Request $request): View
+    {
+        $wedding = $this->wedding($request);
+
+        return view('couple.quiz-results', [
+            'wedding' => $wedding,
+            'results' => InvitationQuiz::results($wedding),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

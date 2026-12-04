@@ -150,6 +150,7 @@
         'album' => $albumOpen,
         'blessing' => $wedding->voice_blessings_enabled,
         'guestbook' => $guestbook->isNotEmpty(),
+        'couplequiz' => ($quizQuestions ?? collect())->isNotEmpty(),
         'footer' => true,
     ]));
 
@@ -158,10 +159,11 @@
         $justAnswered => 'rsvp',
         (bool) session('album_saved') => 'album',
         (bool) session('blessing_saved') => 'blessing',
+        session('quiz_saved') || $errors->has('answers.*') => 'couplequiz',
         default => null,
     };
     // Sections dans le grand bloc central du style « défilement ».
-    $wrapped = ['welcome', 'countdown', 'program', 'story', 'practical', 'rsvp', 'ticket', 'thanks', 'quiz', 'album', 'blessing'];
+    $wrapped = ['welcome', 'countdown', 'program', 'story', 'practical', 'rsvp', 'ticket', 'thanks', 'quiz', 'album', 'blessing', 'couplequiz'];
 @endphp
 <body class="layout-{{ $layout->value }} s-{{ $structure->value }} {{ $hasHeroPhoto ? 'has-hero-photo' : '' }} {{ $startPage ? '' : 'is-locked' }}" data-layout="{{ $layout->value }}"
       data-effect="{{ $structure->effect() }}" data-effect-amount="{{ $structure->effectAmount() }}" data-opening="{{ $structure->openingDuration() }}">

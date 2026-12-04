@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InvitationLayout;
 use App\Enums\NotifyMode;
+use App\Enums\QuizMode;
 use App\Enums\QuizPhase;
 use App\Enums\RsvpStatus;
 use App\Enums\WeddingPlan;
@@ -38,7 +39,7 @@ use Illuminate\Support\Str;
     'whatsapp_reminder_template', 'whatsapp_thanks_template', 'thank_you_message',
     'notify_mode', 'locale', 'local_greeting', 'album_enabled',
     'blessing_text', 'blessing_source', 'show_hijri_date',
-    'voice_blessings_enabled', 'quiz_enabled',
+    'voice_blessings_enabled', 'quiz_enabled', 'quiz_mode',
 ])]
 #[Hidden(['checkin_key', 'checkin_pin', 'album_key', 'quiz_key'])]
 class Wedding extends Model
@@ -52,9 +53,12 @@ class Wedding extends Model
         'notify_mode' => 'instant',
         'locale' => 'fr',
         'album_enabled' => true,
+        // Le livre d'or fait partie de chaque invitation (désactivable dans la fiche).
+        'guestbook_enabled' => true,
         'voice_blessings_enabled' => false,
         'quiz_enabled' => false,
         'quiz_phase' => 'accueil',
+        'quiz_mode' => 'jour_j',
     ];
 
     protected function casts(): array
@@ -78,6 +82,7 @@ class Wedding extends Model
             'voice_blessings_enabled' => 'boolean',
             'quiz_enabled' => 'boolean',
             'quiz_phase' => QuizPhase::class,
+            'quiz_mode' => QuizMode::class,
             'quiz_phase_at' => 'datetime',
         ];
     }
