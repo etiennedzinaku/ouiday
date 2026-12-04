@@ -133,15 +133,14 @@ class VoiceBlessingsTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('benedictions/1/voix.webm', 'son');
         $blessing = VoiceBlessing::factory()->for($this->wedding)->create(['guest_id' => $this->guest->id, 'path' => 'benedictions/1/voix.webm']);
-        $couple = $this->wedding->user;
 
-        $this->actingAs($couple)->get('/mon-mariage/benedictions')->assertOk()->assertSee('Tante Afi');
-        $this->actingAs($couple)->get("/mon-mariage/benedictions/{$blessing->id}/audio")->assertOk();
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/benedictions')->assertOk()->assertSee('Tante Afi');
+        $this->actingAsTeamOf($this->wedding)->get("/mon-mariage/benedictions/{$blessing->id}/audio")->assertOk();
 
-        $this->actingAs($couple)->patch("/mon-mariage/benedictions/{$blessing->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->patch("/mon-mariage/benedictions/{$blessing->id}")->assertRedirect();
         $this->assertTrue($blessing->fresh()->is_favorite);
 
-        $this->actingAs($couple)->delete("/mon-mariage/benedictions/{$blessing->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/benedictions/{$blessing->id}")->assertRedirect();
         $this->assertModelMissing($blessing);
         Storage::disk('local')->assertMissing('benedictions/1/voix.webm');
     }
@@ -150,17 +149,17 @@ class VoiceBlessingsTest extends TestCase
     {
         $foreign = VoiceBlessing::factory()->create();
 
-        $this->actingAs($this->wedding->user)->get("/mon-mariage/benedictions/{$foreign->id}/audio")->assertNotFound();
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/benedictions/{$foreign->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->get("/mon-mariage/benedictions/{$foreign->id}/audio")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/benedictions/{$foreign->id}")->assertNotFound();
         $this->assertModelExists($foreign);
     }
 
     public function test_le_couple_active_ou_desactive_l_option(): void
     {
-        $this->actingAs($this->wedding->user)->put('/mon-mariage/benedictions/activation', ['enabled' => 0])->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->put('/mon-mariage/benedictions/activation', ['enabled' => 0])->assertRedirect();
         $this->assertFalse($this->wedding->fresh()->voice_blessings_enabled);
 
-        $this->actingAs($this->wedding->user)->put('/mon-mariage/benedictions/activation', ['enabled' => 1])->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->put('/mon-mariage/benedictions/activation', ['enabled' => 1])->assertRedirect();
         $this->assertTrue($this->wedding->fresh()->voice_blessings_enabled);
     }
 }

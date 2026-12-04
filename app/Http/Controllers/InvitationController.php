@@ -44,7 +44,7 @@ class InvitationController extends Controller
 
         // WhatsApp charge la page pour fabriquer l'aperçu du lien : ce n'est pas l'invité.
         // Les mariés qui testent le lien depuis leur espace ne comptent pas non plus.
-        if (! LinkPreviewBot::is($request) && ! $request->user()?->can('manageGuests', $wedding)) {
+        if (! LinkPreviewBot::is($request) && ! $request->user()?->can('sendInvitations', $wedding)) {
             $guest->markAsOpened();
 
             if ($guest->recordDevice($deviceId)) {

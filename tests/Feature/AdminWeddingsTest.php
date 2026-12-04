@@ -63,17 +63,18 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame(24, strlen($wedding->checkin_key));
     }
 
-    public function test_un_couple_modifie_sa_fiche_mais_pas_celle_d_un_autre(): void
+    public function test_l_organisateur_modifie_la_fiche_mais_pas_celle_d_un_autre(): void
     {
-        $wedding = Wedding::factory()->create(['theme' => WeddingTheme::RoyalKente]);
+        $organizer = User::factory()->organizer()->create();
+        $wedding = Wedding::factory()->organizedBy($organizer)->create(['theme' => WeddingTheme::RoyalKente]);
         $other = Wedding::factory()->create();
 
-        $this->actingAs($wedding->user)->get("/mariages/{$wedding->id}")->assertOk();
-        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertRedirect();
+        $this->actingAs($organizer)->get("/mariages/{$wedding->id}")->assertOk();
+        $this->actingAs($organizer)->put("/mariages/{$wedding->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertRedirect();
         $this->assertSame(WeddingTheme::JardinFloral, $wedding->fresh()->theme);
 
-        $this->actingAs($wedding->user)->get("/mariages/{$other->id}")->assertForbidden();
-        $this->actingAs($wedding->user)->put("/mariages/{$other->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertForbidden();
+        $this->actingAs($organizer)->get("/mariages/{$other->id}")->assertForbidden();
+        $this->actingAs($organizer)->put("/mariages/{$other->id}/apparence", ['theme' => 'jardin_floral', 'layout' => 'defile'])->assertForbidden();
     }
 
     public function test_seul_l_admin_met_une_invitation_hors_ligne(): void
@@ -81,7 +82,7 @@ class AdminWeddingsTest extends TestCase
         $wedding = Wedding::factory()->create(['is_active' => true]);
 
         $this->actingAs($wedding->user)->patch("/admin/mariages/{$wedding->id}/activation")->assertForbidden();
-        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/acces", ['checkin_pin' => '135790'])->assertRedirect();
+        $this->actingAsTeamOf($wedding)->put("/mariages/{$wedding->id}/acces", ['checkin_pin' => '135790'])->assertRedirect();
 
         $wedding->refresh();
         $this->assertTrue($wedding->is_active);
@@ -161,17 +162,17 @@ class AdminWeddingsTest extends TestCase
         $this->assertSame(0, $wedding->events()->count());
     }
 
-    public function test_le_couple_ajoute_le_lien_pour_suivre_en_ligne(): void
+    public function test_l_equipe_ajoute_le_lien_pour_suivre_en_ligne(): void
     {
         $wedding = Wedding::factory()->create();
         $event = Event::factory()->for($wedding)->create();
         $fields = ['type' => 'religieux', 'title' => 'Cérémonie', 'starts_at' => '2026-12-26T10:00', 'venue_name' => 'Salle du Royaume'];
 
-        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
+        $this->actingAsTeamOf($wedding)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
             'stream_url' => 'http://zoom.us/j/123456789',
         ])->assertSessionHasErrors(['stream_url' => 'Le lien pour suivre en ligne doit commencer par https://']);
 
-        $this->actingAs($wedding->user)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
+        $this->actingAsTeamOf($wedding)->put("/mariages/{$wedding->id}/evenements/{$event->id}", $fields + [
             'stream_url' => 'https://zoom.us/j/123456789',
         ])->assertSessionHasNoErrors()->assertRedirect();
 

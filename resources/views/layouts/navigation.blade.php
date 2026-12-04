@@ -21,6 +21,16 @@
         ['label' => 'Jeu des mariés', 'route' => 'couple.quiz', 'active' => 'couple.quiz*'],
     ] : [];
 
+    // Le couple consulte ses réponses et envoie ses invitations : le reste est préparé par l'équipe.
+    if ($current && ! $user->can('manageGuests', $current)) {
+        $weddingLinks = [
+            ['label' => 'Tableau de bord', 'route' => 'couple.dashboard', 'active' => 'couple.dashboard'],
+            ['label' => 'Invités', 'route' => 'couple.guests.index', 'active' => 'couple.guests.*'],
+            ['label' => 'Messages des invités', 'route' => 'couple.messages', 'active' => 'couple.messages'],
+        ];
+        $moreLinks = [];
+    }
+
     // Admin et organisateur : leur liste, puis le mariage qu'ils gèrent en ce moment.
     $links = match (true) {
         $user->isAdmin() => [['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => 'admin.*'], ...array_slice($weddingLinks, 0, 4)],

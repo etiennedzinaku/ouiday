@@ -125,6 +125,12 @@
             ['couple.blessings', [], 'Les bénédictions vocales', $wedding->voice_blessings_enabled ? $blessingsCount.' message(s) reçu(s)' : 'Option à activer : la voix de vos proches'],
             ['couple.quiz', [], 'Le jeu des mariés', $wedding->quiz_enabled ? $quizCount.' question(s) prête(s)' : 'Option à activer : animez l\'attente'],
         ];
+
+        // Le couple n'a accès qu'à l'envoi des invitations : le reste est préparé par l'équipe.
+        $canManage = Auth::user()->can('manageGuests', $wedding);
+        if (! $canManage) {
+            $shortcuts = array_values(array_filter($shortcuts, fn (array $shortcut) => in_array($shortcut[0], \App\Http\Controllers\Couple\CoupleController::SENDING_ROUTES, true)));
+        }
     @endphp
     <section class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($shortcuts as [$route, $params, $label, $hint])
@@ -236,7 +242,8 @@
         </section>
     </div>
 
-    {{-- Préférences : e-mails à chaque réponse ou récapitulatif du soir. --}}
+    {{-- Préférences : e-mails à chaque réponse ou récapitulatif du soir (réglées par l'équipe). --}}
+    @if ($canManage)
     <form method="POST" action="{{ route('couple.settings') }}" class="card mt-8 flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
         @csrf @method('PUT')
         <div>
@@ -253,4 +260,5 @@
             <x-primary-button class="py-2.5">Enregistrer</x-primary-button>
         </div>
     </form>
+    @endif
 </x-app-layout>

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\RsvpStatus;
 use App\Models\Event;
 use App\Models\Guest;
-use App\Models\User;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -17,13 +16,10 @@ class CoupleGuestsTest extends TestCase
 
     private Wedding $wedding;
 
-    private User $couple;
-
     protected function setUp(): void
     {
         parent::setUp();
         $this->wedding = Wedding::factory()->create(['groom_name' => 'Kossi', 'bride_name' => 'Ella']);
-        $this->couple = $this->wedding->user;
     }
 
     /* ---------------- Liste ---------------- */
@@ -34,24 +30,24 @@ class CoupleGuestsTest extends TestCase
         Guest::factory()->for($this->wedding)->declined()->create(['display_name' => 'Esi', 'full_name' => 'Esi Adjovi']);
         Guest::factory()->for($this->wedding)->create(['display_name' => 'Komla', 'full_name' => 'Komla Amouzou']);
 
-        $this->actingAs($this->couple)->get('/mon-mariage/invites')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites')
             ->assertOk()->assertSee('Tante Yawa')->assertSee('Esi')->assertSee('Komla');
 
-        $this->actingAs($this->couple)->get('/mon-mariage/invites?filtre=confirme')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites?filtre=confirme')
             ->assertSee('Tante Yawa')->assertDontSee('Komla');
 
-        $this->actingAs($this->couple)->get('/mon-mariage/invites?q=yaw')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites?q=yaw')
             ->assertSee('Tante Yawa')->assertDontSee('Esi');
     }
 
-    public function test_un_couple_ne_voit_pas_les_invites_d_un_autre_mariage(): void
+    public function test_on_ne_voit_pas_les_invites_d_un_autre_mariage(): void
     {
         $other = Guest::factory()->create(['display_name' => 'Invité secret']);
 
-        $this->actingAs($this->couple)->get('/mon-mariage/invites')->assertDontSee('Invité secret');
-        $this->actingAs($this->couple)->get("/mon-mariage/invites/{$other->id}/modifier")->assertNotFound();
-        $this->actingAs($this->couple)->put("/mon-mariage/invites/{$other->id}", ['full_name' => 'Piraté', 'max_companions' => 0])->assertNotFound();
-        $this->actingAs($this->couple)->delete("/mon-mariage/invites/{$other->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites')->assertDontSee('Invité secret');
+        $this->actingAsTeamOf($this->wedding)->get("/mon-mariage/invites/{$other->id}/modifier")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->put("/mon-mariage/invites/{$other->id}", ['full_name' => 'Piraté', 'max_companions' => 0])->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/invites/{$other->id}")->assertNotFound();
         $this->assertNotNull($other->fresh());
     }
 
@@ -62,7 +58,7 @@ class CoupleGuestsTest extends TestCase
         $event = Event::factory()->for($this->wedding)->create();
         $foreign = Event::factory()->create();
 
-        $this->actingAs($this->couple)->post('/mon-mariage/invites', [
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/invites', [
             'full_name' => 'Famille Mensah Kodjo',
             'display_name' => '',
             'phone' => '90 12 34 56',
@@ -76,7 +72,7 @@ class CoupleGuestsTest extends TestCase
         $this->assertSame([$event->id], $guest->events->pluck('id')->all());
 
         // Un événement d'un autre mariage est refusé.
-        $this->actingAs($this->couple)->post('/mon-mariage/invites', [
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/invites', [
             'full_name' => 'Intrus', 'max_companions' => 0, 'events' => [$foreign->id],
         ])->assertSessionHasErrors('events.0');
     }
@@ -86,7 +82,7 @@ class CoupleGuestsTest extends TestCase
         $guest = Guest::factory()->for($this->wedding)->create(['max_companions' => 3]);
         $guest->respond(RsvpStatus::Confirme, 3);
 
-        $this->actingAs($this->couple)->put("/mon-mariage/invites/{$guest->id}", [
+        $this->actingAsTeamOf($this->wedding)->put("/mon-mariage/invites/{$guest->id}", [
             'full_name' => $guest->full_name, 'display_name' => 'Famille M.', 'max_companions' => 1, 'table_name' => 'Table 4',
         ])->assertRedirect();
 
@@ -100,7 +96,7 @@ class CoupleGuestsTest extends TestCase
     {
         $guest = Guest::factory()->for($this->wedding)->create();
 
-        $this->actingAs($this->couple)->delete("/mon-mariage/invites/{$guest->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/invites/{$guest->id}")->assertRedirect();
 
         $this->assertSoftDeleted($guest);
         $this->get("/i/{$guest->token}")->assertNotFound();
@@ -112,7 +108,7 @@ class CoupleGuestsTest extends TestCase
     {
         $guest = Guest::factory()->for($this->wedding)->create(['display_name' => 'Tante Yawa', 'phone' => '90 12 34 56']);
 
-        $response = $this->actingAs($this->couple)->get("/mon-mariage/invites/{$guest->id}/whatsapp");
+        $response = $this->actingAsTeamOf($this->wedding)->get("/mon-mariage/invites/{$guest->id}/whatsapp");
 
         $location = $response->headers->get('Location');
         $this->assertStringStartsWith('https://wa.me/22890123456?text=', $location);
@@ -126,11 +122,11 @@ class CoupleGuestsTest extends TestCase
     {
         $guest = Guest::factory()->for($this->wedding)->create(['display_name' => 'Afi', 'phone' => null]);
 
-        $this->actingAs($this->couple)->put('/mon-mariage/invites/message-whatsapp', [
+        $this->actingAsTeamOf($this->wedding)->put('/mon-mariage/invites/message-whatsapp', [
             'whatsapp_template' => 'Coucou {nom}, voici notre faire-part !',
         ])->assertRedirect();
 
-        $location = $this->actingAs($this->couple)->get("/mon-mariage/invites/{$guest->id}/whatsapp")->headers->get('Location');
+        $location = $this->actingAsTeamOf($this->wedding)->get("/mon-mariage/invites/{$guest->id}/whatsapp")->headers->get('Location');
         $text = rawurldecode(substr($location, strpos($location, '=') + 1));
 
         $this->assertStringStartsWith('https://wa.me/?text=', $location); // pas de numéro : choix du contact
@@ -142,7 +138,7 @@ class CoupleGuestsTest extends TestCase
     {
         $guest = Guest::factory()->for($this->wedding)->create();
 
-        $this->actingAs($this->couple)->postJson("/mon-mariage/invites/{$guest->id}/envoyee")
+        $this->actingAsTeamOf($this->wedding)->postJson("/mon-mariage/invites/{$guest->id}/envoyee")
             ->assertOk()->assertJsonStructure(['sent_at']);
 
         $this->assertNotNull($guest->fresh()->invitation_sent_at);
@@ -152,7 +148,7 @@ class CoupleGuestsTest extends TestCase
     {
         $other = Guest::factory()->create();
 
-        $this->actingAs($this->couple)->postJson("/mon-mariage/invites/{$other->id}/envoyee")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->postJson("/mon-mariage/invites/{$other->id}/envoyee")->assertNotFound();
         $this->assertNull($other->fresh()->invitation_sent_at);
     }
 
@@ -164,11 +160,11 @@ class CoupleGuestsTest extends TestCase
         Guest::factory()->create(['display_name' => 'Invité secret']);
 
         // Sans groupe choisi : les compteurs, pas encore de file.
-        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/envoi')
             ->assertOk()->assertSee('Pas encore envoyées')->assertDontSee('Tante Yawa');
 
         // Pas encore envoyées : seulement Tante Yawa, avec son message prêt.
-        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi?groupe=non_envoye')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/envoi?groupe=non_envoye')
             ->assertOk()
             ->assertSee('Tante Yawa')
             ->assertSee('22890123456')
@@ -176,7 +172,7 @@ class CoupleGuestsTest extends TestCase
             ->assertDontSee('Invité secret');
 
         // Tout le monde : les deux invités du couple, jamais ceux d'un autre mariage.
-        $this->actingAs($this->couple)->get('/mon-mariage/invites/envoi?groupe=tous')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/envoi?groupe=tous')
             ->assertSee('Tante Yawa')->assertSee('Komla')->assertDontSee('Invité secret');
     }
 
@@ -194,7 +190,7 @@ class CoupleGuestsTest extends TestCase
             ."Komla,,93 45 67 89,beaucoup,\n"
             ."Famille Agbeko,Famille Agbeko,+33 6 12 34 56 78,3,\n";
 
-        $this->actingAs($this->couple)->post('/mon-mariage/invites/importer', [
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/invites/importer', [
             'file' => UploadedFile::fake()->createWithContent('invites.csv', $csv),
             'events' => [$event->id],
         ])->assertRedirect('/mon-mariage/invites')->assertSessionHas('import', function (array $report) {
@@ -213,10 +209,10 @@ class CoupleGuestsTest extends TestCase
     {
         Guest::factory()->for($this->wedding)->confirmed(1)->create(['max_companions' => 1]);
 
-        $template = $this->actingAs($this->couple)->get('/mon-mariage/invites/modele-excel')->assertOk();
+        $template = $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/modele-excel')->assertOk();
         $this->assertStringContainsString('modele-invites-ouiday.xlsx', $template->headers->get('Content-Disposition'));
 
-        $export = $this->actingAs($this->couple)->get('/mon-mariage/invites/export')->assertOk();
+        $export = $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/export')->assertOk();
         $this->assertStringContainsString('invites-kossi-ella', $export->headers->get('Content-Disposition'));
     }
 
@@ -227,7 +223,7 @@ class CoupleGuestsTest extends TestCase
         $guest = Guest::factory()->for($this->wedding)->create(['display_name' => 'Sena']);
         $guest->respond(RsvpStatus::Confirme, 0, 'Trop hâte de danser avec vous !');
 
-        $this->actingAs($this->couple)->get('/mon-mariage/messages')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/messages')
             ->assertOk()
             ->assertSee('Trop hâte de danser avec vous !')
             ->assertSee('Sena');

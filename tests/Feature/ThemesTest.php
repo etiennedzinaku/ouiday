@@ -134,7 +134,7 @@ class ThemesTest extends TestCase
         $wedding = Wedding::factory()->create(['theme' => WeddingTheme::Baraka]);
         $guest = Guest::factory()->for($wedding)->confirmed()->create();
 
-        $this->actingAs($wedding->user)
+        $this->actingAsTeamOf($wedding)
             ->put("/mariages/{$wedding->id}/informations", [
                 'groom_name' => $wedding->groom_name,
                 'bride_name' => $wedding->bride_name,

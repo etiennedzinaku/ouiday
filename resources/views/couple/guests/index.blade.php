@@ -10,6 +10,8 @@
         'en_attente' => 'bg-amber-50 text-amber-700',
     ];
     $import = session('import');
+    // Le couple voit sa liste et envoie ; ajouter, modifier ou importer : l'équipe.
+    $canManage = auth()->user()->can('manageGuests', $wedding);
 @endphp
 
 <x-app-layout>
@@ -27,6 +29,7 @@
                         Envoi en série
                     </a>
                 @endif
+                @if ($canManage)
                 <a href="{{ route('couple.guests.create') }}" class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
                     Ajouter
@@ -35,6 +38,7 @@
                 <a href="{{ route('couple.guests.export') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Exporter</a>
                 @if ($trashed > 0)
                     <a href="{{ route('couple.guests.trash') }}" class="rounded-full px-4 py-3 text-sm font-semibold text-ink-500 hover:text-ink-900">Corbeille <span class="opacity-60">{{ $trashed }}</span></a>
+                @endif
                 @endif
             </div>
         </div>
@@ -45,7 +49,7 @@
         <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">
             <span>{{ session('status') }}</span>
             {{-- Annuler une suppression d'un geste. --}}
-            @if (session('undo'))
+            @if (session('undo') && $canManage)
                 <form method="POST" action="{{ route('couple.guests.restore', session('undo')) }}">
                     @csrf
                     <button class="rounded-full bg-white px-4 py-1.5 font-semibold text-sage-700 ring-1 ring-sage-500/30 hover:bg-sage-500 hover:text-white">Annuler</button>
@@ -71,6 +75,7 @@
         </div>
     @endif
 
+    @if ($canManage)
     {{-- Messages WhatsApp personnalisables : invitation, relance, remerciement. --}}
     @php
         $kinds = [
@@ -131,6 +136,7 @@
         </form>
         @endforeach
     </details>
+    @endif
 
     {{-- Filtres et recherche. --}}
     <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -160,11 +166,13 @@
             <x-application-logo class="mx-auto h-12 w-auto text-gold-300" />
             @if ($total === 0)
                 <p class="mt-5 font-serif text-3xl text-ink-900">Votre liste est vide</p>
-                <p class="mx-auto mt-2 max-w-md text-ink-500">Ajoutez vos invités un par un, ou importez-les d'un coup depuis un fichier Excel.</p>
+                <p class="mx-auto mt-2 max-w-md text-ink-500">{{ $canManage ? "Ajoutez vos invités un par un, ou importez-les d'un coup depuis un fichier Excel." : "L'équipe OuiDay prépare votre liste : vos invités apparaîtront ici, prêts à recevoir leur invitation." }}</p>
+                @if ($canManage)
                 <div class="mt-6 flex justify-center gap-3">
                     <a href="{{ route('couple.guests.create') }}" class="rounded-full bg-ink-900 px-5 py-3 text-sm font-semibold text-ivory-50">Ajouter un invité</a>
                     <a href="{{ route('couple.guests.import') }}" class="rounded-full border border-ivory-300 px-5 py-3 text-sm font-semibold text-ink-800">Importer Excel</a>
                 </div>
+                @endif
             @else
                 <p class="mt-5 font-serif text-2xl text-ink-900">Aucun invité ne correspond</p>
                 <a href="{{ route('couple.guests.index') }}" class="mt-4 inline-block text-sm font-semibold text-gold-700 hover:underline">Voir tous les invités</a>
@@ -187,7 +195,7 @@
                                     <span class="pill bg-ink-900 text-ivory-50">Arrivé·e {{ $guest->checked_in_at->format('H\hi') }}</span>
                                 @endif
                                 @if ($guest->shared_alert_at)
-                                    <a href="{{ route('couple.guests.edit', $guest) }}#lien" class="pill bg-amber-50 text-amber-700 ring-1 ring-amber-500/30" title="Ce lien a peut-être été transféré">
+                                    <a href="{{ $canManage ? route('couple.guests.edit', $guest).'#lien' : route('couple.guests.index', ['filtre' => 'transfere']) }}" class="pill bg-amber-50 text-amber-700 ring-1 ring-amber-500/30" title="Ce lien a peut-être été transféré">
                                         ⚠ Ouverte sur {{ $guest->devicesCount() }} téléphones
                                     </a>
                                 @endif
@@ -251,11 +259,14 @@
                                 x-on:click="navigator.clipboard.writeText(@js($guest->invitation_url)); copied = true; setTimeout(() => copied = false, 1800)">
                             <span x-show="!copied">Lien</span><span x-show="copied" x-cloak>Copié ✓</span>
                         </button>
+                        @if ($canManage)
                         <a href="{{ route('couple.guests.edit', $guest) }}" class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400">Modifier</a>
                         <button type="button" x-on:click="confirmDelete = true" class="rounded-full px-3 py-2.5 text-sm text-clay-700 hover:bg-clay-50" title="Supprimer">
                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.44c-.8.08-1.58.18-2.36.3a.75.75 0 1 0 .22 1.49l.15-.02.84 10.52A2.75 2.75 0 0 0 7.59 19h4.82a2.75 2.75 0 0 0 2.74-2.52l.84-10.52.15.02a.75.75 0 0 0 .22-1.49c-.78-.12-1.57-.22-2.36-.3v-.44A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.67.03 2.5.08v-.33c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.33C8.33 4.03 9.16 4 10 4Z" clip-rule="evenodd"/></svg>
                         </button>
+                        @endif
                     </div>
+                    @if ($canManage)
                     {{-- Confirmation de suppression (sans fenêtre du navigateur). --}}
                     <form method="POST" action="{{ route('couple.guests.destroy', $guest) }}" class="flex flex-wrap items-center gap-2" x-show="confirmDelete" x-cloak>
                         @csrf
@@ -264,6 +275,7 @@
                         <button class="rounded-full bg-clay-500 px-4 py-2 text-sm font-semibold text-white">Supprimer</button>
                         <button type="button" x-on:click="confirmDelete = false" class="rounded-full px-3 py-2 text-sm text-ink-600">Annuler</button>
                     </form>
+                    @endif
                 </article>
             @endforeach
         </div>

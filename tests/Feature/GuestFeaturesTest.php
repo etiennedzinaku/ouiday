@@ -156,7 +156,7 @@ class GuestFeaturesTest extends TestCase
     {
         $guest = $this->guest();
 
-        $this->actingAs($this->wedding->user)->get("/i/{$guest->token}")->assertOk();
+        $this->actingAsTeamOf($this->wedding)->get("/i/{$guest->token}")->assertOk();
 
         $guest->refresh();
         $this->assertSame(0, $guest->devicesCount());
@@ -169,7 +169,7 @@ class GuestFeaturesTest extends TestCase
         $guest->respond(RsvpStatus::Confirme);
         [$oldToken, $oldCode] = [$guest->token, $guest->fresh()->checkin_code];
 
-        $this->actingAs($this->wedding->user)->post("/mon-mariage/invites/{$guest->id}/nouveau-lien")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->post("/mon-mariage/invites/{$guest->id}/nouveau-lien")->assertRedirect();
 
         $guest->refresh();
         $this->assertNotSame($oldToken, $guest->token);
@@ -185,7 +185,7 @@ class GuestFeaturesTest extends TestCase
         $guest = $this->guest();
         $guest->respond(RsvpStatus::Confirme, 2);
 
-        $this->actingAs($this->wedding->user)->post("/mon-mariage/invites/{$guest->id}/nouveau-lien", ['reset_answer' => 1]);
+        $this->actingAsTeamOf($this->wedding)->post("/mon-mariage/invites/{$guest->id}/nouveau-lien", ['reset_answer' => 1]);
 
         $guest->refresh()->load('events');
         $this->assertSame(RsvpStatus::EnAttente, $guest->rsvp_status);
@@ -198,7 +198,7 @@ class GuestFeaturesTest extends TestCase
         $other = Guest::factory()->create();
         $token = $other->token;
 
-        $this->actingAs($this->wedding->user)->post("/mon-mariage/invites/{$other->id}/nouveau-lien")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->post("/mon-mariage/invites/{$other->id}/nouveau-lien")->assertNotFound();
         $this->assertSame($token, $other->fresh()->token);
     }
 
@@ -207,14 +207,14 @@ class GuestFeaturesTest extends TestCase
     public function test_corbeille_restaurer_puis_supprimer_definitivement(): void
     {
         $guest = $this->guest();
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/invites/{$guest->id}");
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/invites/{$guest->id}");
 
-        $this->actingAs($this->wedding->user)->get('/mon-mariage/invites/corbeille')->assertOk()->assertSee('Afi');
-        $this->actingAs($this->wedding->user)->post("/mon-mariage/invites/corbeille/{$guest->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/corbeille')->assertOk()->assertSee('Afi');
+        $this->actingAsTeamOf($this->wedding)->post("/mon-mariage/invites/corbeille/{$guest->id}")->assertRedirect();
         $this->assertNotSoftDeleted($guest);
 
         $guest->delete();
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/invites/corbeille/{$guest->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/invites/corbeille/{$guest->id}")->assertRedirect();
         $this->assertModelMissing($guest);
     }
 
@@ -223,7 +223,7 @@ class GuestFeaturesTest extends TestCase
         $other = Guest::factory()->create();
         $other->delete();
 
-        $this->actingAs($this->wedding->user)->post("/mon-mariage/invites/corbeille/{$other->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->post("/mon-mariage/invites/corbeille/{$other->id}")->assertNotFound();
         $this->assertSoftDeleted($other);
     }
 
@@ -247,13 +247,13 @@ class GuestFeaturesTest extends TestCase
     {
         $guest = $this->guest(['invitation_sent_at' => now()->subWeek()]);
 
-        $this->actingAs($this->wedding->user)->get('/mon-mariage/invites/envoi?groupe=en_attente')
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites/envoi?groupe=en_attente')
             ->assertOk()->assertSee('Petit rappel', false);
 
-        $this->actingAs($this->wedding->user)->postJson("/mon-mariage/invites/{$guest->id}/envoyee?type=relance")->assertOk();
+        $this->actingAsTeamOf($this->wedding)->postJson("/mon-mariage/invites/{$guest->id}/envoyee?type=relance")->assertOk();
         $this->assertNotNull($guest->fresh()->reminder_sent_at);
 
-        $this->actingAs($this->wedding->user)->put('/mon-mariage/invites/message-whatsapp', ['type' => 'relance', 'whatsapp_template' => 'Coucou {nom}, tu viens ? {lien}'])->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->put('/mon-mariage/invites/message-whatsapp', ['type' => 'relance', 'whatsapp_template' => 'Coucou {nom}, tu viens ? {lien}'])->assertRedirect();
         $this->assertSame('Coucou {nom}, tu viens ? {lien}', $this->wedding->fresh()->whatsapp_reminder_template);
     }
 

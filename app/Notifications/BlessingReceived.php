@@ -37,7 +37,7 @@ class BlessingReceived extends Notification
             ->subject($this->headline())
             ->greeting('Une voix pour vous 🎙️')
             ->line($this->headline().'.')
-            ->action('L\'écouter', route('couple.blessings'))
+            ->action('Ouvrir mon espace', route('couple.dashboard'))
             ->salutation('L\'équipe OuiDay');
     }
 

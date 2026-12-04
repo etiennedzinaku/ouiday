@@ -48,7 +48,7 @@ class QuizGameTest extends TestCase
 
     public function test_le_couple_ajoute_une_question_et_les_cases_vides_sont_ignorees(): void
     {
-        $this->actingAs($this->wedding->user)->post('/mon-mariage/jeu/questions', [
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/jeu/questions', [
             'question' => 'Qui a fait le premier pas ?',
             'choices' => ['Kossi', '', 'Ella', ''],
             'correct_choice' => 2,
@@ -62,12 +62,11 @@ class QuizGameTest extends TestCase
 
     public function test_une_question_doit_avoir_deux_reponses_dont_la_bonne(): void
     {
-        $couple = $this->wedding->user;
 
-        $this->actingAs($couple)->post('/mon-mariage/jeu/questions', ['question' => 'Où ?', 'choices' => ['Lomé', '', '', ''], 'correct_choice' => 0])
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/jeu/questions', ['question' => 'Où ?', 'choices' => ['Lomé', '', '', ''], 'correct_choice' => 0])
             ->assertSessionHasErrors(['choices' => 'Proposez au moins deux réponses.']);
 
-        $this->actingAs($couple)->post('/mon-mariage/jeu/questions', ['question' => 'Où ?', 'choices' => ['Lomé', 'Kara', '', ''], 'correct_choice' => 3])
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/jeu/questions', ['question' => 'Où ?', 'choices' => ['Lomé', 'Kara', '', ''], 'correct_choice' => 3])
             ->assertSessionHasErrors(['correct_choice' => 'La bonne réponse doit être une des réponses remplies.']);
 
         $this->assertSame(0, QuizQuestion::count());
@@ -77,10 +76,10 @@ class QuizGameTest extends TestCase
     {
         $foreign = QuizQuestion::factory()->create();
 
-        $this->actingAs($this->wedding->user)
+        $this->actingAsTeamOf($this->wedding)
             ->put("/mon-mariage/jeu/questions/{$foreign->id}", ['question' => 'Piraté', 'choices' => ['a', 'b', '', ''], 'correct_choice' => 0])
             ->assertNotFound();
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/jeu/questions/{$foreign->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/jeu/questions/{$foreign->id}")->assertNotFound();
 
         $this->assertSame('Où se sont-ils rencontrés ?', $foreign->fresh()->question);
     }
@@ -90,7 +89,7 @@ class QuizGameTest extends TestCase
         $first = $this->question(['position' => 1, 'question' => 'Première']);
         $second = $this->question(['position' => 2, 'question' => 'Deuxième']);
 
-        $this->actingAs($this->wedding->user)->patch("/mon-mariage/jeu/questions/{$second->id}/ordre", ['direction' => 'up'])->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->patch("/mon-mariage/jeu/questions/{$second->id}/ordre", ['direction' => 'up'])->assertRedirect();
 
         $this->assertSame(['Deuxième', 'Première'], $this->wedding->quizQuestions()->pluck('question')->all());
     }
@@ -203,7 +202,7 @@ class QuizGameTest extends TestCase
         $this->next();
         $this->answer($guest, $question, 1);
 
-        $this->actingAs($this->wedding->user)->post('/mon-mariage/jeu/remise-a-zero')->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/jeu/remise-a-zero')->assertRedirect();
 
         $this->wedding->refresh();
         $this->assertSame(QuizPhase::Accueil, $this->wedding->quiz_phase);

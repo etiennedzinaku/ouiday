@@ -35,8 +35,8 @@ class SharedLinkSuspected extends Notification
             ->greeting('Un lien circule ?')
             ->line("L'invitation personnelle de {$this->guest->display_name} a été ouverte sur {$this->guest->devicesCount()} téléphones différents.")
             ->line('C\'est parfois normal (un couple qui l\'ouvre chacun de son côté), mais cela peut aussi vouloir dire que le lien a été transféré sur WhatsApp.')
-            ->line('Si vous avez un doute, générez un nouveau lien : l\'ancien lien et l\'ancien QR code ne fonctionneront plus.')
-            ->action('Vérifier cet invité', route('couple.guests.edit', $this->guest))
+            ->line('Si vous avez un doute, écrivez à l\'équipe OuiDay : nous générons un nouveau lien, et l\'ancien lien et l\'ancien QR code ne fonctionneront plus.')
+            ->action('Voir les invitations concernées', route('couple.guests.index', ['filtre' => 'transfere']))
             ->salutation('L\'équipe OuiDay');
     }
 
@@ -50,7 +50,7 @@ class SharedLinkSuspected extends Notification
             'wedding_id' => $this->guest->wedding_id,
             'guest_id' => $this->guest->id,
             'title' => "L'invitation de {$this->guest->display_name} a été ouverte sur {$this->guest->devicesCount()} téléphones",
-            'body' => 'Elle a peut-être été transférée. Vous pouvez générer un nouveau lien.',
+            'body' => 'Elle a peut-être été transférée. En cas de doute, l\'équipe OuiDay peut générer un nouveau lien.',
         ];
     }
 }

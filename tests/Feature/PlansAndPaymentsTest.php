@@ -22,8 +22,8 @@ class PlansAndPaymentsTest extends TestCase
         $wedding = Wedding::factory()->unpaid()->create();
         Guest::factory()->for($wedding)->count(10)->create();
 
-        $this->actingAs($wedding->user)->get('/mon-mariage/invites/ajouter')->assertOk();
-        $this->actingAs($wedding->user)->post('/mon-mariage/invites', ['full_name' => 'Onzième', 'max_companions' => 0])
+        $this->actingAsTeamOf($wedding)->get('/mon-mariage/invites/ajouter')->assertOk();
+        $this->actingAsTeamOf($wedding)->post('/mon-mariage/invites', ['full_name' => 'Onzième', 'max_companions' => 0])
             ->assertRedirect(route('couple.guests.index'));
 
         $this->assertSame(11, $wedding->guests()->count());
@@ -35,7 +35,7 @@ class PlansAndPaymentsTest extends TestCase
         Guest::factory()->for($wedding)->count(9)->create();
         $csv = UploadedFile::fake()->createWithContent('invites.csv', "nom,telephone\nAma Mensah,90000001\nKofi Lawson,90000002\nEsi Ayité,90000003\n");
 
-        $this->actingAs($wedding->user)->post('/mon-mariage/invites/importer', ['file' => $csv])
+        $this->actingAsTeamOf($wedding)->post('/mon-mariage/invites/importer', ['file' => $csv])
             ->assertRedirect()
             ->assertSessionHas('import', fn ($import) => $import['created'] === 3);
 

@@ -12,7 +12,7 @@ class PoliciesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_un_couple_ne_gere_que_ses_propres_invites(): void
+    public function test_un_couple_envoie_a_ses_invites_sans_les_modifier(): void
     {
         $mine = Wedding::factory()->create();
         $other = Wedding::factory()->create();
@@ -21,21 +21,23 @@ class PoliciesTest extends TestCase
 
         $couple = $mine->user;
 
-        $this->assertTrue($couple->can('manageGuests', $mine));
-        $this->assertFalse($couple->can('manageGuests', $other));
-        $this->assertTrue($couple->can('update', $myGuest));
-        $this->assertFalse($couple->can('update', $otherGuest));
-        $this->assertFalse($couple->can('delete', $otherGuest));
+        $this->assertTrue($couple->can('sendInvitations', $mine));
+        $this->assertFalse($couple->can('sendInvitations', $other));
+        $this->assertTrue($couple->can('view', $myGuest));
+        $this->assertFalse($couple->can('view', $otherGuest));
+        $this->assertFalse($couple->can('manageGuests', $mine));
+        $this->assertFalse($couple->can('update', $myGuest));
+        $this->assertFalse($couple->can('delete', $myGuest));
     }
 
-    public function test_le_couple_modifie_son_invitation_mais_n_administre_pas(): void
+    public function test_le_couple_consulte_son_mariage_sans_le_modifier(): void
     {
         $wedding = Wedding::factory()->create();
         $other = Wedding::factory()->create();
 
         $this->assertTrue($wedding->user->can('view', $wedding));
-        $this->assertTrue($wedding->user->can('update', $wedding));
-        $this->assertFalse($wedding->user->can('update', $other));
+        $this->assertFalse($wedding->user->can('view', $other));
+        $this->assertFalse($wedding->user->can('update', $wedding));
         $this->assertFalse($wedding->user->can('administer', $wedding));
         $this->assertFalse($wedding->user->can('manageCoupleAccount', $wedding));
         $this->assertFalse($wedding->user->can('create', Wedding::class));

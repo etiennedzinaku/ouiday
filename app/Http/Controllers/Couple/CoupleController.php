@@ -11,11 +11,26 @@ use Illuminate\Http\Request;
 
 /**
  * Base des contrôleurs de l'espace de gestion : chaque action porte sur le
- * mariage du couple connecté (ou celui choisi par l'organisateur), jamais
- * sur celui d'un autre.
+ * mariage du couple connecté (ou celui choisi par l'organisateur ou l'admin),
+ * jamais sur celui d'un autre.
  */
 abstract class CoupleController extends Controller
 {
+    /**
+     * Les seules pages ouvertes au couple : sa liste d'invités, l'envoi des
+     * invitations sur WhatsApp et les messages reçus. Tout le reste est
+     * préparé par l'équipe (ou l'organisateur).
+     *
+     * @var list<string>
+     */
+    public const SENDING_ROUTES = [
+        'couple.guests.index',
+        'couple.guests.send',
+        'couple.guests.whatsapp',
+        'couple.guests.sent',
+        'couple.messages',
+    ];
+
     protected function wedding(Request $request): Wedding
     {
         $wedding = CurrentWedding::for($request);
@@ -31,7 +46,7 @@ abstract class CoupleController extends Controller
         }
 
         abort_unless($wedding, 404, 'Votre mariage n\'est pas encore configuré.');
-        $this->authorize('manageGuests', $wedding);
+        $this->authorize($request->routeIs(self::SENDING_ROUTES) ? 'sendInvitations' : 'manageGuests', $wedding);
 
         return $wedding;
     }

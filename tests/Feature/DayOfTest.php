@@ -121,25 +121,24 @@ class DayOfTest extends TestCase
 
     public function test_plan_de_tables_creer_placer_renommer_supprimer(): void
     {
-        $couple = $this->wedding->user;
         $guest = $this->confirmedGuest(['display_name' => 'Afi']);
 
-        $table = $this->actingAs($couple)->postJson('/mon-mariage/tables', ['name' => 'Baobab', 'capacity' => 8, 'shape' => 'round'])
+        $table = $this->actingAsTeamOf($this->wedding)->postJson('/mon-mariage/tables', ['name' => 'Baobab', 'capacity' => 8, 'shape' => 'round'])
             ->assertCreated()->json('table');
 
-        $this->actingAs($couple)->patchJson("/mon-mariage/tables/invites/{$guest->id}", ['table_id' => $table['id']])->assertOk();
+        $this->actingAsTeamOf($this->wedding)->patchJson("/mon-mariage/tables/invites/{$guest->id}", ['table_id' => $table['id']])->assertOk();
         $this->assertSame('Baobab', $guest->fresh()->table_name);
 
-        $this->actingAs($couple)->putJson("/mon-mariage/tables/{$table['id']}", ['name' => 'Iroko', 'capacity' => 8, 'shape' => 'round', 'location_hint' => 'À gauche de l\'estrade'])->assertOk();
+        $this->actingAsTeamOf($this->wedding)->putJson("/mon-mariage/tables/{$table['id']}", ['name' => 'Iroko', 'capacity' => 8, 'shape' => 'round', 'location_hint' => 'À gauche de l\'estrade'])->assertOk();
         $this->assertSame('Iroko', $guest->fresh()->table_name);
 
         // L'invité voit sa table et le repère sur son invitation.
         $this->get("/i/{$guest->token}")->assertSee('Iroko')->assertSee('À gauche de l\'estrade');
 
-        $this->actingAs($couple)->patchJson("/mon-mariage/tables/{$table['id']}/position", ['pos_x' => 120, 'pos_y' => 640])->assertOk();
+        $this->actingAsTeamOf($this->wedding)->patchJson("/mon-mariage/tables/{$table['id']}/position", ['pos_x' => 120, 'pos_y' => 640])->assertOk();
         $this->assertSame(640, SeatingTable::find($table['id'])->pos_y);
 
-        $this->actingAs($couple)->deleteJson("/mon-mariage/tables/{$table['id']}")->assertOk();
+        $this->actingAsTeamOf($this->wedding)->deleteJson("/mon-mariage/tables/{$table['id']}")->assertOk();
         $this->assertNull($guest->fresh()->table_name);
     }
 
@@ -147,7 +146,7 @@ class DayOfTest extends TestCase
     {
         Guest::factory()->for($this->wedding)->create(['table_name' => 'Table 3']);
 
-        $this->actingAs($this->wedding->user)->get('/mon-mariage/tables')->assertOk()->assertSee('Table 3');
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/tables')->assertOk()->assertSee('Table 3');
         $this->assertTrue($this->wedding->seatingTables()->where('name', 'Table 3')->exists());
     }
 
@@ -155,8 +154,8 @@ class DayOfTest extends TestCase
     {
         $foreign = SeatingTable::factory()->create();
 
-        $this->actingAs($this->wedding->user)->deleteJson("/mon-mariage/tables/{$foreign->id}")->assertNotFound();
-        $this->actingAs($this->wedding->user)->postJson('/mon-mariage/tables', ['name' => '', 'capacity' => 8, 'shape' => 'round'])->assertUnprocessable();
+        $this->actingAsTeamOf($this->wedding)->deleteJson("/mon-mariage/tables/{$foreign->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->postJson('/mon-mariage/tables', ['name' => '', 'capacity' => 8, 'shape' => 'round'])->assertUnprocessable();
         $this->assertModelExists($foreign);
     }
 
@@ -207,13 +206,13 @@ class DayOfTest extends TestCase
         $kept = WeddingPhoto::factory()->for($this->wedding)->create(['uploader_name' => 'Belle photo']);
         $foreign = WeddingPhoto::factory()->create();
 
-        $this->actingAs($this->wedding->user)->patch("/mon-mariage/album/{$hidden->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->patch("/mon-mariage/album/{$hidden->id}")->assertRedirect();
         $this->get("/album/{$this->wedding->album_key}")->assertSee('Belle photo')->assertDontSee('Photo gênante');
 
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/album/{$kept->id}")->assertRedirect();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/album/{$kept->id}")->assertRedirect();
         $this->assertModelMissing($kept);
 
-        $this->actingAs($this->wedding->user)->delete("/mon-mariage/album/{$foreign->id}")->assertNotFound();
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/album/{$foreign->id}")->assertNotFound();
     }
 
     /* ---------------- Jour J en direct ---------------- */
@@ -224,7 +223,7 @@ class DayOfTest extends TestCase
         $guest->checkIn();
         $this->confirmedGuest(['table_name' => 'Baobab'], 0);
 
-        $this->actingAs($this->wedding->user)->getJson('/mon-mariage/jour-j/donnees')
+        $this->actingAsTeamOf($this->wedding)->getJson('/mon-mariage/jour-j/donnees')
             ->assertOk()
             ->assertJsonPath('stats.people_in', 2)
             ->assertJsonPath('arrivals.0.name', 'Afi')
