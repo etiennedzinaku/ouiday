@@ -9,7 +9,13 @@
     - .pop : petits ornements qui éclosent après le tracé.
 --}}
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+/*
+ | Rien ne doit dépasser sur les côtés, même pendant les animations
+ | d'entrée (les cartes arrivent de 48px) : sinon, sur iPhone, la page
+ | glisse de gauche à droite sous le doigt. « clip » ne crée pas de zone
+ | de défilement, le défilement de la page reste celui du navigateur.
+ */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: clip; }
 body {
     margin: 0;
     min-height: 100vh;
@@ -21,6 +27,7 @@ body {
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    overflow-x: clip;
     /* Chiffres alignés (certaines polices dessinent un 9 qui descend). */
     font-variant-numeric: lining-nums;
 }
@@ -68,6 +75,7 @@ p { margin: 0; }
 @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes pulse { 50% { opacity: .45; } }
+@keyframes hintPulse { 50% { opacity: .7; } }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes bob { 50% { transform: translateY(6px); } }
@@ -133,7 +141,7 @@ p { margin: 0; }
     transition: transform .35s ease, opacity .35s ease;
 }
 .env-seal::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 1px dashed rgba(58,42,8,.35); }
-.envelope-screen .hint { margin-top: 34px; font-family: var(--font-title); font-size: .72rem; letter-spacing: .25em; text-transform: uppercase; color: var(--accent); animation: pulse 2s ease-in-out infinite; }
+.envelope-screen .hint { margin-top: 34px; font-family: var(--font-title); font-size: .8rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); animation: hintPulse 2.4s ease-in-out infinite; }
 .envelope.is-open { animation: none; }
 .envelope.is-open .env-seal { transform: scale(1.3); opacity: 0; }
 .envelope.is-open .env-flap { transform: rotateX(180deg); z-index: 1; }

@@ -58,7 +58,7 @@ body.s-papeterie { background: var(--grain), linear-gradient(180deg, var(--bg) 0
 .pap-greeting { font-style: italic; font-size: 1.1rem; color: var(--accent-dark); }
 .pap-for { margin-top: 10px; font-family: var(--font-title); font-weight: 600; font-size: .66rem; letter-spacing: .34em; text-transform: uppercase; color: var(--ink-soft); }
 .pap-guest { margin-top: 6px; font-family: var(--font-script); font-size: clamp(2.2rem, 10vw, 2.9rem); line-height: 1.15; color: var(--title); text-wrap: balance; }
-.pap-hint { position: absolute; z-index: 4; left: 0; right: 0; bottom: max(9%, 54px); font-family: var(--font-title); font-weight: 600; font-size: .64rem; letter-spacing: .36em; text-transform: uppercase; color: var(--accent-dark); animation: pulse 3s ease-in-out infinite; transition: opacity .4s; }
+.pap-hint { position: absolute; z-index: 4; left: 0; right: 0; bottom: max(9%, 54px); font-family: var(--font-title); font-weight: 600; font-size: .74rem; letter-spacing: .3em; text-transform: uppercase; color: var(--accent-dark); animation: hintPulse 3s ease-in-out infinite; transition: opacity .4s; }
 
 .pap-seal {
     position: absolute; z-index: 5; left: 50%; top: 54%; width: 112px; height: 112px; margin: -56px 0 0 -56px;
