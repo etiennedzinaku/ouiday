@@ -26,7 +26,7 @@
             ['Formules payées', $totals['paid']],
             ['Encaissé (FCFA)', number_format($totals['revenue'], 0, ',', ' ')],
             ['Organisateurs', $totals['organizers']],
-            ['En essai', $totals['trial']],
+            ['Invitations ouvertes', $totals['opened']],
         ] as [$label, $value])
             <div class="card p-5 sm:p-6">
                 <p class="eyebrow">{{ $label }}</p>
@@ -71,9 +71,11 @@
                             {{ $wedding->user?->email ?? 'Pas encore de compte couple' }}
                             @if ($wedding->organizer) · organisé par {{ $wedding->organizer->name }} @endif
                         </p>
-                        <p class="mt-2 flex flex-wrap gap-2 text-xs">
-                            <span @class(['pill', 'bg-gold-100 text-gold-700' => $wedding->isPaid(), 'bg-amber-50 text-amber-700' => ! $wedding->isPaid()])>{{ $wedding->isPaid() ? $wedding->plan->label() : 'Essai' }}</span>
-                        </p>
+                        @if ($wedding->isPaid())
+                            <p class="mt-2 flex flex-wrap gap-2 text-xs">
+                                <span class="pill bg-gold-100 text-gold-700">{{ $wedding->plan->label() }}</span>
+                            </p>
+                        @endif
                     </div>
                 </a>
 
@@ -98,6 +100,10 @@
                                 title="{{ $wedding->is_active ? 'Désactiver l\'invitation' : 'Remettre en ligne' }}">
                             {{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}
                         </button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
+                        @csrf
+                        <button class="rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-ivory-50 hover:bg-ink-800">Invités</button>
                     </form>
                     <a href="{{ route('weddings.edit', $wedding) }}" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer</a>
                 </div>

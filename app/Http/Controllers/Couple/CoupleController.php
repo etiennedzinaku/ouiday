@@ -25,6 +25,11 @@ abstract class CoupleController extends Controller
             throw new HttpResponseException(redirect()->route('organizer.dashboard'));
         }
 
+        // Admin qui n'a pas encore choisi de mariage : retour à la liste.
+        if (! $wedding && $request->user()->isAdmin()) {
+            throw new HttpResponseException(redirect()->route('admin.dashboard'));
+        }
+
         abort_unless($wedding, 404, 'Votre mariage n\'est pas encore configuré.');
         $this->authorize('manageGuests', $wedding);
 

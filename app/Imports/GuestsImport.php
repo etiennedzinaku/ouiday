@@ -26,9 +26,6 @@ class GuestsImport implements ToCollection, WithHeadingRow
 
     public int $skipped = 0;
 
-    /** Lignes non importées car la formule est complète. */
-    public int $overLimit = 0;
-
     /** @var array<int, string> erreurs lisibles, par ligne */
     public array $errors = [];
 
@@ -42,10 +39,7 @@ class GuestsImport implements ToCollection, WithHeadingRow
         $existingPhones = $this->wedding->guests()->whereNotNull('phone')->pluck('phone')->flip();
         $existingNames = $this->wedding->guests()->pluck('full_name')->map(fn ($n) => Str::lower(trim($n)))->flip();
 
-        // Places restantes dans la formule (null = illimité).
-        $remaining = $this->wedding->remainingGuestSlots();
-
-        DB::transaction(function () use ($rows, $existingPhones, $existingNames, &$remaining) {
+        DB::transaction(function () use ($rows, $existingPhones, $existingNames) {
             foreach ($rows as $index => $row) {
                 $line = $index + 2; // +1 pour l'en-tête, +1 car Excel commence à 1
                 $row = $this->normalizeKeys($row->toArray());
@@ -84,12 +78,6 @@ class GuestsImport implements ToCollection, WithHeadingRow
                     continue;
                 }
 
-                if ($remaining === 0) {
-                    $this->overLimit++;
-
-                    continue;
-                }
-
                 $guest = $this->wedding->guests()->create([
                     'full_name' => Str::limit($fullName, 150, ''),
                     'display_name' => Str::limit(trim((string) ($row['nom_affiche'] ?? '')) ?: $fullName, 150, ''),
@@ -104,10 +92,6 @@ class GuestsImport implements ToCollection, WithHeadingRow
                 }
                 $existingNames[Str::lower($fullName)] = true;
                 $this->created++;
-
-                if ($remaining !== null) {
-                    $remaining--;
-                }
             }
         });
     }

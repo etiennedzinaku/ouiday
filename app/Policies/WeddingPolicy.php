@@ -31,7 +31,7 @@ class WeddingPolicy
         return $this->manages($user, $wedding);
     }
 
-    /** Créer un mariage depuis son espace : les organisateurs (les couples passent par l'inscription). */
+    /** Créer un mariage depuis son espace : les organisateurs (l'admin passe par before()). */
     public function create(User $user): bool
     {
         return $user->isOrganizer();

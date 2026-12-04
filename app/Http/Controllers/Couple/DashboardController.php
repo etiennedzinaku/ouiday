@@ -22,6 +22,11 @@ class DashboardController extends CoupleController
             return redirect()->route('organizer.dashboard');
         }
 
+        // Admin : choisir d'abord un mariage dans la liste.
+        if (! $wedding && $request->user()->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         // Compte couple créé mais mariage pas encore rattaché par l'admin.
         if (! $wedding) {
             return view('couple.no-wedding');

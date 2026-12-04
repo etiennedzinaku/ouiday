@@ -70,9 +70,6 @@ return [
         ],
     ],
 
-    // Version d'essai (avant paiement) : tout est disponible, avec ce nombre d'invitations au plus.
-    'trial_max_guests' => (int) env('OUIDAY_TRIAL_MAX_GUESTS', 10),
-
     // Corbeille des invités : suppression définitive après ce nombre de jours.
     'trash_days' => 30,
 

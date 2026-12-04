@@ -45,7 +45,7 @@
         ['Comment éviter les personnes non invitées le jour J ?', 'Chaque invité confirmé reçoit un billet avec un QR code unique, qui indique le nombre de personnes attendues. À l\'entrée, votre équipe le scanne avec un simple téléphone : écran vert, la personne entre ; écran rouge, le billet est invalide ou déjà utilisé.'],
         ['Et les invités qui n\'ont pas de smartphone ?', 'Le lien fonctionne aussi par SMS, sur n\'importe quel navigateur. Une fois sa présence confirmée, l\'invité peut aussi télécharger son invitation en PDF, avec son billet, à imprimer.'],
         ['Peut-on modifier l\'invitation après l\'avoir envoyée ?', 'Oui. Une heure qui change, une nouvelle photo, un lieu précisé : la modification apparaît immédiatement, et le lien envoyé à vos invités reste le même.'],
-        ['Combien ça coûte, et comment payer ?', 'Vous créez votre invitation gratuitement et l\'essayez avec '.config('ouiday.trial_max_guests').' invités. Quand vous êtes prêts, vous nous écrivez sur WhatsApp : nous activons votre formule dès réception du paiement, réglé une seule fois. Pas d\'abonnement.'],
+        ['Combien ça coûte, et comment payer ?', 'Vous choisissez votre formule et nous écrivez sur WhatsApp. Vous la réglez directement auprès de nous, une seule fois : pas d\'abonnement. Nous préparons votre invitation et vous remettons votre accès pour l\'envoyer à vos invités.'],
         ['Et si notre invitation est transférée à d\'autres personnes ?', 'Chaque lien est personnel. Si une invitation est ouverte sur plusieurs téléphones, vous êtes prévenus et pouvez créer un nouveau lien en un geste : l\'ancien lien et l\'ancien billet ne fonctionnent plus.'],
         ['Et s\'il n\'y a pas de réseau dans la salle ?', 'L\'accueil continue de fonctionner : la liste des invités est gardée sur le téléphone, les entrées sont vérifiées sur place et envoyées dès que le réseau revient.'],
         ['Nos proches à l\'étranger peuvent-ils suivre la cérémonie ?', 'Oui. Ajoutez votre lien Zoom ou YouTube à un moment du programme, même le matin du jour J : un bouton « Suivre en direct » apparaît dans l\'invitation de vos invités, sans rien leur renvoyer.'],
@@ -112,7 +112,7 @@
                     @else
                         <a href="{{ route('login') }}" class="hidden rounded-full px-4 py-2 text-sm font-semibold text-ivory-100 transition hover:text-gold-200 sm:inline-flex">Se connecter</a>
                     @endauth
-                    <a href="{{ route('signup') }}" class="hidden rounded-full bg-gradient-to-r from-gold-300 to-gold-500 px-5 py-2.5 text-sm font-semibold text-ink-900 shadow-lg shadow-gold-500/20 transition hover:brightness-110 sm:inline-flex">Créer mon invitation</a>
+                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="hidden rounded-full bg-gradient-to-r from-gold-300 to-gold-500 px-5 py-2.5 text-sm font-semibold text-ink-900 shadow-lg shadow-gold-500/20 transition hover:brightness-110 sm:inline-flex">Créer mon invitation</a>
                     <button type="button" @click="open = !open" :aria-expanded="open" aria-label="Menu" class="flex h-10 w-10 items-center justify-center rounded-full text-ivory-50 lg:hidden">
                         <svg x-show="!open" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h10"/></svg>
                         <svg x-show="open" x-cloak class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
@@ -127,7 +127,7 @@
                 @endforeach
                 <div class="mt-5 grid grid-cols-2 gap-3">
                     <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="rounded-full border border-ivory-50/20 py-3 text-center text-sm font-semibold text-ivory-50">{{ auth()->check() ? 'Mon espace' : 'Se connecter' }}</a>
-                    <a href="{{ route('signup') }}" class="rounded-full bg-gradient-to-r from-gold-300 to-gold-500 py-3 text-center text-sm font-semibold text-ink-900">Créer mon invitation</a>
+                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="rounded-full bg-gradient-to-r from-gold-300 to-gold-500 py-3 text-center text-sm font-semibold text-ink-900">Créer mon invitation</a>
                 </div>
             </nav>
         </header>
@@ -154,8 +154,8 @@
                     </p>
 
                     <div class="mt-10 flex flex-col gap-3 sm:flex-row">
-                        <a href="{{ route('signup') }}" class="group inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
-                            Créer mon invitation gratuitement
+                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="group inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
+                            Créer mon invitation
                             <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
                         </a>
                         <a href="{{ $demoUrl }}" class="group inline-flex items-center justify-center gap-2 rounded-full border border-ivory-50/20 px-7 py-4 text-base font-semibold text-ivory-50 transition hover:border-gold-300 hover:text-gold-200">
@@ -165,7 +165,7 @@
                     </div>
 
                     <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ivory-200/75">
-                        @foreach (['Essai gratuit, sans carte', 'Accompagnement sur WhatsApp', 'Billet QR code à l\'entrée'] as $point)
+                        @foreach (['Préparée pour vous, clé en main', 'Accompagnement sur WhatsApp', 'Billet QR code à l\'entrée'] as $point)
                             <li class="flex items-center gap-2">
                                 <svg class="h-4 w-4 text-gold-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
                                 {{ $point }}
@@ -556,7 +556,7 @@
             <div class="reveal mx-auto max-w-3xl text-center">
                 <p class="eyebrow">Tarifs</p>
                 <h2 class="mt-4 font-serif text-4xl font-medium leading-tight text-ink-900 sm:text-[3.4rem]">Un prix clair, <span class="italic text-gold-600">payé une seule fois</span></h2>
-                <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Créez et essayez votre invitation gratuitement. Choisissez votre formule quand vous êtes prêts : nous l'activons dès réception du paiement.</p>
+                <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Choisissez votre formule et écrivez-nous sur WhatsApp : nous préparons votre invitation avec vous, puis vous l'envoyez à vos invités.</p>
             </div>
 
             <div class="mt-16 grid gap-6 lg:grid-cols-3">
@@ -580,18 +580,17 @@
                                 </li>
                             @endforeach
                         </ul>
-                        <a href="{{ route('signup', ['formule' => $plan->value]) }}" @class([
+                        <a href="https://wa.me/{{ config('ouiday.contact_whatsapp') }}?text={{ rawurlencode("Bonjour OuiDay ! Je souhaite la formule {$plan->label()} pour mon invitation de mariage.") }}" target="_blank" rel="noopener" @class([
                             'mt-10 inline-flex items-center justify-center rounded-full px-6 py-3.5 text-sm font-semibold transition',
                             'bg-gradient-to-r from-gold-300 to-gold-500 text-ink-900 hover:brightness-110' => $plan->isHighlighted(),
                             'bg-ink-900 text-ivory-50 hover:bg-ink-800' => ! $plan->isHighlighted(),
-                        ])>Commencer gratuitement</a>
+                        ])>Choisir {{ $plan->label() }}</a>
                     </article>
                 @endforeach
             </div>
 
             <p class="reveal mt-10 text-center text-sm text-ink-500">
-                Organisateur de mariages ? <a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Créez votre espace pro</a>
-                · Une question ? <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Écrivez-nous sur WhatsApp</a>
+                Une question ? <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Écrivez-nous sur WhatsApp</a>
             </p>
         </section>
 
@@ -626,10 +625,10 @@
 
                 <x-application-logo class="relative mx-auto h-12 w-auto text-gold-300" />
                 <h2 class="relative mx-auto mt-6 max-w-3xl font-serif text-4xl font-medium leading-tight sm:text-6xl">Fini les cartes imprimées <span class="lp-gold-text italic">et les surprises</span> le&nbsp;jour&nbsp;J</h2>
-                <p class="relative mx-auto mt-6 max-w-xl text-lg text-ivory-200/75">Créez votre invitation en quelques minutes et essayez-la gratuitement. Besoin d'aide ? Nous la préparons avec vous sur WhatsApp.</p>
+                <p class="relative mx-auto mt-6 max-w-xl text-lg text-ivory-200/75">Écrivez-nous sur WhatsApp : nous préparons votre invitation avec vous, et vous l'envoyez à vos invités en quelques minutes.</p>
                 <div class="relative mt-10 flex flex-col justify-center gap-3 sm:flex-row">
-                    <a href="{{ route('signup') }}" class="inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-8 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
-                        Créer mon invitation
+                    <a href="{{ $demoUrl }}" class="inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-8 py-4 text-base font-semibold text-ink-900 shadow-xl shadow-gold-500/25 transition hover:brightness-110">
+                        Voir une invitation
                     </a>
                     <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2.5 rounded-full border border-ivory-50/20 px-8 py-4 text-base font-semibold text-ivory-50 transition hover:border-gold-300 hover:text-gold-200">
                         @include('partials.whatsapp-icon', ['class' => 'h-5 w-5'])
@@ -661,7 +660,6 @@
                     <ul class="mt-4 space-y-2.5 text-sm text-ink-600">
                         <li><a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="transition hover:text-gold-700">WhatsApp</a></li>
                         <li><a href="{{ route('login') }}" class="transition hover:text-gold-700">Espace des mariés</a></li>
-                        <li><a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="transition hover:text-gold-700">Espace organisateurs</a></li>
                         <li>Lomé, Togo</li>
                     </ul>
                 </div>

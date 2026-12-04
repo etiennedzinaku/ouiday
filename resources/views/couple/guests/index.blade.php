@@ -61,12 +61,6 @@
                 @if ($import['skipped']) · {{ $import['skipped'] }} doublon(s) ignoré(s) @endif
                 @if ($import['error_count']) · <span class="text-clay-700">{{ $import['error_count'] }} ligne(s) en erreur</span> @endif
             </p>
-            @if ($import['over_limit'] ?? 0)
-                <p class="mt-2 text-sm text-amber-700">
-                    {{ $import['over_limit'] }} invité(s) non importé(s) : votre formule est complète.
-                    <a href="{{ route('couple.plan') }}" class="font-semibold underline-offset-4 hover:underline">Choisir une formule supérieure</a>, puis réimportez le fichier (les invités déjà présents seront ignorés).
-                </p>
-            @endif
             @if ($import['errors'])
                 <ul class="mt-3 space-y-1 text-sm text-clay-700">
                     @foreach ($import['errors'] as $error)
@@ -76,8 +70,6 @@
             @endif
         </div>
     @endif
-
-    @include('couple.partials.plan-banner')
 
     {{-- Messages WhatsApp personnalisables : invitation, relance, remerciement. --}}
     @php

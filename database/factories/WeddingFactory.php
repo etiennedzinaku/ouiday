@@ -32,8 +32,8 @@ class WeddingFactory extends Factory
         ];
     }
 
-    /** Version d'essai : aucune formule payée. */
-    public function trial(): static
+    /** Aucune formule enregistrée par l'admin. */
+    public function unpaid(): static
     {
         return $this->state(fn () => ['plan' => null, 'paid_at' => null]);
     }

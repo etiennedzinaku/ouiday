@@ -19,18 +19,16 @@
         ['label' => 'Album photo', 'route' => 'couple.album', 'active' => 'couple.album*'],
         ['label' => 'Bénédictions vocales', 'route' => 'couple.blessings', 'active' => 'couple.blessings*'],
         ['label' => 'Jeu des mariés', 'route' => 'couple.quiz', 'active' => 'couple.quiz*'],
-        ['label' => 'Ma formule', 'route' => 'couple.plan', 'active' => 'couple.plan*'],
     ] : [];
 
+    // Admin et organisateur : leur liste, puis le mariage qu'ils gèrent en ce moment.
     $links = match (true) {
-        $user->isAdmin() => [['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => 'admin.*']],
+        $user->isAdmin() => [['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => 'admin.*'], ...array_slice($weddingLinks, 0, 4)],
         $user->isOrganizer() => [['label' => 'Mes mariages', 'route' => 'organizer.dashboard', 'active' => 'organizer.*'], ...array_slice($weddingLinks, 0, 4)],
         default => $current ? $weddingLinks : [['label' => 'Mon mariage', 'route' => 'couple.dashboard', 'active' => 'couple.dashboard']],
     };
 
-    if ($user->isAdmin()) {
-        $moreLinks = [];
-    } elseif ($user->isOrganizer() && $current) {
+    if (($user->isAdmin() || $user->isOrganizer()) && $current) {
         array_unshift($moreLinks, $weddingLinks[4]);
     }
 

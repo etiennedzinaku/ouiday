@@ -2,78 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class SignupAndOrganizerTest extends TestCase
+class OrganizerTest extends TestCase
 {
     use RefreshDatabase;
-
-    private function signupData(array $overrides = []): array
-    {
-        return array_merge([
-            'type' => 'couple',
-            'name' => 'Kossi & Ella',
-            'email' => 'kossi@example.com',
-            'phone' => '90 12 34 56',
-            'password' => 'motdepasse1',
-            'password_confirmation' => 'motdepasse1',
-            'groom_name' => 'Kossi',
-            'bride_name' => 'Ella',
-            'wedding_date' => now()->addMonths(4)->format('Y-m-d'),
-            'theme' => 'royal_kente',
-        ], $overrides);
-    }
-
-    /* ---------------- Inscription ---------------- */
-
-    public function test_un_couple_cree_son_compte_et_son_invitation_en_essai(): void
-    {
-        $this->get('/inscription')->assertOk()->assertSee('Créer mon invitation');
-
-        $response = $this->post('/inscription', $this->signupData());
-
-        $user = User::firstWhere('email', 'kossi@example.com');
-        $this->assertSame(UserRole::Couple, $user->role);
-        $this->assertSame('+22890123456', $user->phone);
-        $this->assertAuthenticatedAs($user);
-
-        $wedding = $user->wedding;
-        $this->assertSame('Kossi & Ella', $wedding->couple_names);
-        $this->assertFalse($wedding->isPaid());
-        $this->assertSame(10, $wedding->maxGuests());
-        $response->assertRedirect(route('weddings.edit', $wedding));
-
-        $this->get("/mariages/{$wedding->id}")->assertOk();
-    }
-
-    public function test_un_organisateur_cree_son_espace_sans_mariage(): void
-    {
-        $this->post('/inscription', $this->signupData(['type' => 'organisateur', 'name' => 'Élégance Events', 'groom_name' => '', 'bride_name' => '']))
-            ->assertRedirect(route('organizer.dashboard'));
-
-        $user = User::firstWhere('email', 'kossi@example.com');
-        $this->assertSame(UserRole::Organisateur, $user->role);
-        $this->assertSame(0, Wedding::count());
-    }
-
-    public function test_l_inscription_refuse_une_adresse_deja_utilisee(): void
-    {
-        User::factory()->create(['email' => 'kossi@example.com']);
-
-        $this->post('/inscription', $this->signupData())->assertSessionHasErrors('email');
-        $this->assertSame(0, Wedding::count());
-    }
-
-    public function test_un_couple_ne_peut_pas_s_inscrire_sans_les_infos_du_mariage(): void
-    {
-        $this->post('/inscription', $this->signupData(['groom_name' => '', 'wedding_date' => '']))
-            ->assertSessionHasErrors(['groom_name', 'wedding_date']);
-        $this->assertGuest();
-    }
 
     /* ---------------- Organisateur ---------------- */
 

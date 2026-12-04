@@ -52,10 +52,6 @@ class GuestController extends CoupleController
     {
         $wedding = $this->wedding($request);
 
-        if ($wedding->remainingGuestSlots() === 0) {
-            return $this->limitReached();
-        }
-
         return view('couple.guests.form', [
             'wedding' => $wedding,
             'guest' => new Guest(['max_companions' => 0]),
@@ -67,10 +63,6 @@ class GuestController extends CoupleController
     public function store(GuestRequest $request): RedirectResponse
     {
         $wedding = $this->wedding($request);
-
-        if ($wedding->remainingGuestSlots() === 0) {
-            return $this->limitReached();
-        }
 
         $guest = $wedding->guests()->create($request->safe()->except('events'));
         $guest->events()->sync($request->validated('events', []));
@@ -197,11 +189,5 @@ class GuestController extends CoupleController
         $request->validate(['type' => ['nullable', Rule::in(WhatsAppMessage::KINDS)]]);
 
         return $request->input('type', WhatsAppMessage::INVITATION);
-    }
-
-    private function limitReached(): RedirectResponse
-    {
-        return redirect()->route('couple.plan')
-            ->with('status', 'Vous avez atteint le nombre d\'invitations de votre formule. Écrivez-nous sur WhatsApp pour passer à une formule supérieure.');
     }
 }

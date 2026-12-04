@@ -27,7 +27,7 @@
                 <div class="card px-6 py-12 text-center">
                     <x-application-logo class="mx-auto h-12 w-auto text-gold-300" />
                     <p class="mt-5 font-serif text-2xl text-ink-900">Aucun mariage pour l'instant</p>
-                    <p class="mt-2 text-ink-500">Créez le premier ci-dessous : il démarre en version d'essai.</p>
+                    <p class="mt-2 text-ink-500">Créez le premier ci-dessous.</p>
                 </div>
             @else
                 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -55,9 +55,9 @@
                             </div>
 
                             <p class="mt-4 flex flex-wrap gap-2 text-xs">
-                                <span @class(['pill', 'bg-sage-50 text-sage-700' => $wedding->isPaid(), 'bg-amber-50 text-amber-700' => ! $wedding->isPaid()])>
-                                    {{ $wedding->isPaid() ? 'Formule '.$wedding->plan->label() : 'Version d\'essai' }}
-                                </span>
+                                @if ($wedding->isPaid())
+                                    <span class="pill bg-sage-50 text-sage-700">Formule {{ $wedding->plan->label() }}</span>
+                                @endif
                                 <span class="pill bg-ivory-100 text-ink-600">{{ $wedding->user ? 'Couple connecté' : 'Pas encore de compte couple' }}</span>
                             </p>
 
@@ -81,7 +81,7 @@
         <form method="POST" action="{{ route('organizer.weddings.store') }}" class="card space-y-8 p-6 sm:p-10">
             @csrf
             @include('weddings.partials.setup-fields')
-            <p class="text-sm text-ink-500">Le mariage démarre en version d'essai ({{ config('ouiday.trial_max_guests') }} invitations). Vous pourrez créer le compte du couple depuis sa fiche, pour qu'il suive ses réponses.</p>
+            <p class="text-sm text-ink-500">Vous pourrez créer le compte du couple depuis sa fiche, pour qu'il suive ses réponses.</p>
             <x-primary-button class="w-full py-4 text-base sm:w-auto">Créer le mariage</x-primary-button>
         </form>
     </section>

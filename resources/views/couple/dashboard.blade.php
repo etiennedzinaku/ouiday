@@ -11,8 +11,6 @@
         <div class="mb-6 rounded-2xl bg-sage-50 px-5 py-4 text-sm font-medium text-sage-700">{{ session('status') }}</div>
     @endif
 
-    @include('couple.partials.plan-banner')
-
     {{-- Alertes : liens transférés. --}}
     @if ($sharedAlerts > 0)
         <a href="{{ route('couple.guests.index', ['filtre' => 'transfere']) }}" class="mb-6 flex items-center justify-between gap-4 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-700 ring-1 ring-amber-500/20 transition hover:ring-amber-500/50">

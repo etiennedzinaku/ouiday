@@ -15,7 +15,7 @@ class PaymentFactory extends Factory
     public function definition(): array
     {
         return [
-            'wedding_id' => Wedding::factory()->trial(),
+            'wedding_id' => Wedding::factory()->unpaid(),
             'plan' => WeddingPlan::Premium,
             'amount' => WeddingPlan::Premium->price(),
             'currency' => 'XOF',

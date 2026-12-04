@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
  * Le mariage sur lequel travaille le compte connecté dans l'espace de gestion
  * (/mon-mariage) :
  * - pour un couple, son mariage ;
- * - pour un organisateur, celui qu'il a choisi dans sa liste (gardé en session).
+ * - pour un organisateur, celui qu'il a choisi dans sa liste (gardé en session) ;
+ * - pour l'admin, celui qu'il gère à la place du couple (gardé en session).
  */
 class CurrentWedding
 {
@@ -32,6 +33,9 @@ class CurrentWedding
             $user->isOrganizer() => ($id = $request->session()->get(self::SESSION_KEY))
                 ? $user->organizedWeddings()->find($id)
                 : null,
+            $user->isAdmin() => ($id = $request->session()->get(self::SESSION_KEY))
+                ? Wedding::find($id)
+                : null,
             default => null,
         };
 
@@ -40,7 +44,7 @@ class CurrentWedding
         return $wedding;
     }
 
-    /** L'organisateur choisit le mariage sur lequel il travaille. */
+    /** L'organisateur ou l'admin choisit le mariage sur lequel il travaille. */
     public static function select(Request $request, Wedding $wedding): void
     {
         $request->session()->put(self::SESSION_KEY, $wedding->id);

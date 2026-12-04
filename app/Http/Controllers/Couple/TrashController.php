@@ -30,10 +30,6 @@ class TrashController extends CoupleController
         $wedding = $this->wedding($request);
         $guest = $this->trashedGuest($wedding, $guestId);
 
-        if ($wedding->remainingGuestSlots() === 0) {
-            return back()->with('status', 'Votre formule est complète : impossible de restaurer cet invité sans changer de formule.');
-        }
-
         $guest->restore();
 
         return redirect()->route('couple.guests.index')->with('status', "{$guest->display_name} est de retour dans votre liste.");

@@ -30,14 +30,24 @@
                 <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-500">
                     <span>{{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</span>
                     <span @class(['pill', 'bg-sage-50 text-sage-700' => $wedding->is_active, 'bg-ivory-100 text-ink-500' => ! $wedding->is_active])>{{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}</span>
-                    <span @class(['pill', 'bg-gold-100 text-gold-700' => $wedding->isPaid(), 'bg-amber-50 text-amber-700' => ! $wedding->isPaid()])>{{ $wedding->isPaid() ? 'Formule '.$wedding->plan->label() : 'Version d\'essai' }}</span>
+                    @if ($wedding->isPaid())
+                        <span class="pill bg-gold-100 text-gold-700">Formule {{ $wedding->plan->label() }}</span>
+                    @endif
                     <span class="text-sm">{{ $stats['total'] }} invités · {{ $stats['confirmed'] }} confirmés · {{ $stats['expected_people'] }} personnes attendues</span>
                 </p>
             </div>
+            <div class="flex flex-wrap gap-3 self-start">
+            @can('administer', $wedding)
+                <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
+                    @csrf
+                    <button class="inline-flex items-center gap-2 rounded-full border border-ivory-300 bg-white px-6 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer les invités</button>
+                </form>
+            @endcan
             <a href="{{ route('weddings.preview', $wedding) }}" target="_blank" class="inline-flex items-center gap-2 self-start rounded-full bg-ink-900 px-6 py-3 text-sm font-semibold text-ivory-50 shadow-soft hover:bg-ink-800">
                 Voir l'aperçu
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M11 3a1 1 0 1 0 0 2h2.59l-6.3 6.3a1 1 0 1 0 1.42 1.4L15 6.42V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-5Z"/><path d="M5 5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3a1 1 0 1 0-2 0v3H5V7h3a1 1 0 0 0 0-2H5Z"/></svg>
             </a>
+            </div>
         </div>
     </x-slot>
 
@@ -459,21 +469,6 @@
                     </div>
                     @endcan
 
-                    {{-- Formule (couple et organisateur). --}}
-                    @unless ($viewer->isAdmin())
-                    <div class="rounded-2xl border border-ivory-200 p-5">
-                        <p class="font-semibold text-ink-900">Votre formule</p>
-                        <p class="mt-1 text-sm text-ink-500">
-                            @if ($wedding->isPaid())
-                                {{ $wedding->plan->label() }} · {{ $wedding->maxGuests() ? 'jusqu\'à '.$wedding->maxGuests().' invitations' : 'invitations illimitées' }}.
-                            @else
-                                Version d'essai · {{ $wedding->maxGuests() }} invitations. Tout est disponible pour essayer.
-                            @endif
-                        </p>
-                        <a href="{{ route('couple.plan') }}" class="mt-4 inline-flex rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">{{ $wedding->isPaid() ? 'Voir les formules' : 'Choisir ma formule' }}</a>
-                    </div>
-                    @endunless
-
                     {{-- Mise en ligne et accueil. --}}
                     <form method="POST" action="{{ route('weddings.access', $wedding) }}" class="rounded-2xl border border-ivory-200 p-5">
                         @csrf @method('PUT')
@@ -504,8 +499,8 @@
                         @csrf @method('PUT')
                         <p class="font-semibold text-ink-900">Formule · encaissement manuel</p>
                         <p class="mt-1 text-sm text-ink-500">
-                            Actuellement : {{ $wedding->isPaid() ? $wedding->plan->label().' (depuis le '.$wedding->paid_at->translatedFormat('j F Y').')' : 'version d\'essai' }}.
-                            Pour un paiement reçu en espèces ou une formule offerte.
+                            Actuellement : {{ $wedding->isPaid() ? $wedding->plan->label().' (depuis le '.$wedding->paid_at->translatedFormat('j F Y').')' : 'aucun règlement enregistré' }}.
+                            Pour garder la trace de ce que le couple vous a réglé (espèces, Mobile Money) ou d'une formule offerte.
                         </p>
                         <div class="mt-4 flex flex-wrap items-end gap-3">
                             <div>

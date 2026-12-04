@@ -39,8 +39,7 @@
     </form>
 
     <div class="mt-10 rounded-2xl border border-ivory-200 bg-ivory-100/60 px-5 py-4 text-sm text-ink-600">
-        Pas encore de compte ?
-        <a href="{{ route('signup') }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">Créez votre invitation gratuitement</a>,
-        ou votre espace <a href="{{ route('signup', ['profil' => 'organisateur']) }}" class="font-semibold text-gold-700 underline-offset-4 hover:underline">organisateur de mariages</a>.
+        Pas encore de compte ? Nous préparons votre invitation avec vous :
+        <a href="https://wa.me/{{ config('ouiday.contact_whatsapp') }}?text={{ rawurlencode('Bonjour OuiDay ! Je souhaite une invitation de mariage numérique.') }}" target="_blank" rel="noopener" class="font-semibold text-gold-700 underline-offset-4 hover:underline">écrivez-nous sur WhatsApp</a>.
     </div>
 </x-guest-layout>

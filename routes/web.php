@@ -13,7 +13,6 @@ use App\Http\Controllers\Couple\GuestController;
 use App\Http\Controllers\Couple\ImportController;
 use App\Http\Controllers\Couple\LiveController;
 use App\Http\Controllers\Couple\MessageController;
-use App\Http\Controllers\Couple\PlanController;
 use App\Http\Controllers\Couple\QuizController as CoupleQuizController;
 use App\Http\Controllers\Couple\SeatingController;
 use App\Http\Controllers\Couple\SettingsController;
@@ -25,7 +24,6 @@ use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardCont
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizScreenController;
-use App\Http\Controllers\RegisterWeddingController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VoiceBlessingController;
 use App\Http\Controllers\Wedding\CoupleAccountController;
@@ -51,12 +49,6 @@ Route::get('/', function () {
 Route::get('/langue/{locale}', function (string $locale) {
     return back()->withCookie(cookie()->forever('ouiday_lang', $locale));
 })->whereIn('locale', ['fr', 'en'])->name('locale');
-
-// Inscription : un couple (ou un organisateur) crée son compte et son invitation.
-Route::middleware(['guest', 'throttle:10,1'])->group(function () {
-    Route::get('/inscription', [RegisterWeddingController::class, 'create'])->name('signup');
-    Route::post('/inscription', [RegisterWeddingController::class, 'store'])->name('signup.store');
-});
 
 /*
 | Invitation d'un invité : accès uniquement par son lien unique, sans compte.
@@ -153,6 +145,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/mariages/{wedding}/activation', [AdminWeddingController::class, 'toggle'])->name('weddings.toggle');
         // Formule offerte ou payée en espèces.
         Route::put('/mariages/{wedding}/formule', AdminPlanController::class)->name('weddings.plan');
+        // Gérer les invités d'un mariage (import, ajout, envoi) à la place du couple.
+        Route::post('/mariages/{wedding}/gerer', [AdminWeddingController::class, 'manage'])->name('weddings.manage');
     });
 
 // Espace organisateur (wedding planner) : ses mariages.
@@ -189,8 +183,8 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         Route::post('/compte-couple/mot-de-passe', [CoupleAccountController::class, 'resetPassword'])->name('couple-account.reset');
     });
 
-// Espace de gestion du mariage : le couple, ou l'organisateur sur le mariage choisi.
-Route::middleware(['auth', 'role:couple,organisateur'])
+// Espace de gestion du mariage : le couple, ou l'organisateur et l'admin sur le mariage choisi.
+Route::middleware(['auth', 'role:admin,couple,organisateur'])
     ->prefix('mon-mariage')
     ->name('couple.')
     ->group(function () {
@@ -259,9 +253,6 @@ Route::middleware(['auth', 'role:couple,organisateur'])
 
         // Réglages : notifications, langue, mot de remerciement.
         Route::put('/reglages', SettingsController::class)->name('settings');
-
-        // Formules et prix (activation par l'admin, pas de paiement en ligne).
-        Route::get('/formule', [PlanController::class, 'show'])->name('plan');
     });
 
 // Notifications (cloche du menu) : couple, organisateur et admin.

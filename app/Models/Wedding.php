@@ -354,27 +354,13 @@ class Wedding extends Model
     }
 
     /* ----------------------------------------------------------------
-     | Formule et version d'essai
+     | Formule (enregistrée par l'admin, réglée directement auprès de l'équipe)
      | ---------------------------------------------------------------- */
 
-    /** Une formule a-t-elle été payée ? Sinon : version d'essai. */
+    /** L'admin a-t-il enregistré le règlement d'une formule ? */
     public function isPaid(): bool
     {
         return $this->plan !== null && $this->paid_at !== null;
-    }
-
-    /** Nombre maximum d'invitations (null = illimité). */
-    public function maxGuests(): ?int
-    {
-        return $this->isPaid() ? $this->plan->maxGuests() : (int) config('ouiday.trial_max_guests');
-    }
-
-    /** Places d'invitations restantes (null = illimité). */
-    public function remainingGuestSlots(): ?int
-    {
-        $max = $this->maxGuests();
-
-        return $max === null ? null : max(0, $max - $this->guests()->count());
     }
 
     /** Le mariage est-il passé (lendemain du dernier événement, ou de la date) ? */

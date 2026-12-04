@@ -54,7 +54,6 @@ Tâches planifiées (récapitulatif du soir aux mariés, vidage de la corbeille)
 | Clé | Rôle |
 | --- | --- |
 | `OUIDAY_PRICE_ESSENTIEL`, `_PREMIUM`, `_PRESTIGE` | Prix des formules en FCFA |
-| `OUIDAY_TRIAL_MAX_GUESTS` | Invitations autorisées pendant l'essai |
 | `MAIL_MAILER`, `MAIL_HOST`... | Envoi des e-mails aux mariés (`log` en développement) |
 | `TRUSTED_PROXIES` | Proxys de confiance en production (Cloudflare, hébergeur) |
 

@@ -31,7 +31,7 @@ class DashboardController extends Controller
             'guests' => $weddings->sum('guests_count'),
             'answered' => $weddings->sum('confirmed_count') + $weddings->sum('declined_count'),
             'paid' => $weddings->filter(fn (Wedding $w) => $w->isPaid())->count(),
-            'trial' => $weddings->reject(fn (Wedding $w) => $w->isPaid())->count(),
+            'opened' => $weddings->sum('opened_count'),
             // Encaissements enregistrés par l'admin (hors anciens paiements simulés).
             'revenue' => (int) Payment::where('status', Payment::PAID)->where('provider', '!=', 'simulation')->sum('amount'),
             'organizers' => User::where('role', UserRole::Organisateur)->count(),

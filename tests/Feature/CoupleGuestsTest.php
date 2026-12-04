@@ -55,11 +55,6 @@ class CoupleGuestsTest extends TestCase
         $this->assertNotNull($other->fresh());
     }
 
-    public function test_l_admin_n_accede_pas_a_l_espace_couple(): void
-    {
-        $this->actingAs(User::factory()->admin()->create())->get('/mon-mariage/invites')->assertForbidden();
-    }
-
     /* ---------------- Ajout / modification / suppression ---------------- */
 
     public function test_ajouter_un_invite_avec_ses_evenements(): void
