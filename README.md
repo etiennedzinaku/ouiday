@@ -19,7 +19,7 @@ Invitations de mariage numériques pour le Togo : une invitation animée au nom 
 - Notifications à chaque réponse (cloche et e-mail, ou un récapitulatif chaque soir).
 - Liens transférés détectés (ouverts sur plusieurs téléphones) et nouveau lien en un geste.
 - Plan de tables visuel, jour J en direct, album photo (modération, téléchargement ZIP, QR code des tables).
-- Formules et paiement Mobile Money.
+- Formules et prix ; pas de paiement en ligne : l'admin active la formule une fois le paiement reçu.
 
 **Le jour J** (`/accueil/{clé}` + code PIN, sans compte)
 - Scan des billets avec un simple téléphone, plusieurs téléphones en même temps.
@@ -55,8 +55,6 @@ Tâches planifiées (récapitulatif du soir aux mariés, vidage de la corbeille)
 | --- | --- |
 | `OUIDAY_PRICE_ESSENTIEL`, `_PREMIUM`, `_PRESTIGE` | Prix des formules en FCFA |
 | `OUIDAY_TRIAL_MAX_GUESTS` | Invitations autorisées pendant l'essai |
-| `OUIDAY_PAYMENT_PROVIDER` | `simulation` (aucun débit) ou `fedapay` |
-| `FEDAPAY_SECRET_KEY`, `FEDAPAY_ENVIRONMENT` | Clé FedaPay, `sandbox` puis `live` |
 | `MAIL_MAILER`, `MAIL_HOST`... | Envoi des e-mails aux mariés (`log` en développement) |
 | `TRUSTED_PROXIES` | Proxys de confiance en production (Cloudflare, hébergeur) |
 
@@ -65,9 +63,8 @@ Le reste des réglages propres à OuiDay est dans `config/ouiday.php`.
 ## Avant la mise en ligne
 
 1. Renseigner un vrai serveur d'e-mails (`MAIL_*`) et une adresse d'expéditeur.
-2. Ouvrir un compte FedaPay, tester en `sandbox`, puis passer `OUIDAY_PAYMENT_PROVIDER=fedapay` et `FEDAPAY_ENVIRONMENT=live`.
-3. Définir `TRUSTED_PROXIES` selon l'hébergeur.
-4. Activer le planificateur de tâches (cron).
+2. Définir `TRUSTED_PROXIES` selon l'hébergeur.
+3. Activer le planificateur de tâches (cron).
 
 ## Tests
 

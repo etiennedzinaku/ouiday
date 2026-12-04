@@ -45,7 +45,7 @@
         ['Comment éviter les personnes non invitées le jour J ?', 'Chaque invité confirmé reçoit un billet avec un QR code unique, qui indique le nombre de personnes attendues. À l\'entrée, votre équipe le scanne avec un simple téléphone : écran vert, la personne entre ; écran rouge, le billet est invalide ou déjà utilisé.'],
         ['Et les invités qui n\'ont pas de smartphone ?', 'Le lien fonctionne aussi par SMS, sur n\'importe quel navigateur. Une fois sa présence confirmée, l\'invité peut aussi télécharger son invitation en PDF, avec son billet, à imprimer.'],
         ['Peut-on modifier l\'invitation après l\'avoir envoyée ?', 'Oui. Une heure qui change, une nouvelle photo, un lieu précisé : la modification apparaît immédiatement, et le lien envoyé à vos invités reste le même.'],
-        ['Combien ça coûte, et comment payer ?', 'Vous créez votre invitation gratuitement et l\'essayez avec '.config('ouiday.trial_max_guests').' invités. Quand vous êtes prêts, vous choisissez votre formule et payez une seule fois par Mobile Money (T-Money, Flooz). Pas d\'abonnement.'],
+        ['Combien ça coûte, et comment payer ?', 'Vous créez votre invitation gratuitement et l\'essayez avec '.config('ouiday.trial_max_guests').' invités. Quand vous êtes prêts, vous nous écrivez sur WhatsApp : nous activons votre formule dès réception du paiement, réglé une seule fois. Pas d\'abonnement.'],
         ['Et si notre invitation est transférée à d\'autres personnes ?', 'Chaque lien est personnel. Si une invitation est ouverte sur plusieurs téléphones, vous êtes prévenus et pouvez créer un nouveau lien en un geste : l\'ancien lien et l\'ancien billet ne fonctionnent plus.'],
         ['Et s\'il n\'y a pas de réseau dans la salle ?', 'L\'accueil continue de fonctionner : la liste des invités est gardée sur le téléphone, les entrées sont vérifiées sur place et envoyées dès que le réseau revient.'],
         ['Nos proches à l\'étranger peuvent-ils suivre la cérémonie ?', 'Oui. Ajoutez votre lien Zoom ou YouTube à un moment du programme, même le matin du jour J : un bouton « Suivre en direct » apparaît dans l\'invitation de vos invités, sans rien leur renvoyer.'],
@@ -165,7 +165,7 @@
                     </div>
 
                     <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ivory-200/75">
-                        @foreach (['Essai gratuit, sans carte', 'Paiement Mobile Money', 'Billet QR code à l\'entrée'] as $point)
+                        @foreach (['Essai gratuit, sans carte', 'Accompagnement sur WhatsApp', 'Billet QR code à l\'entrée'] as $point)
                             <li class="flex items-center gap-2">
                                 <svg class="h-4 w-4 text-gold-300" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
                                 {{ $point }}
@@ -556,7 +556,7 @@
             <div class="reveal mx-auto max-w-3xl text-center">
                 <p class="eyebrow">Tarifs</p>
                 <h2 class="mt-4 font-serif text-4xl font-medium leading-tight text-ink-900 sm:text-[3.4rem]">Un prix clair, <span class="italic text-gold-600">payé une seule fois</span></h2>
-                <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Créez et essayez votre invitation gratuitement. Choisissez votre formule quand vous êtes prêts, et payez par Mobile Money.</p>
+                <p class="mx-auto mt-5 max-w-xl text-lg text-ink-500">Créez et essayez votre invitation gratuitement. Choisissez votre formule quand vous êtes prêts : nous l'activons dès réception du paiement.</p>
             </div>
 
             <div class="mt-16 grid gap-6 lg:grid-cols-3">

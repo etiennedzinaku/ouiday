@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Support\Payments\FedaPayGateway;
-use App\Support\Payments\PaymentGateway;
-use App\Support\Payments\SimulationGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -12,21 +9,6 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        // Prestataire de paiement : simulation tant que le site n'est pas en ligne, FedaPay ensuite.
-        $this->app->bind(PaymentGateway::class, function () {
-            $config = config('ouiday.payments');
-
-            return $config['provider'] === 'fedapay' && filled($config['fedapay']['secret_key'])
-                ? new FedaPayGateway($config['fedapay']['secret_key'], $config['fedapay']['environment'])
-                : new SimulationGateway;
-        });
-    }
-
     /**
      * Bootstrap any application services.
      */

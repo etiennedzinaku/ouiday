@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Paiement d'une formule pour un mariage (Mobile Money ou encaissement manuel).
+ * Paiement d'une formule pour un mariage, enregistré par l'admin à réception.
  */
 #[Fillable(['wedding_id', 'user_id', 'plan', 'amount', 'currency', 'provider', 'provider_reference', 'status', 'paid_at', 'payload'])]
 class Payment extends Model

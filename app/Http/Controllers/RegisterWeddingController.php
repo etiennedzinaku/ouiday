@@ -17,7 +17,7 @@ use Illuminate\View\View;
 /**
  * Inscription en ligne, sans passer par l'équipe OuiDay :
  * - un couple crée son compte et son invitation (version d'essai, puis
- *   paiement de la formule depuis son espace) ;
+ *   formule activée par l'équipe une fois le paiement reçu) ;
  * - un organisateur de mariages crée son compte, puis ses mariages.
  */
 class RegisterWeddingController extends Controller

@@ -1,30 +1,16 @@
-{{-- Choix de la formule et paiement Mobile Money. --}}
+{{-- Formules et prix. Pas de paiement en ligne : le couple nous contacte, l'admin active la formule. --}}
 <x-app-layout>
     <x-slot name="header">
         <p class="eyebrow">{{ $wedding->couple_names }}</p>
         <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Votre <span class="italic text-gold-600">formule</span></h1>
         <p class="mt-2 max-w-2xl text-ink-500">
-            Un seul paiement pour tout le mariage, par Mobile Money (T-Money, Flooz). Pas d'abonnement.
+            Un seul règlement pour tout le mariage, pas d'abonnement. Écrivez-nous sur WhatsApp : nous activons votre formule dès réception du paiement.
             Vous avez {{ $guestCount }} invitation{{ $guestCount > 1 ? 's' : '' }} aujourd'hui.
         </p>
     </x-slot>
 
-    @if (session('paid'))
-        <div class="mb-8 overflow-hidden rounded-[2rem] bg-ink-900 px-6 py-8 text-center text-ivory-50 shadow-lift sm:px-10">
-            <p class="text-4xl" aria-hidden="true">🎉</p>
-            <p class="mt-3 font-serif text-4xl italic">Merci, c'est validé !</p>
-            <p class="mt-2 text-ivory-200/80">La formule {{ session('paid') }} est active. Vous pouvez inviter tout votre monde.</p>
-            <a href="{{ route('couple.guests.index') }}" class="mt-6 inline-flex rounded-full bg-gradient-to-r from-gold-400 to-gold-500 px-6 py-3 text-sm font-semibold text-ink-900">Gérer mes invités</a>
-        </div>
-    @elseif (session('status'))
+    @if (session('status'))
         <div class="mb-6 rounded-2xl bg-amber-50 px-5 py-4 text-sm font-medium text-amber-700">{{ session('status') }}</div>
-    @endif
-
-    @if ($simulation)
-        <div class="mb-6 flex items-start gap-3 rounded-2xl border border-dashed border-gold-400 bg-gold-100/40 px-5 py-4 text-sm text-ink-700">
-            <span aria-hidden="true">🧪</span>
-            <span><strong>Mode simulation :</strong> le paiement en ligne n'est pas encore branché. Tout le parcours fonctionne, mais aucun argent n'est débité.</span>
-        </div>
     @endif
 
     <div class="grid gap-5 lg:grid-cols-3">
@@ -65,17 +51,17 @@
                     @elseif ($tooSmall)
                         <p class="rounded-full bg-amber-50 px-5 py-3 text-center text-xs font-semibold text-amber-700">Vous avez déjà {{ $guestCount }} invitations : cette formule en permet {{ $plan->maxGuests() }}.</p>
                     @else
-                        <form method="POST" action="{{ route('couple.plan.checkout') }}">
-                            @csrf
-                            <input type="hidden" name="plan" value="{{ $plan->value }}">
-                            <button @class([
-                                'w-full rounded-full px-5 py-3.5 text-sm font-semibold transition',
-                                'bg-gradient-to-r from-gold-400 to-gold-500 text-ink-900 hover:brightness-105' => $plan->isHighlighted(),
-                                'bg-ink-900 text-ivory-50 hover:bg-ink-800' => ! $plan->isHighlighted(),
-                            ])>
-                                {{ $wedding->isPaid() ? 'Passer à '.$plan->label().' · '.number_format($toPay, 0, ',', ' ').' FCFA' : 'Choisir '.$plan->label() }}
-                            </button>
-                        </form>
+                        @php
+                            $activationMessage = "Bonjour, nous souhaitons la formule {$plan->label()} pour le mariage de {$wedding->couple_names}"
+                                .($wedding->isPaid() ? ' (différence à régler : '.number_format($toPay, 0, ',', ' ').' FCFA).' : '.');
+                        @endphp
+                        <a href="https://wa.me/{{ config('ouiday.contact_whatsapp') }}?text={{ rawurlencode($activationMessage) }}" target="_blank" rel="noopener" @class([
+                            'block w-full rounded-full px-5 py-3.5 text-center text-sm font-semibold transition',
+                            'bg-gradient-to-r from-gold-400 to-gold-500 text-ink-900 hover:brightness-105' => $plan->isHighlighted(),
+                            'bg-ink-900 text-ivory-50 hover:bg-ink-800' => ! $plan->isHighlighted(),
+                        ])>
+                            {{ $wedding->isPaid() ? 'Passer à '.$plan->label() : 'Activer '.$plan->label() }} · sur WhatsApp
+                        </a>
                     @endif
                 </div>
             </article>
@@ -90,7 +76,7 @@
                 @foreach ($payments as $payment)
                     <li class="flex flex-wrap items-center justify-between gap-2 py-3">
                         <span class="font-semibold text-ink-900">Formule {{ $payment->plan->label() }}</span>
-                        <span class="text-ink-500">{{ $payment->paid_at?->translatedFormat('j F Y') }} · {{ $payment->provider === 'manuel' ? 'réglé auprès de l\'équipe' : 'Mobile Money' }}</span>
+                        <span class="text-ink-500">{{ $payment->paid_at?->translatedFormat('j F Y') }} · réglé auprès de l'équipe</span>
                         <span class="font-semibold text-ink-900">{{ number_format($payment->amount, 0, ',', ' ') }} FCFA</span>
                     </li>
                 @endforeach

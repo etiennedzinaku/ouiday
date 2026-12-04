@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PlansAndPaymentsTest extends TestCase
@@ -43,105 +42,28 @@ class PlansAndPaymentsTest extends TestCase
         $this->assertSame(10, $wedding->guests()->count());
     }
 
-    /* ---------------- Paiement (simulation) ---------------- */
+    /* ---------------- Formules (pas de paiement en ligne) ---------------- */
 
-    public function test_paiement_simule_active_la_formule(): void
+    public function test_les_formules_s_activent_par_whatsapp_sans_paiement_en_ligne(): void
     {
-        $wedding = Wedding::factory()->trial()->create();
+        $wedding = Wedding::factory()->trial()->create(['groom_name' => 'Kossi', 'bride_name' => 'Ella']);
 
-        $response = $this->actingAs($wedding->user)->post('/mon-mariage/formule', ['plan' => 'premium']);
-        $payment = Payment::sole();
-        $response->assertRedirect(route('couple.plan.simulation', $payment));
-        $this->assertSame(45000, $payment->amount);
-
-        $this->actingAs($wedding->user)->get("/mon-mariage/formule/paiement/{$payment->id}")->assertOk()->assertSee('45 000');
-        $this->actingAs($wedding->user)->post("/mon-mariage/formule/paiement/{$payment->id}", ['result' => 'paid'])
-            ->assertRedirect(route('couple.plan'));
-
-        $wedding->refresh();
-        $this->assertTrue($wedding->isPaid());
-        $this->assertSame(WeddingPlan::Premium, $wedding->plan);
-        $this->assertSame(300, $wedding->maxGuests());
+        $this->actingAs($wedding->user)->get('/mon-mariage/formule')
+            ->assertOk()
+            ->assertSee('45 000')
+            ->assertSee('wa.me/'.config('ouiday.contact_whatsapp'), false)
+            ->assertSee(rawurlencode('Bonjour, nous souhaitons la formule Premium pour le mariage de Kossi & Ella.'), false)
+            ->assertDontSee('<form method="POST" action="'.url('/mon-mariage/formule').'"', false);
     }
 
-    public function test_un_paiement_refuse_n_active_rien(): void
+    public function test_un_couple_ne_peut_pas_activer_une_formule_lui_meme(): void
     {
         $wedding = Wedding::factory()->trial()->create();
-        $payment = Payment::factory()->for($wedding)->create();
 
-        $this->actingAs($wedding->user)->post("/mon-mariage/formule/paiement/{$payment->id}", ['result' => 'failed']);
+        $this->actingAs($wedding->user)->post('/mon-mariage/formule', ['plan' => 'prestige'])->assertMethodNotAllowed();
 
-        $this->assertSame(Payment::FAILED, $payment->fresh()->status);
         $this->assertFalse($wedding->fresh()->isPaid());
-    }
-
-    public function test_passer_a_la_formule_superieure_coute_la_difference(): void
-    {
-        $wedding = Wedding::factory()->create(['plan' => WeddingPlan::Essentiel]);
-
-        $this->actingAs($wedding->user)->post('/mon-mariage/formule', ['plan' => 'prestige']);
-
-        $this->assertSame(75000 - 25000, Payment::sole()->amount);
-    }
-
-    public function test_impossible_de_payer_une_formule_inferieure_ou_trop_petite(): void
-    {
-        $paid = Wedding::factory()->create(['plan' => WeddingPlan::Premium]);
-        $this->actingAs($paid->user)->post('/mon-mariage/formule', ['plan' => 'essentiel'])->assertRedirect();
-
-        $big = Wedding::factory()->trial()->create();
-        Guest::factory()->for($big)->count(101)->create();
-        config(['ouiday.trial_max_guests' => 200]);
-        $this->actingAs($big->user)->post('/mon-mariage/formule', ['plan' => 'essentiel'])->assertRedirect();
-
         $this->assertSame(0, Payment::count());
-    }
-
-    public function test_un_couple_ne_peut_pas_valider_le_paiement_d_un_autre(): void
-    {
-        $payment = Payment::factory()->create();
-        $intruder = Wedding::factory()->trial()->create();
-
-        $this->actingAs($intruder->user)->post("/mon-mariage/formule/paiement/{$payment->id}", ['result' => 'paid'])->assertNotFound();
-        $this->assertFalse($payment->wedding->fresh()->isPaid());
-    }
-
-    /* ---------------- Paiement réel (FedaPay) ---------------- */
-
-    public function test_fedapay_redirige_vers_la_page_de_paiement_puis_verifie_le_statut(): void
-    {
-        config(['ouiday.payments.provider' => 'fedapay', 'ouiday.payments.fedapay.secret_key' => 'sk_sandbox_test']);
-        Http::fake([
-            'sandbox-api.fedapay.com/v1/transactions/4242/token' => Http::response(['token' => 'tok', 'url' => 'https://process.fedapay.com/tok']),
-            'sandbox-api.fedapay.com/v1/transactions/4242' => Http::response(['v1/transaction' => ['id' => 4242, 'status' => 'approved']]),
-            'sandbox-api.fedapay.com/v1/transactions' => Http::response(['v1/transaction' => ['id' => 4242, 'status' => 'pending']]),
-        ]);
-        $wedding = Wedding::factory()->trial()->create();
-
-        $this->actingAs($wedding->user)->post('/mon-mariage/formule', ['plan' => 'essentiel'])
-            ->assertRedirect('https://process.fedapay.com/tok');
-
-        $payment = Payment::sole();
-        $this->assertSame('fedapay', $payment->provider);
-        $this->assertSame('4242', $payment->provider_reference);
-
-        // Le retour ne suffit pas : le statut est redemandé à FedaPay.
-        $this->actingAs($wedding->user)->get("/paiement/{$payment->id}/retour?status=approved")->assertRedirect(route('couple.plan'));
-
-        $this->assertTrue($payment->fresh()->isPaid());
-        $this->assertSame(WeddingPlan::Essentiel, $wedding->fresh()->plan);
-    }
-
-    public function test_fedapay_un_retour_non_approuve_n_active_rien(): void
-    {
-        config(['ouiday.payments.provider' => 'fedapay', 'ouiday.payments.fedapay.secret_key' => 'sk_sandbox_test']);
-        Http::fake(['sandbox-api.fedapay.com/v1/transactions/99' => Http::response(['v1/transaction' => ['id' => 99, 'status' => 'declined']])]);
-        $payment = Payment::factory()->create(['provider' => 'fedapay', 'provider_reference' => '99']);
-
-        $this->get("/paiement/{$payment->id}/retour?status=approved")->assertRedirect();
-
-        $this->assertSame(Payment::FAILED, $payment->fresh()->status);
-        $this->assertFalse($payment->wedding->fresh()->isPaid());
     }
 
     /* ---------------- Admin ---------------- */

@@ -202,6 +202,6 @@ class GuestController extends CoupleController
     private function limitReached(): RedirectResponse
     {
         return redirect()->route('couple.plan')
-            ->with('status', 'Vous avez atteint le nombre d\'invitations de votre formule. Choisissez une formule supérieure pour en ajouter.');
+            ->with('status', 'Vous avez atteint le nombre d\'invitations de votre formule. Écrivez-nous sur WhatsApp pour passer à une formule supérieure.');
     }
 }

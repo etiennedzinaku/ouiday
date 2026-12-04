@@ -73,22 +73,6 @@ return [
     // Version d'essai (avant paiement) : tout est disponible, avec ce nombre d'invitations au plus.
     'trial_max_guests' => (int) env('OUIDAY_TRIAL_MAX_GUESTS', 10),
 
-    /*
-    | Paiement Mobile Money.
-    | - simulation : aucun argent n'est débité, pour tester le parcours
-    |   tant que le site n'est pas en ligne ;
-    | - fedapay : paiement réel (T-Money, Flooz, cartes) via FedaPay.
-    */
-    'payments' => [
-        'provider' => env('OUIDAY_PAYMENT_PROVIDER', 'simulation'),
-
-        'fedapay' => [
-            'secret_key' => env('FEDAPAY_SECRET_KEY'),
-            // sandbox ou live.
-            'environment' => env('FEDAPAY_ENVIRONMENT', 'sandbox'),
-        ],
-    ],
-
     // Corbeille des invités : suppression définitive après ce nombre de jours.
     'trash_days' => 30,
 

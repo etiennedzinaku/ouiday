@@ -22,7 +22,6 @@ use App\Http\Controllers\Couple\VoiceBlessingController as CoupleVoiceBlessingCo
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
-use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizScreenController;
@@ -128,9 +127,6 @@ Route::prefix('/accueil/{wedding:checkin_key}')
         Route::post('/synchro', [CheckinController::class, 'sync'])->middleware('throttle:60,1')->name('sync');
         Route::get('/sw.js', [CheckinController::class, 'serviceWorker'])->name('sw');
     });
-
-// Retour du prestataire de paiement (le statut est toujours revérifié auprès de lui).
-Route::get('/paiement/{payment}/retour', [PaymentController::class, 'callback'])->name('payment.callback');
 
 /*
 | Après connexion, Breeze redirige vers « dashboard » : on aiguille
@@ -264,11 +260,8 @@ Route::middleware(['auth', 'role:couple,organisateur'])
         // Réglages : notifications, langue, mot de remerciement.
         Route::put('/reglages', SettingsController::class)->name('settings');
 
-        // Formule et paiement.
+        // Formules et prix (activation par l'admin, pas de paiement en ligne).
         Route::get('/formule', [PlanController::class, 'show'])->name('plan');
-        Route::post('/formule', [PlanController::class, 'checkout'])->name('plan.checkout');
-        Route::get('/formule/paiement/{payment}', [PlanController::class, 'simulation'])->name('plan.simulation');
-        Route::post('/formule/paiement/{payment}', [PlanController::class, 'confirmSimulation'])->name('plan.simulation.confirm');
     });
 
 // Notifications (cloche du menu) : couple, organisateur et admin.
