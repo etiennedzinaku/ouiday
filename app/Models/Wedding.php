@@ -391,6 +391,18 @@ class Wedding extends Model
         $query->where('is_active', true);
     }
 
+    /** Invitations de démonstration (vitrine des thèmes) : un de leurs invités a un lien de démo fixe. */
+    public function scopeShowcase(Builder $query): void
+    {
+        $query->whereHas('guests', fn (Builder $guests) => $guests->whereIn('token', array_values(config('ouiday.demo_tokens'))));
+    }
+
+    /** Vrais mariages : tout sauf les invitations de démonstration. */
+    public function scopeWithoutShowcase(Builder $query): void
+    {
+        $query->whereDoesntHave('guests', fn (Builder $guests) => $guests->whereIn('token', array_values(config('ouiday.demo_tokens'))));
+    }
+
     /**
      * Réponses par événement : invités confirmés et personnes attendues
      * (avec accompagnants), pour le traiteur et la logistique.

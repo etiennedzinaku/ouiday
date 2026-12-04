@@ -35,7 +35,20 @@
         @endforeach
     </section>
 
-    <section class="mt-8 space-y-4">
+    {{-- Vrais mariages, ou invitations de démonstration (vitrine des thèmes), rangées à part. --}}
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-serif text-2xl text-ink-900">{{ $showDemos ? 'Invitations de démonstration' : 'Vos mariages' }}</h2>
+        @if ($showDemos)
+            <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-gold-700 underline-offset-4 hover:underline">← Retour à vos mariages</a>
+        @elseif ($demoCount > 0)
+            <a href="{{ route('admin.dashboard', ['demos' => 1]) }}" class="text-sm text-ink-500 underline-offset-4 hover:underline">Démonstrations de la page d'accueil ({{ $demoCount }})</a>
+        @endif
+    </div>
+    @if ($showDemos)
+        <p class="mt-2 text-sm text-ink-500">Ce sont les exemples ouverts par « Voir la démo » sur la page d'accueil. Ils ne comptent pas dans vos chiffres : ne les supprimez pas.</p>
+    @endif
+
+    <section class="mt-4 space-y-4">
         @forelse ($weddings as $wedding)
             @php
                 $answered = $wedding->confirmed_count + $wedding->declined_count;

@@ -27,6 +27,25 @@ class AdminWeddingsTest extends TestCase
         $this->admin = User::factory()->admin()->create();
     }
 
+    public function test_les_invitations_de_demonstration_sont_rangees_a_part(): void
+    {
+        $real = Wedding::factory()->create(['groom_name' => 'Kossi', 'bride_name' => 'Ama']);
+        $demo = Wedding::factory()->create(['groom_name' => 'Yao', 'bride_name' => 'Akossiwa']);
+        Guest::factory()->for($demo)->create(['token' => config('ouiday.demo_tokens.elegance_or')]);
+
+        $this->actingAs($this->admin)->get('/admin')
+            ->assertOk()
+            ->assertSee($real->couple_names)
+            ->assertDontSee($demo->couple_names)
+            ->assertSee('Démonstrations de la page d\'accueil (1)', false)
+            ->assertViewHas('totals', fn (array $totals) => $totals['active'] === 1 && $totals['guests'] === 0);
+
+        $this->actingAs($this->admin)->get('/admin?demos=1')
+            ->assertOk()
+            ->assertSee($demo->couple_names)
+            ->assertDontSee($real->couple_names);
+    }
+
     public function test_creer_un_mariage(): void
     {
         $this->actingAs($this->admin)->post('/admin/mariages', [
