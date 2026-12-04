@@ -57,6 +57,7 @@ class Guest extends Model
         return [
             'rsvp_status' => RsvpStatus::class,
             'side' => GuestSide::class,
+            'is_test' => 'boolean',
             'max_companions' => 'integer',
             'companions_count' => 'integer',
             'responded_at' => 'datetime',
@@ -249,6 +250,12 @@ class Guest extends Model
         'arrive' => 'Arrivés',
         'transfere' => 'Liens transférés ?',
     ];
+
+    /** Les vrais invités : sans l'invité d'essai de l'équipe, que le couple ne voit pas. */
+    public function scopeReal(Builder $query): void
+    {
+        $query->where('is_test', false);
+    }
 
     /** Valeur de l'onglet des invités non encore répartis entre les mariés. */
     public const UNASSIGNED_SIDE = 'a_repartir';

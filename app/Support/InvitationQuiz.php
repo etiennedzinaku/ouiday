@@ -68,7 +68,10 @@ class InvitationQuiz
     {
         $questions = $wedding->quizQuestions()->get();
         $correctChoices = $questions->pluck('correct_choice', 'id');
-        $answers = QuizAnswer::whereIn('quiz_question_id', $questions->pluck('id'))->with('guest')->get();
+        $answers = QuizAnswer::whereIn('quiz_question_id', $questions->pluck('id'))
+            ->whereHas('guest', fn ($guest) => $guest->real())
+            ->with('guest')
+            ->get();
 
         $players = $answers->groupBy('guest_id')
             ->map(fn (Collection $rows) => [

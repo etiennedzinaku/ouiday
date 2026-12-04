@@ -41,6 +41,7 @@ class DashboardController extends CoupleController
         $daysLeft = (int) now()->startOfDay()->diffInDays($firstMoment->copy()->startOfDay(), false);
 
         $latestMessages = $wedding->guests()
+            ->real()
             ->whereNotNull('message_to_couple')
             ->latest('responded_at')
             ->limit(3)
@@ -54,7 +55,7 @@ class DashboardController extends CoupleController
             'daysLeft' => $daysLeft,
             'latestMessages' => $latestMessages,
             'checkin' => $wedding->checkinStats(),
-            'sharedAlerts' => $wedding->guests()->whereNotNull('shared_alert_at')->count(),
+            'sharedAlerts' => $wedding->guests()->real()->whereNotNull('shared_alert_at')->count(),
             'photosCount' => $wedding->photos()->count(),
             'blessingsCount' => $wedding->voiceBlessings()->count(),
             'quizCount' => $wedding->quizQuestions()->count(),

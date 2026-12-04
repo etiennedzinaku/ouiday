@@ -36,12 +36,13 @@ class BulkSendController extends CoupleController
         $segment = array_key_exists($request->query('groupe'), self::SEGMENTS) ? $request->query('groupe') : null;
         $side = $this->side($request);
 
-        $counts = collect(self::SEGMENTS)->map(fn ($s) => $wedding->guests()->side($side)->filter($s[2])->count());
+        $counts = collect(self::SEGMENTS)->map(fn ($s) => $wedding->guests()->real()->side($side)->filter($s[2])->count());
 
         $kind = $segment ? self::SEGMENTS[$segment][3] : WhatsAppMessage::INVITATION;
         $sentColumn = WhatsAppMessage::sentColumn($kind);
 
         $queue = $segment === null ? collect() : $wedding->guests()
+            ->real()
             ->side($side)
             ->filter(self::SEGMENTS[$segment][2])
             ->orderBy('display_name')

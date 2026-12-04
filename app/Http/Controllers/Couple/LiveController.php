@@ -38,6 +38,7 @@ class LiveController extends CoupleController
     private function snapshot(Wedding $wedding): array
     {
         $arrivals = $wedding->guests()
+            ->real()
             ->whereNotNull('checked_in_at')
             ->latest('checked_in_at')
             ->limit(12)
@@ -52,6 +53,7 @@ class LiveController extends CoupleController
 
         // Remplissage par table : personnes arrivées / attendues.
         $tables = $wedding->guests()
+            ->real()
             ->where('rsvp_status', RsvpStatus::Confirme)
             ->whereNotNull('table_name')
             ->toBase()
@@ -73,7 +75,7 @@ class LiveController extends CoupleController
             'arrivals' => $arrivals,
             'tables' => $tables,
             // Invités confirmés pas encore arrivés.
-            'missing' => $wedding->guests()->where('rsvp_status', RsvpStatus::Confirme)->whereNull('checked_in_at')->count(),
+            'missing' => $wedding->guests()->real()->where('rsvp_status', RsvpStatus::Confirme)->whereNull('checked_in_at')->count(),
             'updated_at' => now()->format('H\hi'),
         ];
     }

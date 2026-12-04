@@ -78,7 +78,7 @@ abstract class CoupleController extends Controller
      */
     protected function sideCounts(Wedding $wedding): array
     {
-        $bySide = $wedding->guests()->toBase()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
+        $bySide = $wedding->guests()->real()->toBase()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
         $count = fn (string $side): int => (int) ($bySide[$side] ?? 0);
 
         return [

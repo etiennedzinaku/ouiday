@@ -81,6 +81,22 @@ class GuestSidesTest extends TestCase
         $this->actingAs($couple)->get('/mon-mariage/invites/envoi?groupe=non_envoye&cote=mariee')->assertSee('Hana Konyo');
     }
 
+    public function test_l_invite_d_essai_est_cache_au_couple_mais_son_lien_marche(): void
+    {
+        $this->guest('Tante Yawa');
+        $test = Guest::factory()->for($this->wedding)->create(['display_name' => 'Essai équipe', 'is_test' => true, 'rsvp_status' => 'confirme', 'message_to_couple' => 'Bravo !', 'message_is_public' => true]);
+        $couple = $this->wedding->user;
+
+        $this->actingAs($couple)->get('/mon-mariage/invites')->assertSee('Tante Yawa')->assertDontSee('Essai équipe')->assertSee('Toute la liste <span class="opacity-60">1', false);
+        $this->actingAs($couple)->get('/mon-mariage/invites/envoi?groupe=tous')->assertDontSee('Essai équipe');
+        $this->actingAs($couple)->get('/mon-mariage/messages')->assertDontSee('Bravo !');
+        $this->assertSame(0, $this->wedding->stats()['confirmed']);
+
+        // L'équipe le voit, marqué comme tel, et l'invitation reste accessible.
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites')->assertSee('Essai équipe')->assertSee('Invité d\'essai', false);
+        $this->get("/i/{$test->token}")->assertOk();
+    }
+
     public function test_l_envoi_en_serie_ne_prend_que_les_invites_de_l_onglet(): void
     {
         $this->guest('Frère Edem', 'marie');

@@ -145,7 +145,7 @@ class Wedding extends Model
      */
     public function checkinStats(): array
     {
-        $row = $this->guests()->toBase()
+        $row = $this->guests()->real()->toBase()
             ->selectRaw('SUM(CASE WHEN checked_in_at IS NOT NULL THEN 1 ELSE 0 END) as guests_in')
             ->selectRaw('COALESCE(SUM(checked_in_people), 0) as people_in')
             ->selectRaw('SUM(CASE WHEN rsvp_status = ? THEN 1 + companions_count ELSE 0 END) as expected_people', [RsvpStatus::Confirme->value])
@@ -344,6 +344,7 @@ class Wedding extends Model
         }
 
         return $this->guests()
+            ->real()
             ->where('rsvp_status', RsvpStatus::Confirme)
             ->where('message_is_public', true)
             ->whereNotNull('message_to_couple')
@@ -427,7 +428,7 @@ class Wedding extends Model
      */
     public function stats(): array
     {
-        $row = $this->guests()->toBase()
+        $row = $this->guests()->real()->toBase()
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN rsvp_status = ? THEN 1 ELSE 0 END) as confirmed', [RsvpStatus::Confirme->value])
             ->selectRaw('SUM(CASE WHEN rsvp_status = ? THEN 1 ELSE 0 END) as declined', [RsvpStatus::Decline->value])

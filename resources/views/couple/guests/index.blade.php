@@ -195,6 +195,9 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="truncate font-semibold text-ink-900">{{ $guest->display_name }}</h2>
                                 <span class="pill {{ $pill[$guest->rsvp_status->value] }}">{{ $guest->rsvp_status->label() }}</span>
+                                @if ($guest->is_test)
+                                    <span class="pill bg-ink-900 text-ivory-50" title="Le couple ne voit pas cet invité">Invité d'essai</span>
+                                @endif
                                 @if ($guest->checked_in_at)
                                     <span class="pill bg-ink-900 text-ivory-50">Arrivé·e {{ $guest->checked_in_at->format('H\hi') }}</span>
                                 @endif

@@ -15,6 +15,7 @@ class MessageController extends CoupleController
         $wedding = $this->wedding($request);
 
         $messages = $wedding->guests()
+            ->real()
             ->whereNotNull('message_to_couple')
             ->latest('responded_at')
             ->paginate(20);

@@ -26,7 +26,7 @@ class VoiceBlessingController extends CoupleController
 
         return view('couple.blessings', [
             'wedding' => $wedding,
-            'blessings' => $wedding->voiceBlessings()->with('guest:id,display_name,table_name')->get(),
+            'blessings' => $wedding->voiceBlessings()->whereDoesntHave('guest', fn ($guest) => $guest->where('is_test', true))->with('guest:id,display_name,table_name')->get(),
         ]);
     }
 
@@ -71,7 +71,7 @@ class VoiceBlessingController extends CoupleController
     public function download(Request $request): BinaryFileResponse|RedirectResponse
     {
         $wedding = $this->wedding($request);
-        $blessings = $wedding->voiceBlessings()->with('guest:id,display_name')->get();
+        $blessings = $wedding->voiceBlessings()->whereDoesntHave('guest', fn ($guest) => $guest->where('is_test', true))->with('guest:id,display_name')->get();
 
         if ($blessings->isEmpty()) {
             return back()->with('status', 'Aucune bénédiction pour le moment.');

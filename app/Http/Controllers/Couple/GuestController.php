@@ -25,7 +25,9 @@ class GuestController extends CoupleController
         $search = trim((string) $request->query('q'));
         $side = $this->side($request);
 
+        // L'invité d'essai reste visible pour l'équipe (admin, organisateur), jamais pour le couple.
         $guests = $wedding->guests()
+            ->when($request->user()->isCouple(), fn ($query) => $query->real())
             ->with('events:id,title')
             ->side($side)
             ->filter($filter)
@@ -35,7 +37,7 @@ class GuestController extends CoupleController
             ->withQueryString();
 
         // Compteurs de chaque filtre (dans l'onglet choisi), pour les pastilles.
-        $counts = collect(Guest::FILTERS)->map(fn ($label, $key) => $wedding->guests()->side($side)->filter($key)->count());
+        $counts = collect(Guest::FILTERS)->map(fn ($label, $key) => $wedding->guests()->real()->side($side)->filter($key)->count());
 
         return view('couple.guests.index', [
             'wedding' => $wedding,
@@ -45,7 +47,7 @@ class GuestController extends CoupleController
             'side' => $side,
             'sideCounts' => $this->sideCounts($wedding),
             'counts' => $counts,
-            'total' => $wedding->guests()->side($side)->count(),
+            'total' => $wedding->guests()->real()->side($side)->count(),
             'trashed' => $wedding->guests()->onlyTrashed()->count(),
             'stats' => $wedding->stats(),
             'templates' => collect(WhatsAppMessage::KINDS)->mapWithKeys(fn ($kind) => [$kind => WhatsAppMessage::template($wedding, $kind)]),
