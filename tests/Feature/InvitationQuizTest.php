@@ -119,6 +119,18 @@ class InvitationQuizTest extends TestCase
         $this->actingAs($this->wedding->user)->get('/mon-mariage/jeu')->assertForbidden();
     }
 
+    public function test_une_bonne_reponse_corrigee_apres_coup_met_les_scores_a_jour(): void
+    {
+        $this->play($this->guest('Tante Yawa'), 0, 1);
+        $this->play($this->guest('Komla'), 2, 1);
+
+        // L'équipe avait mis une réponse provisoire : la vraie est « À l'école ».
+        $this->meeting->update(['correct_choice' => 2]);
+
+        $this->actingAs($this->wedding->user)->get('/mon-mariage/jeu/resultats')
+            ->assertSeeInOrder(['Komla', '2 / 2', 'Tante Yawa', '1 / 2']);
+    }
+
     public function test_les_resultats_d_un_autre_mariage_restent_prives(): void
     {
         $this->play($this->guest('Tante Yawa'), 0, 1);

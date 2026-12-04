@@ -59,20 +59,22 @@ class InvitationQuiz
 
     /**
      * Résultats pour le couple : le classement des invités et, pour chaque
-     * question, combien ont choisi chaque réponse.
+     * question, combien ont choisi chaque réponse. Les scores se comparent à la
+     * bonne réponse actuelle : si le couple la corrige après coup, tout suit.
      *
      * @return array{total: int, players: Collection<int, array{name: string, table: ?string, score: int, answered_at: Carbon}>, questions: Collection<int, array{question: string, correct: int, choices: array<int, array{label: string, count: int}>, answers: int}>}
      */
     public static function results(Wedding $wedding): array
     {
         $questions = $wedding->quizQuestions()->get();
+        $correctChoices = $questions->pluck('correct_choice', 'id');
         $answers = QuizAnswer::whereIn('quiz_question_id', $questions->pluck('id'))->with('guest')->get();
 
         $players = $answers->groupBy('guest_id')
             ->map(fn (Collection $rows) => [
                 'name' => $rows->first()->guest->display_name,
                 'table' => $rows->first()->guest->table_label,
-                'score' => $rows->where('is_correct', true)->count(),
+                'score' => $rows->filter(fn (QuizAnswer $answer) => $answer->choice === $correctChoices[$answer->quiz_question_id])->count(),
                 'answered_at' => $rows->max('created_at'),
             ])
             ->sortBy([['score', 'desc'], ['answered_at', 'asc']])
