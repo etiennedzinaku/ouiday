@@ -206,7 +206,7 @@
                             <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-400">
                                 <span>{{ $guest->max_companions ? '+ '.$guest->max_companions.' accompagnant'.($guest->max_companions > 1 ? 's' : '').' max' : 'Invitation individuelle' }}</span>
                                 @if ($guest->rsvp_status === RsvpStatus::Confirme)<span class="font-semibold text-sage-700">{{ $guest->expected_people }} personne{{ $guest->expected_people > 1 ? 's' : '' }}</span>@endif
-                                @if ($guest->table_name)<span>Table {{ $guest->table_name }}</span>@endif
+                                @if ($guest->table_name)<span>{{ $guest->table_label }}</span>@endif
                                 {{-- Réponse à chaque événement : ✓ vient, ✕ ne vient pas. --}}
                                 <span>
                                     @forelse ($guest->events as $event)

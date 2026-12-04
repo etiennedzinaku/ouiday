@@ -10,7 +10,7 @@
         <p class="ticket-code">{{ $guest->checkin_code_formatted }}</p>
         <p class="ticket-people">
             {{ __('Valable pour') }} <strong>{{ trans_choice(':count personne|:count personnes', $guest->expected_people, ['count' => $guest->expected_people]) }}</strong>
-            @if ($guest->table_name) · <span style="white-space:nowrap">{{ __('Table') }} {{ $guest->table_name }}</span> @endif
+            @if ($guest->table_name) · <span style="white-space:nowrap">{{ $guest->table_label }}</span> @endif
         </p>
         @if ($seatingTable?->location_hint)
             <p class="ticket-hint">{{ $seatingTable->location_hint }}</p>

@@ -31,7 +31,7 @@
         <span class="ok">✓ {{ __('Billet d\'entrée valide') }}</span>
         <p class="eyebrow">{{ __('Invité(e)') }}</p>
         <p class="guest">{{ $guest->display_name }}</p>
-        <p class="meta">{{ trans_choice(':count personne|:count personnes', $people, ['count' => $people]) }}@if ($guest->table_name) · {{ __('Table') }} {{ $guest->table_name }}@endif</p>
+        <p class="meta">{{ trans_choice(':count personne|:count personnes', $people, ['count' => $people]) }}@if ($guest->table_name) · {{ $guest->table_label }}@endif</p>
         <p class="couple">{{ __('Mariage de :couple', ['couple' => $wedding->couple_names]) }}</p>
         <p class="date">{{ app()->getLocale() === 'en' ? $wedding->wedding_date->translatedFormat('l, F j, Y') : ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</p>
         <p class="hint">{{ __('Présentez ce QR code à l\'accueil le jour J : l\'équipe le scannera pour vous faire entrer.') }}</p>

@@ -234,7 +234,7 @@ class CheckinController extends Controller
             'people' => $guest->checked_in_people ?? $guest->expected_people,
             'max_people' => 1 + $guest->max_companions,
             'companions' => array_values(array_filter($guest->companion_names ?? [])),
-            'table' => $guest->table_name,
+            'table' => $guest->table_label,
             'events' => $guest->attendingEvents()->pluck('title')->all(),
             'status' => $guest->rsvp_status->value,
             'checked_in_at' => $guest->checked_in_at?->format('H\hi'),

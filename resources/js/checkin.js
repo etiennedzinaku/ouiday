@@ -272,7 +272,7 @@ if (root) {
         // Prénoms des accompagnants et moments confirmés : l'accueil sait qui attendre.
         const details = [];
         if (guest && guest.companions && guest.companions.length) details.push(`Avec ${guest.companions.join(', ')}`);
-        if (guest && guest.table) details.push(`Table ${guest.table}`);
+        if (guest && guest.table) details.push(guest.table);
         overlay.querySelector('[data-r-table]').textContent = details.join(' · ');
         overlay.querySelector('[data-r-events]').textContent = guest && guest.events && guest.events.length ? `Confirmé pour : ${guest.events.join(', ')}` : '';
         overlay.querySelector('[data-r-message]').textContent = result.message || '';

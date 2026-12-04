@@ -207,6 +207,23 @@ class Guest extends Model
         return $updated === 1;
     }
 
+    /**
+     * Table à afficher : « Table Baobab », mais « Table 1 » tel quel quand
+     * l'équipe a déjà nommé la table ainsi (jamais « Table Table 1 »).
+     */
+    protected function tableLabel(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if (! $this->table_name) {
+                return null;
+            }
+
+            return Str::startsWith(Str::lower($this->table_name), Str::lower(__('Table')))
+                ? $this->table_name
+                : __('Table').' '.$this->table_name;
+        });
+    }
+
     /** Nombre de personnes attendues pour cet invité (lui + accompagnants). */
     protected function expectedPeople(): Attribute
     {

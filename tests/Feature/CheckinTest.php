@@ -142,6 +142,21 @@ class CheckinTest extends TestCase
             ->assertJsonPath('status', 'deja');
     }
 
+    public function test_la_table_n_est_jamais_affichee_table_table(): void
+    {
+        $numbered = $this->confirmedGuest(['display_name' => 'Famille Mensah', 'table_name' => 'Table 1 · Baobab']);
+        $named = $this->confirmedGuest(['display_name' => 'Afi', 'table_name' => 'Iroko']);
+
+        $this->get("/billet/{$numbered->checkin_code}")->assertSee('Table 1 · Baobab')->assertDontSee('Table Table');
+        $this->get("/billet/{$named->checkin_code}")->assertSee('Table Iroko');
+
+        $this->unlock();
+        $this->postJson("/accueil/{$this->wedding->checkin_key}/scan", ['code' => $numbered->checkin_code])
+            ->assertJsonPath('guest.table', 'Table 1 · Baobab');
+        $this->postJson("/accueil/{$this->wedding->checkin_key}/scan", ['code' => $named->checkin_code])
+            ->assertJsonPath('guest.table', 'Table Iroko');
+    }
+
     public function test_un_invite_non_confirme_est_refuse(): void
     {
         $pending = Guest::factory()->for($this->wedding)->create();
