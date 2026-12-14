@@ -62,31 +62,40 @@ abstract class CoupleController extends Controller
         return $wedding;
     }
 
-    /** Onglet « invités de… » demandé : marié, mariée, à répartir, ou toute la liste (null). */
-    protected function side(Request $request): ?string
+    /**
+     * Onglet « invités de… » demandé : marié, mariée, une autre personne
+     * de ce mariage (son identifiant), à répartir, ou toute la liste (null).
+     */
+    protected function side(Request $request, Wedding $wedding): ?string
     {
         $side = (string) $request->query('cote');
+
+        if (ctype_digit($side)) {
+            return $wedding->hosts()->whereKey((int) $side)->exists() ? $side : null;
+        }
 
         return GuestSide::tryFrom($side) || $side === Guest::UNASSIGNED_SIDE ? $side : null;
     }
 
     /**
      * Nombre d'invités de chaque côté, pour les onglets (les invités communs
-     * comptent chez les deux).
+     * comptent chez les deux), et de chaque autre personne (par identifiant).
      *
-     * @return array{tous: int, marie: int, mariee: int, a_repartir: int}
+     * @return array<string|int, int>
      */
     protected function sideCounts(Wedding $wedding): array
     {
-        $bySide = $wedding->guests()->real()->toBase()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
+        $guests = fn () => $wedding->guests()->real()->toBase();
+        $bySide = $guests()->selectRaw('side, count(*) as total')->groupBy('side')->pluck('total', 'side');
+        $byHost = $guests()->whereNotNull('host_id')->selectRaw('host_id, count(*) as total')->groupBy('host_id')->pluck('total', 'host_id');
         $count = fn (string $side): int => (int) ($bySide[$side] ?? 0);
 
         return [
             'tous' => (int) $bySide->sum(),
             GuestSide::Groom->value => $count(GuestSide::Groom->value) + $count(GuestSide::Both->value),
             GuestSide::Bride->value => $count(GuestSide::Bride->value) + $count(GuestSide::Both->value),
-            Guest::UNASSIGNED_SIDE => $count(''),
-        ];
+            Guest::UNASSIGNED_SIDE => $guests()->whereNull('side')->whereNull('host_id')->count(),
+        ] + $wedding->hosts->mapWithKeys(fn ($host) => [$host->id => (int) ($byHost[$host->id] ?? 0)])->all();
     }
 
     /** Un invité de CE mariage (sinon 404, même si l'identifiant existe ailleurs). */

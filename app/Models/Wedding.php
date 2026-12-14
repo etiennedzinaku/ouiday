@@ -239,6 +239,12 @@ class Wedding extends Model
         return $this->hasMany(Guest::class);
     }
 
+    /** Autres personnes qui invitent, en plus des mariés, dans l'ordre d'ajout. */
+    public function hosts(): HasMany
+    {
+        return $this->hasMany(Host::class)->orderBy('id');
+    }
+
     /* ----------------------------------------------------------------
      | Accesseurs et règles métier
      | ---------------------------------------------------------------- */

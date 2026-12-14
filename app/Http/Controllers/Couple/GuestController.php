@@ -23,7 +23,7 @@ class GuestController extends CoupleController
         $wedding = $this->wedding($request);
         $filter = array_key_exists($request->query('filtre'), Guest::FILTERS) ? $request->query('filtre') : null;
         $search = trim((string) $request->query('q'));
-        $side = $this->side($request);
+        $side = $this->side($request, $wedding);
 
         // L'invité d'essai reste visible pour l'équipe (admin, organisateur), jamais pour le couple.
         $guests = $wedding->guests()
@@ -171,17 +171,30 @@ class GuestController extends CoupleController
         return response()->json(['sent_at' => $guest->{$column}->toIso8601String()]);
     }
 
-    /** Range un invité du côté du marié ou de la mariée (vide : à répartir). */
+    /**
+     * Range un invité du côté du marié ou de la mariée (side), et/ou chez une
+     * autre personne de ce mariage (host) ; vide : on l'en retire.
+     */
     public function assignSide(Request $request, Guest $guest): JsonResponse|RedirectResponse
     {
         $wedding = $this->wedding($request);
         $this->guestOf($wedding, $guest);
 
-        $data = $request->validate(['side' => ['nullable', Rule::enum(GuestSide::class)]]);
-        $guest->forceFill(['side' => $data['side'] ?? null])->saveQuietly();
+        $data = $request->validate([
+            'side' => ['sometimes', 'nullable', Rule::enum(GuestSide::class)],
+            'host' => ['sometimes', 'nullable', 'integer', Rule::exists('hosts', 'id')->where('wedding_id', $wedding->id)],
+        ]);
+
+        if ($request->has('side')) {
+            $guest->side = $data['side'] ?? null;
+        }
+        if ($request->has('host')) {
+            $guest->host_id = $data['host'] ?? null;
+        }
+        $guest->saveQuietly();
 
         return $request->expectsJson()
-            ? response()->json(['side' => $guest->side?->value, 'counts' => $this->sideCounts($wedding)])
+            ? response()->json(['side' => $guest->side?->value, 'host' => $guest->host_id, 'counts' => $this->sideCounts($wedding)])
             : back();
     }
 

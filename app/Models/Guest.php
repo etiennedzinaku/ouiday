@@ -251,6 +251,12 @@ class Guest extends Model
         'transfere' => 'Liens transférés ?',
     ];
 
+    /** L'autre personne qui l'invite, en plus (ou à la place) des mariés. */
+    public function host(): BelongsTo
+    {
+        return $this->belongsTo(Host::class);
+    }
+
     /** Les vrais invités : sans l'invité d'essai de l'équipe, que le couple ne voit pas. */
     public function scopeReal(Builder $query): void
     {
@@ -260,11 +266,16 @@ class Guest extends Model
     /** Valeur de l'onglet des invités non encore répartis entre les mariés. */
     public const UNASSIGNED_SIDE = 'a_repartir';
 
-    /** Invités du marié, de la mariée, ou pas encore répartis ; une valeur inconnue est ignorée. */
+    /**
+     * Invités du marié, de la mariée, d'une autre personne (son identifiant),
+     * ou pas encore répartis ; une valeur inconnue est ignorée.
+     */
     public function scopeSide(Builder $query, ?string $side): void
     {
         if ($side === self::UNASSIGNED_SIDE) {
-            $query->whereNull('side');
+            $query->whereNull('side')->whereNull('host_id');
+        } elseif (ctype_digit((string) $side)) {
+            $query->where('host_id', (int) $side);
         } elseif (GuestSide::tryFrom((string) $side)) {
             // Un invité commun apparaît dans l'onglet de chacun des mariés.
             $query->whereIn('side', [$side, GuestSide::Both->value]);

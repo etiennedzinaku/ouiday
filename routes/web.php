@@ -10,6 +10,7 @@ use App\Http\Controllers\Couple\BulkSendController;
 use App\Http\Controllers\Couple\DashboardController as CoupleDashboardController;
 use App\Http\Controllers\Couple\ExportController;
 use App\Http\Controllers\Couple\GuestController;
+use App\Http\Controllers\Couple\HostController;
 use App\Http\Controllers\Couple\ImportController;
 use App\Http\Controllers\Couple\LiveController;
 use App\Http\Controllers\Couple\MessageController;
@@ -215,6 +216,8 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
         Route::post('/invites/{guest}/envoyee', [GuestController::class, 'markSent'])->name('guests.sent');
         Route::put('/invites/{guest}/cote', [GuestController::class, 'assignSide'])->name('guests.side');
+        Route::post('/invites/personnes', [HostController::class, 'store'])->name('hosts.store');
+        Route::delete('/invites/personnes/{host}', [HostController::class, 'destroy'])->name('hosts.destroy');
         Route::post('/invites/{guest}/nouveau-lien', [GuestController::class, 'regenerate'])->name('guests.regenerate');
 
         Route::get('/messages', MessageController::class)->name('messages');

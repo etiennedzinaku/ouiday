@@ -34,7 +34,7 @@ class BulkSendController extends CoupleController
     {
         $wedding = $this->wedding($request);
         $segment = array_key_exists($request->query('groupe'), self::SEGMENTS) ? $request->query('groupe') : null;
-        $side = $this->side($request);
+        $side = $this->side($request, $wedding);
 
         $counts = collect(self::SEGMENTS)->map(fn ($s) => $wedding->guests()->real()->side($side)->filter($s[2])->count());
 

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Guest;
+use App\Models\Host;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -95,6 +96,47 @@ class GuestSidesTest extends TestCase
         // L'équipe le voit, marqué comme tel, et l'invitation reste accessible.
         $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites')->assertSee('Essai équipe')->assertSee('Invité d\'essai', false);
         $this->get("/i/{$test->token}")->assertOk();
+    }
+
+    public function test_l_equipe_ajoute_une_autre_personne_qui_a_son_onglet_et_ses_invites(): void
+    {
+        $guest = $this->guest('Cousine Elom');
+        $this->guest('Frère Edem', 'marie');
+
+        $this->actingAsTeamOf($this->wedding)->post('/mon-mariage/invites/personnes', ['name' => 'Afi, sœur du marié'])->assertRedirect();
+        $host = $this->wedding->hosts()->sole();
+
+        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['host' => $host->id])
+            ->assertOk()
+            ->assertJson(['host' => $host->id, 'counts' => ['a_repartir' => 0, $host->id => 1]]);
+
+        $this->actingAs($this->wedding->user)->get("/mon-mariage/invites?cote={$host->id}")
+            ->assertOk()->assertSee('Invités de Afi, sœur du marié')->assertSee('Cousine Elom')->assertDontSee('Frère Edem');
+        $this->actingAs($this->wedding->user)->get("/mon-mariage/invites/envoi?groupe=non_envoye&cote={$host->id}")
+            ->assertSee('Cousine Elom')->assertDontSee('Frère Edem');
+    }
+
+    public function test_le_couple_ne_peut_ni_ajouter_une_personne_ni_ranger_chez_celle_d_un_autre_mariage(): void
+    {
+        $guest = $this->guest('Cousine Elom');
+        $otherHost = Host::factory()->create();
+
+        $this->actingAs($this->wedding->user)->post('/mon-mariage/invites/personnes', ['name' => 'Afi'])->assertForbidden();
+        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$guest->id}/cote", ['host' => $otherHost->id])->assertUnprocessable();
+        $this->assertNull($guest->fresh()->host_id);
+    }
+
+    public function test_retirer_une_personne_garde_ses_invites_dans_la_liste(): void
+    {
+        $host = Host::factory()->for($this->wedding)->create();
+        $guest = $this->guest('Cousine Elom');
+        $guest->forceFill(['host_id' => $host->id])->save();
+
+        $this->actingAsTeamOf($this->wedding)->delete("/mon-mariage/invites/personnes/{$host->id}")->assertRedirect();
+
+        $this->assertModelMissing($host);
+        $this->assertNull($guest->fresh()->host_id);
+        $this->assertNotSoftDeleted($guest);
     }
 
     public function test_l_envoi_en_serie_ne_prend_que_les_invites_de_l_onglet(): void

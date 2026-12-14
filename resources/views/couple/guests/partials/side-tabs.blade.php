@@ -1,5 +1,6 @@
 {{--
-    Onglets « invités de… » : chacun des mariés envoie à ses propres invités.
+    Onglets « invités de… » : chacun des mariés envoie à ses propres invités,
+    tout comme les autres personnes qui invitent (la sœur du marié...).
     $route : la page à garder ; $params : ses autres paramètres (filtre, groupe...).
 --}}
 @php
@@ -11,6 +12,9 @@
         GuestSide::Groom->value => ['Invités de '.GuestSide::Groom->label($wedding), $sideCounts[GuestSide::Groom->value]],
         GuestSide::Bride->value => ['Invités de '.GuestSide::Bride->label($wedding), $sideCounts[GuestSide::Bride->value]],
     ];
+    foreach ($wedding->hosts as $host) {
+        $tabs[$host->id] = ['Invités de '.$host->name, $sideCounts[$host->id] ?? 0];
+    }
     if ($sideCounts[Guest::UNASSIGNED_SIDE] > 0 || $side === Guest::UNASSIGNED_SIDE) {
         $tabs[Guest::UNASSIGNED_SIDE] = ['À répartir', $sideCounts[Guest::UNASSIGNED_SIDE]];
     }

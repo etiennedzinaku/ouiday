@@ -141,6 +141,36 @@
     {{-- Invités de chacun des mariés : chacun envoie à ses propres invités. --}}
     @include('couple.guests.partials.side-tabs', ['route' => 'couple.guests.index', 'params' => array_filter(['filtre' => $filter, 'q' => $search])])
 
+    {{-- Autres personnes qui invitent (la sœur du marié, les parents...) : l'équipe les ajoute ou les retire. --}}
+    @if ($canManage)
+        @php $currentHost = ctype_digit((string) $side) ? $wedding->hosts->firstWhere('id', (int) $side) : null; @endphp
+        <div class="-mt-2 mb-5 flex flex-wrap items-center gap-3 text-sm" x-data="{ adding: @js($errors->has('name')) }">
+            <button type="button" x-show="!adding" x-on:click="adding = true; $nextTick(() => $refs.hostName.focus())"
+                    class="inline-flex items-center gap-1.5 font-semibold text-gold-700 hover:text-ink-900">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M18.5 8v6M15.5 11h6"/></svg>
+                Ajouter une personne qui invite
+            </button>
+            <form method="POST" action="{{ route('couple.hosts.store') }}" x-show="adding" x-cloak class="flex flex-wrap items-center gap-2">
+                @csrf
+                <input type="text" name="name" x-ref="hostName" maxlength="60" required value="{{ old('name') }}" placeholder="Ex. : Afi, sœur du marié" aria-label="Nom de la personne"
+                       class="w-64 rounded-full border-ivory-300 px-4 py-2 text-sm focus:border-gold-400 focus:ring-gold-100">
+                <x-primary-button class="py-2">Ajouter</x-primary-button>
+                <button type="button" x-on:click="adding = false" class="px-2 font-semibold text-ink-500 hover:text-ink-900">Annuler</button>
+                <x-input-error :messages="$errors->get('name')" class="w-full" />
+            </form>
+            @if ($currentHost)
+                <form method="POST" action="{{ route('couple.hosts.destroy', $currentHost) }}" class="ml-auto"
+                      x-data="{ confirming: false }" x-on:submit="if (! confirming) { $event.preventDefault(); confirming = true }">
+                    @csrf @method('DELETE')
+                    <button class="font-semibold text-ink-500 hover:text-clay-700">
+                        <span x-show="!confirming">Retirer {{ $currentHost->name }}</span>
+                        <span x-show="confirming" x-cloak>Confirmer : retirer {{ $currentHost->name }} (ses invités restent dans la liste)</span>
+                    </button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     {{-- Filtres et recherche. --}}
     <div class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0 [&::-webkit-scrollbar]:hidden">
@@ -227,21 +257,29 @@
                             @if ($guest->companion_names)
                                 <p class="mt-1 text-xs text-ink-500">Avec {{ collect($guest->companion_names)->filter()->join(', ', ' et ') }}</p>
                             @endif
-                            {{-- Invité de qui ? Chaque prénom s'allume ou s'éteint ; les deux allumés : invité commun, dans les deux onglets. --}}
+                            {{-- Invité de qui ? Chaque prénom s'allume ou s'éteint ; les deux mariés allumés : invité commun, dans les deux onglets. Une autre personne s'allume en plus. --}}
                             @php
                                 $hasGroom = $guest->side?->includes(\App\Enums\GuestSide::Groom) ?? false;
                                 $hasBride = $guest->side?->includes(\App\Enums\GuestSide::Bride) ?? false;
                                 $sideFor = fn (bool $groom, bool $bride) => match (true) { $groom && $bride => 'commun', $groom => 'marie', $bride => 'mariee', default => '' };
                             @endphp
-                            <div class="mt-2 inline-flex items-center gap-1 rounded-full bg-ivory-100 p-0.5 text-xs"
-                                 x-data="{ groom: @js($hasGroom), bride: @js($hasBride), saving: false,
-                                     async toggle(who) {
-                                         const previous = [this.groom, this.bride];
-                                         this[who] = ! this[who]; this.saving = true;
-                                         const side = this.groom && this.bride ? 'commun' : (this.groom ? 'marie' : (this.bride ? 'mariee' : null));
-                                         const response = await fetch(@js(route('couple.guests.side', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' }, body: JSON.stringify({ side }) }).catch(() => null);
-                                         if (! response?.ok) { [this.groom, this.bride] = previous; }
+                            <div class="mt-2 inline-flex flex-wrap items-center gap-1 rounded-2xl bg-ivory-100 p-0.5 text-xs"
+                                 x-data="{ groom: @js($hasGroom), bride: @js($hasBride), host: @js($guest->host_id), saving: false,
+                                     async save(payload, previous) {
+                                         this.saving = true;
+                                         const response = await fetch(@js(route('couple.guests.side', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '' }, body: JSON.stringify(payload) }).catch(() => null);
+                                         if (! response?.ok) { [this.groom, this.bride, this.host] = previous; }
                                          this.saving = false;
+                                     },
+                                     toggle(who) {
+                                         const previous = [this.groom, this.bride, this.host];
+                                         this[who] = ! this[who];
+                                         this.save({ side: this.groom && this.bride ? 'commun' : (this.groom ? 'marie' : (this.bride ? 'mariee' : null)) }, previous);
+                                     },
+                                     toggleHost(id) {
+                                         const previous = [this.groom, this.bride, this.host];
+                                         this.host = this.host === id ? null : id;
+                                         this.save({ host: this.host }, previous);
                                      } }">
                                 <span class="px-2 text-ink-400">Invité de</span>
                                 @foreach (['groom' => [\App\Enums\GuestSide::Groom, $sideFor(! $hasGroom, $hasBride)], 'bride' => [\App\Enums\GuestSide::Bride, $sideFor($hasGroom, ! $hasBride)]] as $who => [$guestSide, $nextSide])
@@ -250,6 +288,14 @@
                                         <input type="hidden" name="side" value="{{ $nextSide }}">
                                         <button class="rounded-full px-3 py-1 font-semibold transition" x-bind:disabled="saving"
                                                 x-bind:class="{{ $who }} ? 'bg-ink-900 text-ivory-50' : 'text-ink-600 hover:text-ink-900'">{{ $guestSide->label($wedding) }}</button>
+                                    </form>
+                                @endforeach
+                                @foreach ($wedding->hosts as $host)
+                                    <form method="POST" action="{{ route('couple.guests.side', $guest) }}" x-on:submit.prevent="toggleHost({{ $host->id }})">
+                                        @csrf @method('PUT')
+                                        <input type="hidden" name="host" value="{{ $guest->host_id === $host->id ? '' : $host->id }}">
+                                        <button class="rounded-full px-3 py-1 font-semibold transition" x-bind:disabled="saving"
+                                                x-bind:class="host === {{ $host->id }} ? 'bg-ink-900 text-ivory-50' : 'text-ink-600 hover:text-ink-900'">{{ $host->name }}</button>
                                     </form>
                                 @endforeach
                             </div>
