@@ -64,7 +64,8 @@ abstract class CoupleController extends Controller
 
     /**
      * Onglet « invités de… » demandé : marié, mariée, une autre personne
-     * de ce mariage (son identifiant), à répartir, ou toute la liste (null).
+     * de ce mariage (son identifiant), à répartir (réservé à l'admin, qui
+     * fait la répartition), ou toute la liste (null).
      */
     protected function side(Request $request, Wedding $wedding): ?string
     {
@@ -74,7 +75,11 @@ abstract class CoupleController extends Controller
             return $wedding->hosts()->whereKey((int) $side)->exists() ? $side : null;
         }
 
-        return GuestSide::tryFrom($side) || $side === Guest::UNASSIGNED_SIDE ? $side : null;
+        if ($side === Guest::UNASSIGNED_SIDE) {
+            return $request->user()->isAdmin() ? $side : null;
+        }
+
+        return GuestSide::tryFrom($side) ? $side : null;
     }
 
     /**

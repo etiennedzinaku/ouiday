@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Guest;
 use App\Models\Host;
+use App\Models\User;
 use App\Models\Wedding;
+use App\Support\CurrentWedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,7 +28,7 @@ class GuestSidesTest extends TestCase
 
     private function guest(string $name, ?string $side = null): Guest
     {
-        return Guest::factory()->for($this->wedding)->create(['display_name' => $name, 'side' => $side]);
+        return Guest::factory()->for($this->wedding)->create(['display_name' => $name, 'full_name' => $name, 'side' => $side]);
     }
 
     public function test_le_couple_range_un_invite_d_un_cote_puis_le_remet_a_repartir(): void
@@ -62,11 +64,23 @@ class GuestSidesTest extends TestCase
         $this->actingAs($couple)->get('/mon-mariage/invites?cote=marie')
             ->assertOk()->assertSee('Frère Edem')->assertDontSee('Tante Yawa')->assertDontSee('Komla');
 
-        $this->actingAs($couple)->get('/mon-mariage/invites?cote=a_repartir')
-            ->assertOk()->assertSee('Komla')->assertDontSee('Frère Edem');
-
         $this->actingAs($couple)->get('/mon-mariage/invites')
-            ->assertOk()->assertSee('Invités de Magloire')->assertSee('Invités de Daniela')->assertSee('À répartir');
+            ->assertOk()->assertSee('Invités de Magloire')->assertSee('Invités de Daniela');
+    }
+
+    public function test_seul_l_admin_voit_les_invites_a_repartir(): void
+    {
+        $this->guest('Frère Edem', 'marie');
+        $this->guest('Komla');
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->withSession([CurrentWedding::SESSION_KEY => $this->wedding->id])->get('/mon-mariage/invites?cote=a_repartir')
+            ->assertOk()->assertSee('À répartir')->assertSee('Komla')->assertDontSee('Frère Edem');
+
+        // Le couple et l'organisateur n'ont ni l'onglet, ni l'accès par l'adresse : ils retombent sur toute la liste.
+        $this->actingAs($this->wedding->user)->get('/mon-mariage/invites?cote=a_repartir')
+            ->assertOk()->assertDontSee('À répartir')->assertSee('Frère Edem');
+        $this->actingAsTeamOf($this->wedding)->get('/mon-mariage/invites')->assertDontSee('À répartir');
     }
 
     public function test_un_invite_commun_apparait_chez_les_deux_maries(): void

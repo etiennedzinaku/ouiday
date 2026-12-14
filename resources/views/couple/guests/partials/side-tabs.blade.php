@@ -15,7 +15,8 @@
     foreach ($wedding->hosts as $host) {
         $tabs[$host->id] = ['Invités de '.$host->name, $sideCounts[$host->id] ?? 0];
     }
-    if ($sideCounts[Guest::UNASSIGNED_SIDE] > 0 || $side === Guest::UNASSIGNED_SIDE) {
+    // « À répartir » : le tri que fait l'admin, jamais montré au couple ni à l'organisateur.
+    if (auth()->user()->isAdmin() && ($sideCounts[Guest::UNASSIGNED_SIDE] > 0 || $side === Guest::UNASSIGNED_SIDE)) {
         $tabs[Guest::UNASSIGNED_SIDE] = ['À répartir', $sideCounts[Guest::UNASSIGNED_SIDE]];
     }
 @endphp
