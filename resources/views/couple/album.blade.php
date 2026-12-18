@@ -3,7 +3,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="eyebrow">{{ $wedding->couple_names }}</p>
+                <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
                 <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">L'album <span class="italic text-gold-600">photo</span></h1>
                 <p class="mt-2 max-w-2xl text-ink-500">Les photos de vos invités, prises pendant la fête. Ils les déposent depuis leur invitation ou avec le QR code posé sur les tables.</p>
             </div>

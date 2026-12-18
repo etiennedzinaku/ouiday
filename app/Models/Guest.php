@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +147,12 @@ class Guest extends Model
         return $this->belongsTo(Wedding::class);
     }
 
+    /** Passages à l'entrée, du premier au dernier. */
+    public function arrivals(): HasMany
+    {
+        return $this->hasMany(CheckinArrival::class)->orderBy('arrived_at')->orderBy('id');
+    }
+
     /** Événements auxquels l'invité est convié, dans l'ordre chronologique. */
     public function events(): BelongsToMany
     {
@@ -193,21 +200,64 @@ class Guest extends Model
         return $this->rsvp_status === RsvpStatus::Confirme;
     }
 
-    /**
-     * Enregistre l'arrivée à l'entrée. Renvoie false si l'invité était déjà
-     * entré (le QR code ne sert qu'une fois).
-     */
-    public function checkIn(?int $people = null, ?CarbonInterface $at = null): bool
+    /** Places de l'invitation : l'invité et ses accompagnants. */
+    public function seats(): int
     {
-        // Mise à jour conditionnelle : deux scans simultanés ne peuvent pas passer tous les deux.
-        $updated = static::whereKey($this->id)->whereNull('checked_in_at')->update([
-            'checked_in_at' => $at ?? now(),
-            'checked_in_people' => $people ?? $this->expected_people,
-        ]);
+        return 1 + (int) $this->max_companions;
+    }
 
-        $this->refresh();
+    /** Personnes déjà arrivées pour cette invitation. */
+    public function arrivedPeople(): int
+    {
+        return (int) $this->checked_in_people;
+    }
 
-        return $updated === 1;
+    /** Places encore libres à l'entrée. */
+    public function remainingSeats(): int
+    {
+        return max(0, $this->seats() - $this->arrivedPeople());
+    }
+
+    /**
+     * Enregistre un passage à l'entrée. Une grande famille peut arriver en
+     * plusieurs fois : chaque passage s'ajoute, jusqu'au nombre de places
+     * de l'invitation. Renvoie le nombre de personnes réellement entrées
+     * (0 si toutes les places étaient déjà utilisées).
+     */
+    public function checkIn(?int $people = null, ?CarbonInterface $at = null, ?string $names = null): int
+    {
+        $at ??= now();
+
+        return DB::transaction(function () use ($people, $at, $names) {
+            // Ligne verrouillée : deux téléphones qui scannent en même temps ne dépassent pas les places.
+            $fresh = static::whereKey($this->id)->lockForUpdate()->first();
+            $remaining = $fresh->remainingSeats();
+
+            if ($remaining === 0) {
+                $this->refresh();
+
+                return 0;
+            }
+
+            // Sans nombre précisé : toutes les personnes attendues encore dehors.
+            $wanted = $people ?? max(1, $fresh->expected_people - $fresh->arrivedPeople());
+            $admitted = max(1, min($wanted, $remaining));
+
+            static::whereKey($this->id)->update([
+                'checked_in_at' => $fresh->checked_in_at ?? $at,
+                'checked_in_people' => $fresh->arrivedPeople() + $admitted,
+            ]);
+
+            $this->arrivals()->create([
+                'people' => $admitted,
+                'names' => filled($names) ? Str::limit(trim($names), 200, '') : null,
+                'arrived_at' => $at,
+            ]);
+
+            $this->refresh();
+
+            return $admitted;
+        });
     }
 
     /**

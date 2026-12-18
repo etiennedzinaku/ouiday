@@ -15,7 +15,7 @@
             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 4.2a.75.75 0 0 1 0 1.06L8.06 10l4.74 4.74a.75.75 0 1 1-1.06 1.06l-5.27-5.27a.75.75 0 0 1 0-1.06l5.27-5.27a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd"/></svg>
             Vos invités
         </a>
-        <p class="eyebrow mt-4">{{ $wedding->couple_names }}</p>
+        <p class="eyebrow mt-4">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
         <h1 class="mt-2 font-serif text-4xl font-medium text-ink-900 sm:text-5xl">Envoi <span class="italic text-gold-600">en série</span></h1>
         <p class="mt-2 max-w-2xl text-ink-500">Touchez « Envoyer », validez dans WhatsApp, revenez ici : l'invité suivant est déjà prêt. Pas de contact à chercher, pas de copier-coller.</p>
     </x-slot>

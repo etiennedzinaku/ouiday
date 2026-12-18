@@ -4,7 +4,7 @@
 @section('content')
     <main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6 py-12 text-center">
         <x-application-logo class="mx-auto h-12 w-auto text-gold-300" />
-        <p class="mt-6 text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Accueil des invités</p>
+        <p class="mt-6 text-[0.7rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Accueil des invités{{ $wedding->label ? ' · '.$wedding->label : '' }}</p>
         <h1 class="mt-2 font-serif text-4xl italic">{{ $wedding->couple_names }}</h1>
         <p class="mt-1 text-sm text-ivory-200/70">{{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</p>
 

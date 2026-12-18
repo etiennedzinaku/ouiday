@@ -26,7 +26,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="eyebrow">{{ $wedding->couple_names }}</p>
+            <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
             <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Le jeu <span class="italic text-gold-600">des mariés</span></h1>
             <p class="mt-2 max-w-2xl text-ink-500">Pendant que vos invités vous attendent, un quiz sur votre couple s'affiche sur le grand écran. Chacun répond depuis son invitation, table contre table. Plus on répond vite et juste, plus on gagne de points.</p>
         </div>

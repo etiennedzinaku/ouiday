@@ -1,7 +1,7 @@
 {{-- Les mots laissés par les invités. --}}
 <x-app-layout>
     <x-slot name="header">
-        <p class="eyebrow">{{ $wedding->couple_names }}</p>
+        <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
         <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Vos <span class="italic text-gold-600">mots doux</span></h1>
         <p class="mt-2 text-ink-500">{{ $messages->total() }} message{{ $messages->total() > 1 ? 's' : '' }} laissé{{ $messages->total() > 1 ? 's' : '' }} par vos invités.</p>
     </x-slot>

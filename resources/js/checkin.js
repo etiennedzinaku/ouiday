@@ -72,7 +72,7 @@ if (root) {
         const inside = guests.filter((g) => g.checked_in_at);
         return {
             guests_in: inside.length,
-            people_in: inside.reduce((sum, g) => sum + (g.people || 1), 0),
+            people_in: inside.reduce((sum, g) => sum + (g.arrived || g.people || 1), 0),
             expected_people: confirmed.reduce((sum, g) => sum + (g.expected || g.people || 1), 0),
         };
     }
@@ -84,15 +84,15 @@ if (root) {
             if (!response.ok) return;
             const json = await response.json();
             const data = store.read();
-            // Entrées faites ici mais pas encore envoyées : on les garde visibles.
-            const pending = new Set(data.queue.map((entry) => entry.code));
+            // Entrées faites ici mais pas encore envoyées : on les ajoute à ce que dit le serveur.
+            const pending = {};
+            data.queue.forEach((entry) => { pending[entry.code] = (pending[entry.code] || 0) + (entry.people || 1); });
             data.guests = json.guests.map((g) => {
                 const local = data.guests.find((l) => l.id === g.id);
-                const expected = g.status === 'confirme' ? g.people : 0;
-                if (pending.has(g.code) && local && local.checked_in_at && !g.checked_in_at) {
-                    return { ...g, expected, checked_in_at: local.checked_in_at, people: local.people };
-                }
-                return { ...g, expected };
+                const waiting = pending[g.code] || 0;
+                if (!waiting) return g;
+                const arrived = Math.min(g.max_people, (g.arrived || 0) + waiting);
+                return { ...g, arrived, remaining: Math.max(0, g.max_people - arrived), checked_in_at: g.checked_in_at || local?.checked_in_at || nowLabel() };
             });
             data.savedAt = json.generated_at;
             store.write(data);
@@ -147,8 +147,12 @@ if (root) {
         return response.json();
     }
 
-    /** Entrée vérifiée et notée sur le téléphone, sans réseau. */
-    function admitOffline(code) {
+    /**
+     * Entrée vérifiée et notée sur le téléphone, sans réseau. Sans nombre
+     * précisé, une invitation de plusieurs places demande d'abord combien
+     * de personnes entrent.
+     */
+    function admitOffline(code, arrival = null) {
         const data = store.read();
         if (!data.guests.length) {
             return { status: 'inconnu', message: 'Pas de réseau, et la liste des invités n\'a pas encore été téléchargée sur ce téléphone.' };
@@ -158,38 +162,152 @@ if (root) {
         if (guest.status !== 'confirme') {
             return { status: 'refuse', guest, message: guest.status === 'decline' ? 'Cet invité avait décliné l\'invitation.' : 'Cet invité n\'a pas confirmé sa présence.' };
         }
-        if (guest.checked_in_at) return { status: 'deja', guest, message: `Déjà entré à ${guest.checked_in_at}.` };
+        const seats = guest.max_people || 1;
+        const arrived = guest.arrived || 0;
+        const remaining = Math.max(0, seats - arrived);
+        if (!remaining) {
+            return { status: 'deja', guest, message: seats > 1 ? `Toute l'invitation est déjà entrée (${arrived} personnes).` : `Déjà entré à ${guest.checked_in_at}.` };
+        }
+        if (!arrival && remaining > 1) return { status: 'choisir', guest, offline: true };
 
-        guest.checked_in_at = nowLabel();
-        data.queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, code: guest.code, people: guest.people, at: new Date().toISOString() });
+        const people = Math.max(1, Math.min(arrival?.people || 1, remaining));
+        guest.arrived = arrived + people;
+        guest.remaining = remaining - people;
+        guest.checked_in_at = guest.checked_in_at || nowLabel();
+        guest.arrivals = [...(guest.arrivals || []), { at: nowLabel(), people, names: arrival?.names || null }];
+        data.queue.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, code: guest.code, people, names: arrival?.names || null, at: new Date().toISOString() });
         store.write(data);
         renderNet();
-        return { status: 'ok', guest, message: 'Bienvenue ! (enregistré sur ce téléphone, envoi dès le retour du réseau)', stats: localStats(data.guests) };
+        return { status: 'ok', guest, admitted: people, offline: true, message: 'Bienvenue ! (enregistré sur ce téléphone, envoi dès le retour du réseau)', stats: localStats(data.guests) };
+    }
+
+    /* ------------------------------------------------------------
+     | Arrivée en plusieurs fois : combien de personnes entrent ?
+     | ------------------------------------------------------------ */
+    const chooser = document.querySelector('[data-choose]');
+
+    /** Ouvre le choix ; résout avec { people, names }, ou null si annulé. */
+    function choose(guest) {
+        const seats = guest.max_people || 1;
+        const arrived = guest.arrived || 0;
+        const remaining = Math.max(1, seats - arrived);
+        // Par défaut : les personnes annoncées pas encore arrivées (au moins 1).
+        let count = Math.max(1, Math.min(remaining, (guest.expected || seats) - arrived));
+
+        const $ = (selector) => chooser.querySelector(selector);
+        const plural = (n) => `${n} personne${n > 1 ? 's' : ''}`;
+        $('[data-c-name]').textContent = guest.name;
+        $('[data-c-summary]').textContent = [
+            `${seats} place${seats > 1 ? 's' : ''}`,
+            arrived ? `${arrived} déjà arrivé${arrived > 1 ? 's' : ''}` : 'personne n\'est encore arrivé',
+            guest.table || null,
+        ].filter(Boolean).join(' · ');
+
+        const list = $('[data-c-arrivals]');
+        list.innerHTML = '';
+        (guest.arrivals || []).forEach((a) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-baseline justify-between gap-4 rounded-2xl bg-white/5 px-4 py-3 text-sm ring-1 ring-white/10';
+            const left = document.createElement('span');
+            left.className = 'min-w-0 truncate text-ivory-100';
+            left.textContent = a.names || plural(a.people);
+            const right = document.createElement('span');
+            right.className = 'shrink-0 text-xs text-ivory-200/60';
+            right.textContent = a.names ? `${plural(a.people)} · ${a.at}` : a.at;
+            li.append(left, right);
+            list.append(li);
+        });
+
+        const names = $('[data-c-names]');
+        names.value = '';
+        const render = () => {
+            $('[data-c-count]').textContent = count;
+            $('[data-c-minus]').disabled = count <= 1;
+            $('[data-c-plus]').disabled = count >= remaining;
+            $('[data-c-left]').textContent = `sur ${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''}`;
+            $('[data-c-all]').textContent = `Toutes les places (${remaining})`;
+            $('[data-c-all]').hidden = count === remaining || remaining < 2;
+            $('[data-c-confirm]').textContent = `Faire entrer ${plural(count)}`;
+        };
+        render();
+        chooser.hidden = false;
+        $('[data-c-confirm]').focus({ preventScroll: true });
+
+        return new Promise((resolve) => {
+            const controls = {
+                '[data-c-minus]': () => { count = Math.max(1, count - 1); render(); },
+                '[data-c-plus]': () => { count = Math.min(remaining, count + 1); render(); },
+                '[data-c-all]': () => { count = remaining; render(); },
+                '[data-c-confirm]': () => finish({ people: count, names: names.value.trim() || null }),
+                '[data-c-cancel]': () => finish(null),
+            };
+            const handlers = Object.entries(controls).map(([selector, fn]) => {
+                const el = $(selector);
+                el.addEventListener('click', fn);
+                return () => el.removeEventListener('click', fn);
+            });
+            function finish(value) {
+                handlers.forEach((off) => off());
+                chooser.hidden = true;
+                resolve(value);
+            }
+        });
+    }
+
+    /**
+     * Fait entrer un invité : en ligne (url + corps), sinon sur le
+     * téléphone. Si l'invitation a plusieurs places, on demande d'abord
+     * combien de personnes entrent.
+     */
+    async function enter(url, body, code) {
+        let result;
+        try {
+            result = await post(url, body);
+            setOnline(true);
+        } catch (e) {
+            if (e.message === 'session') return;
+            setOnline(false);
+            result = code ? admitOffline(code) : { status: 'inconnu', message: 'Pas de réseau.' };
+        }
+
+        if (result.status === 'choisir') {
+            const arrival = await choose(result.guest);
+            if (!arrival) {
+                hide();
+                return;
+            }
+            if (result.offline) {
+                result = admitOffline(code, arrival);
+            } else {
+                try {
+                    result = await post(url, { ...body, ...arrival });
+                } catch (e) {
+                    if (e.message === 'session') return;
+                    setOnline(false);
+                    result = code ? admitOffline(code, arrival) : { status: 'inconnu', message: 'Pas de réseau.' };
+                }
+            }
+        }
+
+        markLocal(result);
+        show(result);
     }
 
     async function submitCode(code) {
         if (busy) return;
         busy = true;
-        try {
-            const result = await post(urls.scan, { code });
-            markLocal(result);
-            show(result);
-            setOnline(true);
-        } catch (e) {
-            if (e.message === 'session') return;
-            setOnline(false);
-            show(admitOffline(code));
-        }
+        await enter(urls.scan, { code }, code);
     }
 
     /** Une entrée faite en ligne est aussi notée dans la copie locale. */
     function markLocal(result) {
-        if (result.status !== 'ok' || !result.guest) return;
+        if (result.status !== 'ok' || !result.guest || result.offline) return;
         const data = store.read();
         const guest = data.guests.find((g) => g.id === result.guest.id);
         if (guest) {
-            guest.checked_in_at = result.guest.checked_in_at;
-            guest.people = result.guest.people;
+            ['checked_in_at', 'people', 'arrived', 'remaining', 'arrivals'].forEach((key) => {
+                if (key in result.guest) guest[key] = result.guest[key];
+            });
             store.write(data);
         }
     }
@@ -266,8 +384,10 @@ if (root) {
         overlay.dataset.status = status;
         overlay.querySelector('[data-r-title]').textContent = titles[status];
         overlay.querySelector('[data-r-name]').textContent = guest ? guest.name : '';
+        const entering = result.admitted || guest?.people || 0;
         overlay.querySelector('[data-r-people]').textContent = guest && status === 'ok'
-            ? `${guest.people} personne${guest.people > 1 ? 's' : ''}`
+            ? `${entering} personne${entering > 1 ? 's' : ''}`
+              + ((guest.max_people || 1) > 1 ? ` · ${guest.arrived ?? entering} / ${guest.max_people} arrivés` : '')
             : '';
         // Prénoms des accompagnants et moments confirmés : l'accueil sait qui attendre.
         const details = [];
@@ -405,28 +525,24 @@ if (root) {
             name.textContent = g.name;
             const meta = document.createElement('p');
             meta.className = 'truncate text-xs text-ink-500';
-            meta.textContent = [g.full_name, statusLabels[g.status], g.table, g.checked_in_at ? `entré à ${g.checked_in_at}` : null].filter(Boolean).join(' · ');
+            const partial = (g.max_people || 1) > 1 && g.arrived ? `${g.arrived}/${g.max_people} arrivés` : null;
+            meta.textContent = [g.full_name, statusLabels[g.status], g.table, partial || (g.checked_in_at ? `entré à ${g.checked_in_at}` : null)].filter(Boolean).join(' · ');
             info.append(name, meta);
             li.append(info);
 
-            if (g.status === 'confirme' && !g.checked_in_at) {
+            const remaining = g.remaining ?? (g.checked_in_at ? 0 : 1);
+            if (g.status === 'confirme' && remaining > 0) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'shrink-0 rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-ivory-50';
-                btn.textContent = 'Faire entrer';
+                btn.textContent = g.arrived ? 'Faire entrer la suite' : 'Faire entrer';
                 btn.addEventListener('click', async () => {
+                    if (busy) return;
+                    busy = true;
                     btn.disabled = true;
-                    try {
-                        const result = await post(urls.admit.replace('__ID__', g.id), {});
-                        markLocal(result);
-                        show(result);
-                    } catch (e) {
-                        if (e.message === 'session') return;
-                        // Hors ligne : entrée par le code de l'invité, dans la copie locale.
-                        setOnline(false);
-                        const local = store.read().guests.find((l) => l.id === g.id);
-                        show(local ? admitOffline(local.code) : { status: 'inconnu', message: 'Pas de réseau.' });
-                    }
+                    // Hors ligne : entrée par le code de l'invité, dans la copie locale.
+                    const local = store.read().guests.find((l) => l.id === g.id);
+                    await enter(urls.admit.replace('__ID__', g.id), {}, local?.code || null);
                     searchInput.value = '';
                     results.innerHTML = '';
                 });

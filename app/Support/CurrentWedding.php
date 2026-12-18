@@ -29,7 +29,10 @@ class CurrentWedding
         }
 
         $wedding = match (true) {
-            $user->isCouple() => $user->wedding,
+            // Un couple peut avoir plusieurs événements (mariage, réception à part) : celui choisi, sinon le premier.
+            $user->isCouple() => (($id = $request->session()->get(self::SESSION_KEY))
+                ? $user->weddings()->find($id)
+                : null) ?? $user->wedding,
             $user->isOrganizer() => ($id = $request->session()->get(self::SESSION_KEY))
                 ? $user->organizedWeddings()->find($id)
                 : null,

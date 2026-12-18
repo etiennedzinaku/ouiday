@@ -21,7 +21,7 @@
 
         <header class="flex items-start justify-between gap-4">
             <div>
-                <p class="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Accueil</p>
+                <p class="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Accueil{{ $wedding->label ? ' · '.$wedding->label : '' }}</p>
                 <h1 class="font-serif text-3xl italic leading-tight">{{ $wedding->couple_names }}</h1>
             </div>
             <form method="POST" action="{{ route('checkin.lock', $wedding->checkin_key) }}" data-lock>
@@ -90,6 +90,41 @@
             <ul class="divide-y divide-ivory-200" data-search-results></ul>
         </section>
     </main>
+
+    {{--
+        Arrivée d'une invitation de plusieurs places : combien de personnes
+        entrent maintenant (une famille peut arriver en plusieurs fois).
+    --}}
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900 text-ivory-50" data-choose hidden role="dialog" aria-modal="true" aria-labelledby="choose-name">
+        <div class="mx-auto flex min-h-full w-full max-w-md flex-col px-6 pb-8 pt-10">
+            <p class="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-gold-300">Arrivée</p>
+            <h2 id="choose-name" class="mt-3 font-serif text-4xl leading-tight" data-c-name></h2>
+            <p class="mt-2 text-sm text-ivory-200/70" data-c-summary></p>
+
+            {{-- Passages déjà faits pour cette invitation. --}}
+            <ul class="mt-5 space-y-2" data-c-arrivals></ul>
+
+            <section class="mt-6 rounded-3xl bg-white/5 px-6 py-7 ring-1 ring-white/10">
+                <p class="text-center text-sm text-ivory-200/70">Combien de personnes entrent maintenant ?</p>
+                <div class="mt-5 flex items-center justify-center gap-5">
+                    <button type="button" class="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-3xl font-light transition active:scale-95 disabled:opacity-30" data-c-minus aria-label="Une personne de moins">&minus;</button>
+                    <output class="w-24 text-center font-serif text-7xl leading-none tabular-nums lining-nums" data-c-count aria-live="polite">1</output>
+                    <button type="button" class="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-3xl font-light transition active:scale-95 disabled:opacity-30" data-c-plus aria-label="Une personne de plus">+</button>
+                </div>
+                <p class="mt-4 text-center text-xs text-ivory-200/60" data-c-left></p>
+                <button type="button" class="mx-auto mt-4 block rounded-full px-4 py-2 text-xs font-semibold text-gold-200 ring-1 ring-gold-300/40" data-c-all></button>
+            </section>
+
+            <label class="mt-6 block text-sm text-ivory-200/70" for="choose-names">Prénoms des personnes qui entrent <span class="text-ivory-200/40">(facultatif)</span></label>
+            <input id="choose-names" type="text" maxlength="200" autocomplete="off" autocapitalize="words" placeholder="ex : Kofi, Ama" data-c-names
+                   class="mt-2 w-full rounded-2xl border-0 bg-white/10 px-4 py-3.5 text-ivory-50 placeholder:text-ivory-200/40 focus:ring-2 focus:ring-gold-400">
+
+            <div class="mt-auto grid gap-3 pt-8">
+                <button type="button" class="min-h-16 rounded-full bg-gradient-to-r from-gold-400 to-gold-500 px-6 text-lg font-bold text-ink-900 shadow-xl shadow-black/30 transition active:scale-95" data-c-confirm></button>
+                <button type="button" class="py-3 text-sm font-semibold text-ivory-200/70" data-c-cancel>Annuler</button>
+            </div>
+        </div>
+    </div>
 
     {{-- Résultat du scan, plein écran. --}}
     <div class="fixed inset-0 z-50 flex flex-col items-center justify-center p-8 text-center

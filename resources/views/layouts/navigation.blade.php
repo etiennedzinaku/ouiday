@@ -4,6 +4,9 @@
     $user = Auth::user();
     $current = CurrentWedding::for(request());
 
+    // Couple qui a plusieurs événements (mariage, réception envoyée à part) : sélecteur sous le menu.
+    $coupleWeddings = $user->isCouple() ? $user->weddings : collect();
+
     // Liens du menu selon le rôle. Les liens « mariage » portent sur le mariage en cours.
     $weddingLinks = $current ? [
         ['label' => 'Tableau de bord', 'route' => 'couple.dashboard', 'active' => 'couple.dashboard'],
@@ -163,6 +166,26 @@
             </button>
         </div>
     </div>
+
+    {{-- Mariage / réception : le couple passe d'un événement à l'autre. --}}
+    @if ($coupleWeddings->count() > 1)
+        <div class="border-t border-ivory-200/80 bg-white/70">
+            <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-ink-400 sm:inline">Vous gérez</span>
+                <div class="inline-flex gap-1 rounded-full bg-ivory-100 p-1 ring-1 ring-ivory-200" role="tablist" aria-label="Événement">
+                    @foreach ($coupleWeddings as $event)
+                        <form method="POST" action="{{ route('couple.switch', $event) }}">
+                            @csrf
+                            <button role="tab" aria-selected="{{ $current?->is($event) ? 'true' : 'false' }}"
+                                    @class(['rounded-full px-5 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50 shadow-soft' => $current?->is($event), 'text-ink-600 hover:bg-white hover:text-ink-900' => ! $current?->is($event)])>
+                                {{ $event->short_label }}
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Menu mobile. --}}
     <div x-show="open" x-transition.opacity style="display: none;" class="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-ivory-200 bg-ivory-50 px-4 pb-5 pt-3 lg:hidden">

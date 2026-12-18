@@ -17,6 +17,7 @@ use App\Http\Controllers\Couple\MessageController;
 use App\Http\Controllers\Couple\QuizController as CoupleQuizController;
 use App\Http\Controllers\Couple\SeatingController;
 use App\Http\Controllers\Couple\SettingsController;
+use App\Http\Controllers\Couple\SwitchWeddingController;
 use App\Http\Controllers\Couple\TrashController;
 use App\Http\Controllers\Couple\VoiceBlessingController as CoupleVoiceBlessingController;
 use App\Http\Controllers\InvitationController;
@@ -193,6 +194,8 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
     ->name('couple.')
     ->group(function () {
         Route::get('/', CoupleDashboardController::class)->name('dashboard');
+        // Couple qui a plusieurs événements (mariage, réception à part) : changer d'événement.
+        Route::post('/evenement/{wedding}', SwitchWeddingController::class)->name('switch');
 
         // Invités : liste, ajout, modification, suppression, envoi WhatsApp.
         Route::get('/invites', [GuestController::class, 'index'])->name('guests.index');

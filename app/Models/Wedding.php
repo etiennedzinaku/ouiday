@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  * (noms, textes, médias, thème) : le gabarit Blade reste générique.
  */
 #[Fillable([
-    'user_id', 'bride_name', 'groom_name', 'slug', 'wedding_date', 'city', 'theme', 'layout',
+    'user_id', 'bride_name', 'groom_name', 'label', 'slug', 'wedding_date', 'city', 'theme', 'layout',
     'welcome_message', 'whatsapp_template', 'love_story', 'cover_photo', 'music_file',
     'rsvp_deadline', 'is_active',
     'groom_family', 'bride_family',
@@ -253,6 +253,15 @@ class Wedding extends Model
     protected function coupleNames(): Attribute
     {
         return Attribute::get(fn () => "{$this->groom_name} & {$this->bride_name}");
+    }
+
+    /**
+     * Nom court pour un couple qui a plusieurs événements séparés sur
+     * OuiDay (« Mariage », « Réception »).
+     */
+    protected function shortLabel(): Attribute
+    {
+        return Attribute::get(fn () => $this->label ?: 'Mariage');
     }
 
     /** Initiales gravées sur le sceau de l'enveloppe, ex : « K & E ». */

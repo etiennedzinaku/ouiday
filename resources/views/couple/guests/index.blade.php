@@ -18,7 +18,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="eyebrow">{{ $wedding->couple_names }}</p>
+                <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
                 <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Vos <span class="italic text-gold-600">invités</span></h1>
                 <p class="mt-2 text-ink-500">{{ $total }} invitation{{ $total > 1 ? 's' : '' }} · {{ $stats['sent'] }} envoyée{{ $stats['sent'] > 1 ? 's' : '' }} · {{ $stats['expected_people'] }} personne{{ $stats['expected_people'] > 1 ? 's' : '' }} attendue{{ $stats['expected_people'] > 1 ? 's' : '' }}</p>
             </div>

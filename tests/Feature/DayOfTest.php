@@ -57,7 +57,8 @@ class DayOfTest extends TestCase
     {
         $ok = $this->confirmedGuest(['display_name' => 'Afi']);
         $already = $this->confirmedGuest(['display_name' => 'Kodjo']);
-        $already->checkIn(null, now()->subMinutes(30));
+        // Toutes ses places sont déjà utilisées.
+        $already->checkIn($already->seats(), now()->subMinutes(30));
         $pending = Guest::factory()->for($this->wedding)->create(['display_name' => 'Esi']);
         $this->unlock();
 
@@ -113,7 +114,7 @@ class DayOfTest extends TestCase
         $this->unlock();
 
         $this->postJson("/accueil/{$this->wedding->checkin_key}/scan", ['code' => $guest->fresh()->checkin_code])
-            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('status', 'choisir')
             ->assertJsonPath('guest.companions', ['Kodjo']);
     }
 

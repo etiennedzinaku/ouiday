@@ -2,7 +2,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <p class="eyebrow">{{ $wedding->couple_names }}</p>
+            <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
             <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Qui vous connaît <span class="italic text-gold-600">le mieux ?</span></h1>
             <p class="mt-2 max-w-2xl text-ink-500">Les réponses de vos invités au quiz de l'invitation. Eux ne voient ni les bonnes réponses ni leur score : vous seuls connaissez la vérité.</p>
         </div>

@@ -42,11 +42,21 @@ class User extends Authenticatable
     }
 
     /**
-     * Le mariage géré par ce compte (uniquement pour le rôle couple).
+     * Le mariage géré par ce compte (uniquement pour le rôle couple) : le
+     * premier créé, quand le couple en a plusieurs.
      */
     public function wedding(): HasOne
     {
-        return $this->hasOne(Wedding::class);
+        return $this->hasOne(Wedding::class)->oldestOfMany();
+    }
+
+    /**
+     * Tous les événements de ce couple sur OuiDay : le mariage, et une
+     * réception envoyée à part par exemple.
+     */
+    public function weddings(): HasMany
+    {
+        return $this->hasMany(Wedding::class)->orderBy('id');
     }
 
     /**

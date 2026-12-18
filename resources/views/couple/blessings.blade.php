@@ -8,7 +8,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <p class="eyebrow">{{ $wedding->couple_names }}</p>
+                <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
                 <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Les bénédictions <span class="italic text-gold-600">vocales</span></h1>
                 <p class="mt-2 max-w-2xl text-ink-500">La voix de vos proches, à garder pour toujours : une minute pour vous bénir, vous conseiller ou vous taquiner, dans la langue de leur choix. Vous seuls les écoutez.</p>
             </div>

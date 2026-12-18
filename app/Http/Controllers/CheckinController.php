@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\RsvpStatus;
+use App\Models\CheckinArrival;
 use App\Models\Guest;
 use App\Models\Wedding;
 use Illuminate\Http\JsonResponse;
@@ -84,14 +85,14 @@ class CheckinController extends Controller
         $this->authorizeStaff($request, $wedding);
 
         $code = Guest::normalizeCheckinCode($request->input('code'));
-        $guest = $code === '' ? null : $wedding->guests()->with('events')->where('checkin_code', $code)->first();
+        $guest = $code === '' ? null : $wedding->guests()->with(['events', 'arrivals'])->where('checkin_code', $code)->first();
 
         // Un code d'un autre mariage est traité comme inconnu.
         if (! $guest) {
             return $this->result('inconnu', null, $wedding, 'QR code inconnu pour ce mariage.');
         }
 
-        return $this->admit($guest, $wedding, $request->integer('people') ?: null);
+        return $this->admit($guest, $wedding, $this->arrivalInput($request));
     }
 
     /** Arrivée enregistrée à la main, depuis la recherche par nom. */
@@ -100,7 +101,23 @@ class CheckinController extends Controller
         $this->authorizeStaff($request, $wedding);
         abort_unless($guest->wedding_id === $wedding->id, 404);
 
-        return $this->admit($guest->load('events'), $wedding, $request->integer('people') ?: null);
+        return $this->admit($guest->load(['events', 'arrivals']), $wedding, $this->arrivalInput($request));
+    }
+
+    /**
+     * Nombre de personnes qui entrent à ce passage, et leurs prénoms
+     * (facultatif), saisis par l'accueil.
+     *
+     * @return array{people: ?int, names: ?string}
+     */
+    private function arrivalInput(Request $request): array
+    {
+        $valid = $request->validate([
+            'people' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'names' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        return ['people' => $valid['people'] ?? null, 'names' => $valid['names'] ?? null];
     }
 
     /** Recherche par nom (invité qui a oublié son téléphone). */
@@ -111,7 +128,7 @@ class CheckinController extends Controller
         $term = trim((string) $request->query('q'));
 
         $guests = strlen($term) < 2 ? collect() : $wedding->guests()
-            ->with('events')
+            ->with(['events', 'arrivals'])
             ->search($term)
             ->orderBy('display_name')
             ->limit(12)
@@ -130,7 +147,7 @@ class CheckinController extends Controller
     {
         $this->authorizeStaff($request, $wedding);
 
-        $guests = $wedding->guests()->with('events')->orderBy('display_name')->get()
+        $guests = $wedding->guests()->with(['events', 'arrivals'])->orderBy('display_name')->get()
             ->map(fn (Guest $g) => $this->guestPayload($g) + ['code' => $g->checkin_code]);
 
         return response()->json([
@@ -155,6 +172,7 @@ class CheckinController extends Controller
             'entries.*.id' => ['required', 'string', 'max:40'],
             'entries.*.code' => ['required', 'string', 'max:40'],
             'entries.*.people' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'entries.*.names' => ['nullable', 'string', 'max:200'],
             'entries.*.at' => ['required', 'date'],
         ]);
 
@@ -167,13 +185,15 @@ class CheckinController extends Controller
 
             // Heure réelle de l'entrée, jamais dans le futur.
             $at = Carbon::parse($entry['at'])->min(now());
-            $people = isset($entry['people']) ? max(1, min((int) $entry['people'], 1 + $guest->max_companions)) : null;
+            $people = isset($entry['people']) ? max(1, (int) $entry['people']) : null;
+            $admitted = $guest->checkIn($people, $at, $entry['names'] ?? null);
 
-            if (! $guest->checkIn($people, $at)) {
+            // Toutes les places étaient déjà prises (autre téléphone, billet transféré...).
+            if ($admitted === 0) {
                 return ['id' => $entry['id'], 'status' => 'deja', 'name' => $guest->display_name, 'checked_in_at' => $guest->checked_in_at->format('H\hi')];
             }
 
-            return ['id' => $entry['id'], 'status' => 'ok', 'name' => $guest->display_name];
+            return ['id' => $entry['id'], 'status' => 'ok', 'name' => $guest->display_name, 'admitted' => $admitted];
         });
 
         return response()->json(['results' => $results, 'stats' => $wedding->checkinStats()]);
@@ -194,7 +214,14 @@ class CheckinController extends Controller
             ->header('Cache-Control', 'no-cache');
     }
 
-    private function admit(Guest $guest, Wedding $wedding, ?int $people): JsonResponse
+    /**
+     * Fait entrer un invité. Une invitation de plusieurs places demande
+     * d'abord combien de personnes entrent (« choisir ») : une famille peut
+     * arriver en plusieurs fois, chaque passage s'ajoute.
+     *
+     * @param  array{people: ?int, names: ?string}  $arrival
+     */
+    private function admit(Guest $guest, Wedding $wedding, array $arrival): JsonResponse
     {
         if ($guest->rsvp_status !== RsvpStatus::Confirme) {
             $reason = $guest->rsvp_status === RsvpStatus::Decline
@@ -204,22 +231,39 @@ class CheckinController extends Controller
             return $this->result('refuse', $guest, $wedding, $reason);
         }
 
-        if ($people !== null) {
-            $people = max(1, min($people, 1 + $guest->max_companions));
+        if ($guest->remainingSeats() === 0) {
+            $message = $guest->seats() > 1
+                ? "Toute l'invitation est déjà entrée ({$guest->arrivedPeople()} personnes)."
+                : 'Déjà entré à '.$guest->checked_in_at->format('H\hi').'.';
+
+            return $this->result('deja', $guest, $wedding, $message);
         }
 
-        if (! $guest->checkIn($people)) {
-            return $this->result('deja', $guest, $wedding, 'Déjà entré à '.$guest->checked_in_at->format('H\hi').'.');
+        // Plusieurs places libres et nombre pas encore précisé : l'accueil choisit.
+        if ($arrival['people'] === null && $guest->remainingSeats() > 1) {
+            return $this->result('choisir', $guest, $wedding, 'Combien de personnes entrent ?');
         }
 
-        return $this->result('ok', $guest, $wedding, 'Bienvenue !');
+        $admitted = $guest->checkIn($arrival['people'], names: $arrival['names']);
+
+        if ($admitted === 0) {
+            return $this->result('deja', $guest, $wedding, 'Toutes les places viennent d\'être utilisées par un autre téléphone.');
+        }
+
+        $guest->load('arrivals');
+        $message = $guest->seats() > 1 && $guest->remainingSeats() > 0
+            ? "Encore {$guest->remainingSeats()} place(s) pour cette invitation."
+            : 'Bienvenue !';
+
+        return $this->result('ok', $guest, $wedding, $message, $admitted);
     }
 
-    private function result(string $status, ?Guest $guest, Wedding $wedding, string $message): JsonResponse
+    private function result(string $status, ?Guest $guest, Wedding $wedding, string $message, ?int $admitted = null): JsonResponse
     {
         return response()->json([
             'status' => $status,
             'message' => $message,
+            'admitted' => $admitted,
             'guest' => $guest ? $this->guestPayload($guest) : null,
             'stats' => $wedding->checkinStats(),
         ]);
@@ -232,7 +276,15 @@ class CheckinController extends Controller
             'name' => $guest->display_name,
             'full_name' => $guest->full_name,
             'people' => $guest->checked_in_people ?? $guest->expected_people,
-            'max_people' => 1 + $guest->max_companions,
+            'max_people' => $guest->seats(),
+            'expected' => $guest->expected_people,
+            'arrived' => $guest->arrivedPeople(),
+            'remaining' => $guest->remainingSeats(),
+            'arrivals' => $guest->arrivals->map(fn (CheckinArrival $arrival) => [
+                'at' => $arrival->arrived_at->format('H\hi'),
+                'people' => $arrival->people,
+                'names' => $arrival->names,
+            ])->values()->all(),
             'companions' => array_values(array_filter($guest->companion_names ?? [])),
             'table' => $guest->table_label,
             'events' => $guest->attendingEvents()->pluck('title')->all(),

@@ -128,13 +128,22 @@ class CheckinTest extends TestCase
         $this->unlock();
 
         // L'URL complète (ce que lit la caméra) comme le code seul sont acceptés.
+        // Invitation de plusieurs places : l'accueil choisit d'abord combien entrent.
         $this->postJson("/accueil/{$this->wedding->checkin_key}/scan", ['code' => $guest->ticket_url])
             ->assertOk()
-            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('status', 'choisir')
             ->assertJsonPath('guest.name', 'Famille Mensah')
-            ->assertJsonPath('guest.people', 3)
+            ->assertJsonPath('guest.expected', 3)
+            ->assertJsonPath('guest.max_people', 4);
+        $this->assertNull($guest->fresh()->checked_in_at);
+
+        $this->postJson("/accueil/{$this->wedding->checkin_key}/scan", ['code' => $guest->ticket_url, 'people' => 4])
+            ->assertOk()
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('admitted', 4)
+            ->assertJsonPath('guest.people', 4)
             ->assertJsonPath('guest.table', 'Table 2')
-            ->assertJsonPath('stats.people_in', 3);
+            ->assertJsonPath('stats.people_in', 4);
 
         $this->assertNotNull($guest->fresh()->checked_in_at);
 
@@ -186,6 +195,9 @@ class CheckinTest extends TestCase
             ->assertJsonPath('guests.0.name', 'Tonton Koffi');
 
         $this->postJson("/accueil/{$this->wedding->checkin_key}/invites/{$guest->id}")
+            ->assertJsonPath('status', 'choisir');
+
+        $this->postJson("/accueil/{$this->wedding->checkin_key}/invites/{$guest->id}", ['people' => 2])
             ->assertJsonPath('status', 'ok')
             ->assertJsonPath('guest.people', 2);
     }

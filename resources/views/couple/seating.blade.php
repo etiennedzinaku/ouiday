@@ -4,7 +4,7 @@
 --}}
 <x-app-layout>
     <x-slot name="header">
-        <p class="eyebrow">{{ $wedding->couple_names }}</p>
+        <p class="eyebrow">{{ $wedding->couple_names }}@if ($wedding->label) · {{ $wedding->label }}@endif</p>
         <h1 class="mt-2 font-serif text-5xl font-medium text-ink-900">Plan de <span class="italic text-gold-600">tables</span></h1>
         <p class="mt-2 max-w-2xl text-ink-500">Déplacez les tables comme dans votre salle. Touchez une table, puis placez-y vos invités. Chaque invité verra sa table sur son invitation, et l'accueil la lui annoncera à l'entrée.</p>
     </x-slot>
