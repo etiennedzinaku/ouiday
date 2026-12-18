@@ -181,7 +181,8 @@ class CoupleGuestsTest extends TestCase
     public function test_import_csv_avec_doublons_et_erreurs(): void
     {
         $event = Event::factory()->for($this->wedding)->create();
-        Guest::factory()->for($this->wedding)->create(['phone' => '91 00 00 01']);
+        // Nom fixe : un nom tiré au hasard pourrait être « Afi Lawson », comme dans le fichier.
+        Guest::factory()->for($this->wedding)->create(['phone' => '91 00 00 01', 'full_name' => 'Invité existant', 'display_name' => 'Invité existant']);
 
         $csv = "nom,nom_affiché,téléphone,accompagnants_max,table\n"
             ."Afi Lawson,Afi,90 12 34 56,1,Table 1\n"
