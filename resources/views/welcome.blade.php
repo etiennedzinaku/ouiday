@@ -111,11 +111,13 @@
     <body class="bg-[#FBF8F2] font-sans text-ink-800 antialiased">
 
         {{-- ================= En-tête ================= --}}
-        <header x-data="{ scrolled: false, open: false }"
-                x-init="scrolled = window.scrollY > 16"
-                @scroll.window.passive="scrolled = window.scrollY > 16"
-                @keydown.escape.window="open = false"
-                :class="scrolled ? 'bg-[#FBF8F2]/90 shadow-[0_1px_0_rgba(28,23,20,.08)] backdrop-blur-md' : 'bg-transparent'"
+        {{-- Le menu mobile est hors de l'en-tête : le flou de l'en-tête (backdrop-filter) le limiterait sinon à la hauteur de la barre. --}}
+        <div x-data="{ scrolled: false, open: false }"
+             x-init="scrolled = window.scrollY > 16"
+             @scroll.window.passive="scrolled = window.scrollY > 16"
+             @keydown.escape.window="open = false"
+             x-effect="document.documentElement.classList.toggle('overflow-hidden', open)">
+        <header :class="scrolled ? 'bg-[#FBF8F2]/90 shadow-[0_1px_0_rgba(28,23,20,.08)] backdrop-blur-md' : 'bg-transparent'"
                 class="fixed inset-x-0 top-0 z-50 transition-colors duration-300">
             <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:h-20 sm:px-8">
                 <a href="{{ route('home') }}" aria-label="OuiDay, accueil"><x-brand /></a>
@@ -139,9 +141,10 @@
                     </button>
                 </div>
             </div>
+        </header>
 
             {{-- Menu mobile plein écran. --}}
-            <div id="menu-mobile" x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex flex-col bg-[#FBF8F2] px-6 pb-8 pt-4 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+            <div id="menu-mobile" x-show="open" x-cloak x-transition.opacity class="fixed inset-0 z-[60] overflow-y-auto flex flex-col bg-[#FBF8F2] px-6 pb-8 pt-4 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
                 <div class="flex h-12 items-center justify-between">
                     <x-brand />
                     <button type="button" @click="open = false" aria-label="Fermer le menu" class="flex h-11 w-11 items-center justify-center rounded-full text-ink-900">
@@ -161,7 +164,7 @@
                     <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="rounded-full border border-ink-900/15 py-4 text-center text-base font-semibold text-ink-900">{{ auth()->check() ? 'Mon espace' : 'Espace des mariés' }}</a>
                 </div>
             </div>
-        </header>
+        </div>
 
         <main>
             {{-- ================= Ouverture ================= --}}
