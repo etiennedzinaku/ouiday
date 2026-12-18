@@ -137,5 +137,20 @@
     </main>
 
     <p class="brand">{{ __('Invitation') }} · <a href="{{ url('/') }}">OuiDay</a></p>
+@if ($preview ?? false)
+    {{-- Aperçu (invité fictif) : les boutons ne mènent nulle part, on l'explique. --}}
+    <div data-preview-note hidden style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,420px);padding:14px 20px;border-radius:16px;background:#1f1a17;color:#fbf8f3;font:500 .9rem/1.45 system-ui,sans-serif;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25);z-index:50">
+        Aperçu : ce bouton est inactif ici. Pour chaque invité, il fonctionne sur sa propre carte.
+    </div>
+    <script>
+        (() => {
+            const note = document.querySelector('[data-preview-note]');
+            let timer;
+            const show = (event) => { event.preventDefault(); note.hidden = false; clearTimeout(timer); timer = setTimeout(() => note.hidden = true, 3500); };
+            document.querySelectorAll('form').forEach((form) => form.addEventListener('submit', show));
+            document.querySelectorAll('a[href*="APERCU"]').forEach((link) => link.addEventListener('click', show));
+        })();
+    </script>
+@endif
 </body>
 </html>

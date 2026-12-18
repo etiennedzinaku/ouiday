@@ -62,6 +62,7 @@ class PreviewController extends Controller
                 'ticketQr' => TicketQr::svgFor(url('/')),
                 'ogImage' => null,
                 'justAnswered' => false,
+                'preview' => true,
             ])->render())->header('Cache-Control', 'no-store');
         }
 

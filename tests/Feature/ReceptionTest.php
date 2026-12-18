@@ -210,7 +210,8 @@ class ReceptionTest extends TestCase
         $reception = Wedding::factory()->create(['user_id' => $this->wedding->user_id, 'label' => 'Réception', 'layout' => InvitationLayout::Carte]);
 
         $this->actingAs($admin)->get("/mariages/{$reception->id}/apercu")
-            ->assertOk()->assertSee('Votre billet')->assertSee('Famille Mensah')->assertDontSee('data-envelope-screen', false);
+            ->assertOk()->assertSee('Votre billet')->assertSee('Famille Mensah')->assertDontSee('data-envelope-screen', false)
+            ->assertSee('data-preview-note', false);
         $this->actingAs($admin)->get("/mariages/{$reception->id}")
             ->assertSee('Réception')->assertDontSee('Créer une réception');
         $this->actingAs($admin)->get('/admin')->assertSee('· Réception');
