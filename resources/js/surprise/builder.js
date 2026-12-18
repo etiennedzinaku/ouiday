@@ -26,6 +26,11 @@ export default (config) => ({
         this.form = this.formsFrom(this.state);
         const saved = read(this.stepKey(), 0);
         this.index = Math.min(Math.max(0, Number(saved) || 0), this.screens.length - 1);
+        // Envoyé depuis le paiement : on va droit à la question oubliée.
+        if (config.startAt) {
+            this.go(config.startAt);
+            this.error = 'Il manque cette réponse avant de payer.';
+        }
         this.remember();
     },
 

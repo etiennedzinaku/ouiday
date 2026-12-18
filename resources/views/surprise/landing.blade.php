@@ -182,7 +182,7 @@
                     <div x-data="countdown(@js($launchEndsAt->toIso8601String()))" class="mt-7 flex gap-3" aria-label="Temps restant avant la fin de l'offre">
                         @foreach (['days' => 'jours', 'hours' => 'heures', 'minutes' => 'min', 'seconds' => 's'] as $unit => $label)
                             <div class="w-[4.5rem] rounded-2xl border border-ivory-50/10 bg-ivory-50/5 py-3 text-center">
-                                <p class="font-serif text-3xl tabular-nums text-ivory-50" x-text="pad({{ $unit }})">00</p>
+                                <p class="font-serif text-3xl tabular-nums lining-nums text-ivory-50" x-text="pad({{ $unit }})">00</p>
                                 <p class="text-[0.6rem] uppercase tracking-[0.2em] text-ivory-200/60">{{ $label }}</p>
                             </div>
                         @endforeach
@@ -222,6 +222,7 @@
     <footer class="border-t border-ivory-50/5 py-10">
         <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-ivory-200/50 sm:flex-row sm:px-8">
             <p>OuiDay · Fait avec amour à Lomé</p>
+            <a href="{{ route('surprise.recover') }}" class="transition hover:text-gold-200">J'ai déjà payé</a>
             <a href="{{ route('home') }}" class="flex items-center gap-2 transition hover:text-gold-200">
                 @include('surprise.partials.icon', ['name' => 'rings', 'class' => 'h-4 w-4'])
                 Invitations de mariage

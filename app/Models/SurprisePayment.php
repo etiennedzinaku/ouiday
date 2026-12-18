@@ -43,10 +43,30 @@ class SurprisePayment extends Model
     {
         // L'ID est réservé tant que le paiement compte, libéré par un refus.
         static::saving(function (SurprisePayment $payment) {
-            $payment->transaction_ref = $payment->status->holdsTransactionId()
+            $payment->transaction_ref = $payment->holdsTransactionId()
                 ? static::normalizeTransactionId($payment->transaction_id)
                 : null;
         });
+    }
+
+    /**
+     * L'ID reste réservé tant que le paiement compte. Un refus le libère,
+     * sauf un montant incorrect : l'argent a bien été reçu avec cet ID.
+     */
+    public function holdsTransactionId(): bool
+    {
+        return $this->status->holdsTransactionId() || $this->rejection_reason === RejectionReason::WrongAmount;
+    }
+
+    public function isPending(): bool
+    {
+        return $this->status === PaymentStatus::Pending;
+    }
+
+    /** Ce qui manque après un montant incorrect. */
+    public function missingAmount(): int
+    {
+        return max(0, $this->amount_expected - (int) $this->amount_received);
     }
 
     /** « ci 2301.12a-b » et « CI230112AB » sont le même ID. */

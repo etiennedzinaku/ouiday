@@ -14,7 +14,7 @@
                     :aria-label="recording ? 'Arrêter l\'enregistrement' : 'Enregistrer'">
                 @include('surprise.partials.icon', ['name' => 'mic', 'class' => 'h-11 w-11'])
             </button>
-            <p class="mt-4 font-serif text-3xl tabular-nums" x-text="clock(seconds)"></p>
+            <p class="mt-4 font-serif text-3xl tabular-nums lining-nums" x-text="clock(seconds)"></p>
             <p class="mt-1 text-sm text-ivory-200/60" x-text="uploading ? 'Envoi…' : (recording ? 'Touche pour arrêter' : (voice() ? 'Touche pour en enregistrer un autre' : 'Touche pour parler · une minute au plus'))"></p>
 
             <template x-if="voice() && !recording">

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PlanController as AdminPlanController;
+use App\Http\Controllers\Admin\SurprisePaymentController as AdminSurprisePaymentController;
 use App\Http\Controllers\Admin\WeddingController as AdminWeddingController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\CheckinController;
@@ -30,7 +31,9 @@ use App\Http\Controllers\Surprise\BuilderController as SurpriseBuilderController
 use App\Http\Controllers\Surprise\BuilderMediaController as SurpriseBuilderMediaController;
 use App\Http\Controllers\Surprise\CardController as SurpriseCardController;
 use App\Http\Controllers\Surprise\LandingController as SurpriseLandingController;
+use App\Http\Controllers\Surprise\PaymentController as SurprisePaymentController;
 use App\Http\Controllers\Surprise\PreviewController as SurprisePreviewController;
+use App\Http\Controllers\Surprise\RecoverController as SurpriseRecoverController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VoiceBlessingController;
 use App\Http\Controllers\Wedding\CoupleAccountController;
@@ -66,6 +69,10 @@ Route::prefix('/surprise')->name('surprise.')->group(function () {
     Route::get('/creer', [SurpriseBuilderController::class, 'start'])->name('start');
     Route::post('/creer', [SurpriseBuilderController::class, 'store'])->middleware('throttle:20,1')->name('store');
 
+    // « J'ai déjà payé » : numéro payeur + ID de transaction.
+    Route::get('/retrouver', [SurpriseRecoverController::class, 'show'])->name('recover');
+    Route::post('/retrouver', [SurpriseRecoverController::class, 'find'])->middleware('throttle:10,1')->name('recover.find');
+
     Route::prefix('/creer/{card:owner_token}')
         ->where(['card' => '[A-Za-z0-9]{32}'])
         ->name('builder.')
@@ -77,6 +84,19 @@ Route::prefix('/surprise')->name('surprise.')->group(function () {
             Route::post('/medias', [SurpriseBuilderMediaController::class, 'store'])->middleware('throttle:30,1')->name('media.store');
             Route::get('/medias/{media}', [SurpriseBuilderMediaController::class, 'show'])->whereNumber('media')->name('media.show');
             Route::delete('/medias/{media}', [SurpriseBuilderMediaController::class, 'destroy'])->whereNumber('media')->middleware('throttle:60,1')->name('media.destroy');
+        });
+
+    // Paiement Flooz / T-Money et page d'attente, sur le même lien privé.
+    Route::prefix('/creer/{card:owner_token}')
+        ->where(['card' => '[A-Za-z0-9]{32}'])
+        ->name('payment.')
+        ->group(function () {
+            Route::get('/paiement', [SurprisePaymentController::class, 'show'])->name('show');
+            Route::post('/paiement', [SurprisePaymentController::class, 'store'])->middleware('throttle:10,1')->name('store');
+            Route::post('/paiement/code', [SurprisePaymentController::class, 'applyCode'])->middleware('throttle:20,1')->name('code');
+            Route::delete('/paiement/code', [SurprisePaymentController::class, 'removeCode'])->name('code.remove');
+            Route::get('/attente', [SurprisePaymentController::class, 'waiting'])->name('waiting');
+            Route::get('/statut', [SurprisePaymentController::class, 'status'])->middleware('throttle:60,1')->name('status');
         });
 });
 
@@ -190,6 +210,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/mariages/{wedding}/formule', AdminPlanController::class)->name('weddings.plan');
         // Gérer les invités d'un mariage (import, ajout, envoi) à la place du couple.
         Route::post('/mariages/{wedding}/gerer', [AdminWeddingController::class, 'manage'])->name('weddings.manage');
+
+        // Cartes surprises : paiements Flooz / T-Money à valider.
+        Route::get('/cartes-surprises', [AdminSurprisePaymentController::class, 'index'])->name('surprise.payments');
+        Route::post('/cartes-surprises/paiements/{payment}/valider', [AdminSurprisePaymentController::class, 'validatePayment'])->name('surprise.payments.validate');
+        Route::post('/cartes-surprises/paiements/{payment}/refuser', [AdminSurprisePaymentController::class, 'reject'])->name('surprise.payments.reject');
+        Route::get('/cartes-surprises/paiements/{payment}/capture', [AdminSurprisePaymentController::class, 'screenshot'])->name('surprise.payments.screenshot');
     });
 
 // Espace organisateur (wedding planner) : ses mariages.

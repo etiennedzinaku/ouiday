@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\Surprise\CardStatus;
 use App\Enums\Surprise\Occasion;
+use App\Enums\Surprise\PaymentStatus;
+use App\Enums\Surprise\RejectionReason;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\SurpriseCardFactory;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -124,6 +127,41 @@ class SurpriseCard extends Model
     public function isEditable(): bool
     {
         return $this->opened_at === null && $this->status !== CardStatus::Blocked;
+    }
+
+    /**
+     * Réponses obligatoires encore vides, dans l'ordre des écrans.
+     *
+     * @return list<string>
+     */
+    public function missingAnswers(): array
+    {
+        return array_keys(array_filter([
+            'recipient' => blank($this->recipient_name),
+            'age' => $this->occasion === Occasion::Birthday && ! $this->age,
+            'opening' => $this->opens_at === null,
+            'sender' => blank($this->sender_name),
+        ]));
+    }
+
+    /** Déjà reçu sur des paiements au montant incorrect (l'argent est là). */
+    public function amountAlreadyReceived(): int
+    {
+        return (int) $this->payments()
+            ->where('status', PaymentStatus::Rejected)
+            ->where('rejection_reason', RejectionReason::WrongAmount)
+            ->sum('amount_received');
+    }
+
+    /** Reste à payer pour activer la carte. */
+    public function amountDue(): int
+    {
+        return max(0, (int) $this->price - $this->amountAlreadyReceived());
+    }
+
+    public function latestPayment(): HasOne
+    {
+        return $this->hasOne(SurprisePayment::class, 'card_id')->latestOfMany();
     }
 
     public function promoCode(): BelongsTo

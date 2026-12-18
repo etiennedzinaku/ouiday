@@ -6,6 +6,7 @@
 @php
     $config = [
         'token' => $card->owner_token,
+        'startAt' => session('surprise_missing'),
         'occasion' => $card->occasion->value,
         'screens' => $screens,
         'state' => $state,
@@ -137,11 +138,18 @@
                             </li>
                         @endforeach
                     </ul>
-                    <a href="{{ route('surprise.builder.preview', $card->owner_token) }}"
-                       class="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 font-semibold text-ink-900 transition hover:brightness-110">
-                        @include('surprise.partials.icon', ['name' => 'sparkle', 'class' => 'h-5 w-5'])
-                        Voir l'aperçu
-                    </a>
+                    <div class="mt-8 grid gap-3">
+                        <a href="{{ route('surprise.builder.preview', $card->owner_token) }}"
+                           class="flex w-full items-center justify-center gap-2 rounded-full border border-gold-300/50 px-7 py-4 font-semibold text-gold-200 transition hover:bg-gold-300/10">
+                            @include('surprise.partials.icon', ['name' => 'sparkle', 'class' => 'h-5 w-5'])
+                            Voir l'aperçu
+                        </a>
+                        <a href="{{ $card->status === \App\Enums\Surprise\CardStatus::Draft || $card->status === \App\Enums\Surprise\CardStatus::AwaitingPayment ? route('surprise.payment.show', $card->owner_token) : route('surprise.payment.waiting', $card->owner_token) }}"
+                           class="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 font-semibold text-ink-900 transition hover:brightness-110">
+                            @include('surprise.partials.icon', ['name' => 'wallet', 'class' => 'h-5 w-5'])
+                            {{ $card->status === \App\Enums\Surprise\CardStatus::Draft || $card->status === \App\Enums\Surprise\CardStatus::AwaitingPayment ? 'Payer et recevoir le lien' : 'Voir mon paiement' }}
+                        </a>
+                    </div>
                     <p class="mt-6 flex items-start gap-2 text-sm text-ivory-200/60">
                         @include('surprise.partials.icon', ['name' => 'check', 'class' => 'mt-0.5 h-4 w-4 shrink-0 text-gold-200'])
                         Ta carte est enregistrée sur ce téléphone : tu peux fermer cette page et revenir plus tard.

@@ -39,7 +39,11 @@
 
     // Admin et organisateur : leur liste, puis le mariage qu'ils gèrent en ce moment.
     $links = match (true) {
-        $user->isAdmin() => [['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => 'admin.*'], ...array_slice($weddingLinks, 0, 4)],
+        $user->isAdmin() => [
+            ['label' => 'Mariages', 'route' => 'admin.dashboard', 'active' => ['admin.dashboard', 'admin.weddings.*']],
+            ['label' => 'Cartes surprises', 'route' => 'admin.surprise.payments', 'active' => 'admin.surprise.*'],
+            ...array_slice($weddingLinks, 0, 4),
+        ],
         $user->isOrganizer() => [['label' => 'Mes mariages', 'route' => 'organizer.dashboard', 'active' => 'organizer.*'], ...array_slice($weddingLinks, 0, 4)],
         default => $current ? $weddingLinks : [['label' => 'Mon mariage', 'route' => 'couple.dashboard', 'active' => 'couple.dashboard']],
     };
@@ -49,7 +53,7 @@
     }
 
     $href = fn (array $link) => $link['url'] ?? route($link['route']);
-    $isActive = fn (array $link) => request()->routeIs($link['active']);
+    $isActive = fn (array $link) => request()->routeIs(...(array) $link['active']);
     $moreActive = collect($moreLinks)->contains(fn ($link) => $isActive($link));
 
     $unread = $user->unreadNotifications()->count();

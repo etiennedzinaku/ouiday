@@ -122,6 +122,14 @@ Le client envoie l'argent puis saisit :
 - Bouton « J'ai déjà payé » pour retrouver sa carte.
 - Statut « À rembourser » pour les doubles paiements.
 
+### 4.5 Fonctionnement retenu (bloc 4)
+- **Montant incorrect** : l'admin saisit le montant reçu. Cet argent est inscrit dans l'historique (ligne « paiement » au statut `partial`) et son ID reste réservé. Le client voit « Nous avons reçu X F, il manque Y F », envoie ce qui manque et déclare le nouvel ID ; le paiement attendu est alors de Y F.
+- **ID déjà utilisé** : refus immédiat à la déclaration, gardé comme tentative refusée (il compte dans les 3 refus).
+- **Prix figé** au premier paiement déclaré : le code ne peut plus être changé ensuite, et un client qui corrige son ID après le 31 janvier garde le prix de lancement.
+- **Commission** écrite dans l'historique au moment de la validation, jamais si le numéro payeur est celui de l'ambassadeur.
+- **Déblocage** : les refus ne comptent qu'à partir du dernier déblocage.
+- Un premier écran admin (paiements en attente, Valider / Refuser) est livré dès ce bloc pour pouvoir encaisser ; l'admin complet reste au bloc 7.
+
 ## 5. Après validation
 
 - Deux liens :
