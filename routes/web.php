@@ -26,6 +26,9 @@ use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardCont
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizScreenController;
+use App\Http\Controllers\Surprise\BuilderController as SurpriseBuilderController;
+use App\Http\Controllers\Surprise\BuilderMediaController as SurpriseBuilderMediaController;
+use App\Http\Controllers\Surprise\LandingController as SurpriseLandingController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VoiceBlessingController;
 use App\Http\Controllers\Wedding\CoupleAccountController;
@@ -51,6 +54,28 @@ Route::get('/', function () {
 Route::get('/langue/{locale}', function (string $locale) {
     return back()->withCookie(cookie()->forever('ouiday_lang', $locale));
 })->whereIn('locale', ['fr', 'en'])->name('locale');
+
+/*
+| Cartes surprises (anniversaire, nouvel an) : présentation, puis création
+| sans compte sur le lien privé du brouillon (jeton de 32 caractères).
+*/
+Route::prefix('/surprise')->name('surprise.')->group(function () {
+    Route::get('/', SurpriseLandingController::class)->name('landing');
+    Route::get('/creer', [SurpriseBuilderController::class, 'start'])->name('start');
+    Route::post('/creer', [SurpriseBuilderController::class, 'store'])->middleware('throttle:20,1')->name('store');
+
+    Route::prefix('/creer/{card:owner_token}')
+        ->where(['card' => '[A-Za-z0-9]{32}'])
+        ->name('builder.')
+        ->scopeBindings()
+        ->group(function () {
+            Route::get('/', [SurpriseBuilderController::class, 'edit'])->name('edit');
+            Route::patch('/', [SurpriseBuilderController::class, 'update'])->middleware('throttle:120,1')->name('update');
+            Route::post('/medias', [SurpriseBuilderMediaController::class, 'store'])->middleware('throttle:30,1')->name('media.store');
+            Route::get('/medias/{media}', [SurpriseBuilderMediaController::class, 'show'])->whereNumber('media')->name('media.show');
+            Route::delete('/medias/{media}', [SurpriseBuilderMediaController::class, 'destroy'])->whereNumber('media')->middleware('throttle:60,1')->name('media.destroy');
+        });
+});
 
 /*
 | Invitation d'un invité : accès uniquement par son lien unique, sans compte.

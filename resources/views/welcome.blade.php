@@ -104,6 +104,7 @@
                     <a href="#themes" class="transition hover:text-gold-200">Thèmes</a>
                     <a href="#tarifs" class="transition hover:text-gold-200">Tarifs</a>
                     <a href="#faq" class="transition hover:text-gold-200">Questions</a>
+                    <a href="{{ route('surprise.landing') }}" class="transition hover:text-gold-200">Cartes surprises</a>
                 </nav>
 
                 <div class="flex items-center gap-2">
@@ -122,7 +123,7 @@
 
             {{-- Menu mobile. --}}
             <nav x-show="open" x-cloak x-transition.opacity @click="open = false" class="border-t border-ivory-50/10 px-5 pb-6 pt-2 lg:hidden">
-                @foreach (['#fonctionnalites' => 'Fonctionnalités', '#jour-j' => 'Le jour J', '#themes' => 'Thèmes', '#tarifs' => 'Tarifs', '#faq' => 'Questions'] as $href => $label)
+                @foreach (['#fonctionnalites' => 'Fonctionnalités', '#jour-j' => 'Le jour J', '#themes' => 'Thèmes', '#tarifs' => 'Tarifs', '#faq' => 'Questions', route('surprise.landing') => 'Cartes surprises'] as $href => $label)
                     <a href="{{ $href }}" class="block border-b border-ivory-50/5 py-3.5 font-serif text-xl text-ivory-50">{{ $label }}</a>
                 @endforeach
                 <div class="mt-5 grid grid-cols-2 gap-3">
@@ -132,12 +133,43 @@
             </nav>
         </header>
 
+        {{-- ================= Nos deux offres ================= --}}
+        <section class="pattern-lattice relative bg-ink-900 pt-24 text-ivory-50 sm:pt-28" aria-label="Nos offres">
+            <div class="relative mx-auto grid max-w-7xl gap-4 px-5 sm:grid-cols-2 sm:px-8">
+                <a href="#mariage" class="group relative overflow-hidden rounded-3xl border border-gold-300/25 bg-gradient-to-br from-ink-800 to-ink-900 p-6 transition hover:border-gold-300/60 sm:p-8">
+                    <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold-500/20 blur-3xl"></div>
+                    <div class="relative flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-gold-300">Mariage</p>
+                            <h2 class="mt-2 font-serif text-3xl font-medium sm:text-4xl">Invitation de mariage</h2>
+                            <p class="mt-2 max-w-sm text-sm text-ivory-200/70">Une invitation à chaque invité, les réponses en direct, le billet QR code à l'entrée.</p>
+                        </div>
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gold-300/30 text-gold-200">@include('surprise.partials.icon', ['name' => 'rings', 'class' => 'h-6 w-6'])</span>
+                    </div>
+                    <p class="relative mt-5 text-sm font-semibold text-gold-200">Découvrir <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span></p>
+                </a>
+                <a href="{{ route('surprise.landing') }}" class="group relative overflow-hidden rounded-3xl border border-[#8B7BE0]/30 bg-gradient-to-br from-[#1B1F3B] to-[#0B0F26] p-6 transition hover:border-[#B5A8F5]/60 sm:p-8">
+                    <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#6E56CF]/30 blur-3xl"></div>
+                    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(1px_1px_at_20%_30%,#fff,transparent),radial-gradient(1px_1px_at_70%_20%,#F6E7B8,transparent),radial-gradient(1.5px_1.5px_at_85%_70%,#fff,transparent),radial-gradient(1px_1px_at_40%_80%,#fff,transparent)] opacity-70"></div>
+                    <div class="relative flex items-start justify-between gap-4">
+                        <div>
+                            <p class="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-[#C9BEFA]">Nouveau · Anniversaire &amp; nouvel an</p>
+                            <h2 class="mt-2 font-serif text-3xl font-medium sm:text-4xl">Carte surprise</h2>
+                            <p class="mt-2 max-w-sm text-sm text-ivory-200/70">Une carte animée qu'on souffle, qu'on secoue, et qui s'ouvre à minuit. À créer toi-même en 5 minutes.</p>
+                        </div>
+                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#C9BEFA]/30 text-[#E4DDFF]">@include('surprise.partials.icon', ['name' => 'candle', 'class' => 'h-6 w-6'])</span>
+                    </div>
+                    <p class="relative mt-5 text-sm font-semibold text-[#E4DDFF]">Créer une carte <span class="inline-block transition group-hover:translate-x-1" aria-hidden="true">→</span></p>
+                </a>
+            </div>
+        </section>
+
         {{-- ================= Bandeau principal ================= --}}
-        <section class="pattern-lattice relative overflow-hidden bg-ink-900 text-ivory-50">
+        <section id="mariage" class="pattern-lattice relative scroll-mt-16 overflow-hidden bg-ink-900 text-ivory-50">
             <div class="pointer-events-none absolute -right-48 -top-24 h-[42rem] w-[42rem] rounded-full bg-gold-500/20 blur-3xl"></div>
             <div class="pointer-events-none absolute -bottom-64 -left-40 h-[36rem] w-[36rem] rounded-full bg-[#1E6B47]/25 blur-3xl"></div>
 
-            <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-32 sm:px-8 sm:pt-40 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:pb-28">
+            <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[1.08fr_1fr] lg:gap-10 lg:pb-28">
                 <div class="reveal">
                     <p class="inline-flex items-center gap-2 rounded-full border border-gold-300/25 bg-gold-300/10 px-4 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-gold-200">
                         <svg class="h-3 w-3" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 0 7.4 4.6 12 6 7.4 7.4 6 12 4.6 7.4 0 6 4.6 4.6Z"/></svg>

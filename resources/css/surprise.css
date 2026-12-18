@@ -1,0 +1,128 @@
+/*
+| Cartes surprises : ciel de nuit des pages de présentation et de création.
+| Tout est dessiné en CSS (aucune image) et léger pour les petits Android.
+*/
+.sky {
+    background:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(110, 86, 207, 0.28), transparent 70%),
+        radial-gradient(ellipse 70% 40% at 85% 100%, rgba(217, 174, 69, 0.14), transparent 70%),
+        linear-gradient(180deg, #070B1E 0%, #0D1430 55%, #151233 100%);
+}
+
+/* Trois couches d'étoiles qui scintillent à des rythmes différents. */
+.sky-stars,
+.sky-stars::before,
+.sky-stars::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-repeat: repeat;
+}
+
+.sky-stars {
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 130px 80px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 90px 160px, #F6E7B8, transparent),
+        radial-gradient(1px 1px at 200px 210px, rgba(255, 255, 255, 0.7), transparent);
+    background-size: 240px 240px;
+    animation: sky-twinkle 5s ease-in-out infinite alternate;
+}
+
+.sky-stars::before {
+    content: '';
+    background-image:
+        radial-gradient(1px 1px at 60px 120px, rgba(255, 255, 255, 0.9), transparent),
+        radial-gradient(2px 2px at 300px 40px, #F6E7B8, transparent),
+        radial-gradient(1px 1px at 180px 300px, #fff, transparent);
+    background-size: 360px 360px;
+    animation: sky-twinkle 7s ease-in-out infinite alternate-reverse;
+}
+
+.sky-stars::after {
+    content: '';
+    background-image:
+        radial-gradient(1px 1px at 400px 200px, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 100px 420px, #fff, transparent);
+    background-size: 480px 480px;
+    animation: sky-twinkle 9s ease-in-out infinite alternate;
+}
+
+@keyframes sky-twinkle {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+}
+
+/* Étoile filante, de temps en temps. */
+.sky-shooting {
+    position: absolute;
+    top: 12%;
+    left: -10%;
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #F6E7B8);
+    transform: rotate(-18deg);
+    opacity: 0;
+    animation: sky-shoot 9s ease-in 3s infinite;
+    pointer-events: none;
+}
+
+@keyframes sky-shoot {
+    0% { opacity: 0; transform: translate(0, 0) rotate(-18deg); }
+    3% { opacity: 1; }
+    10% { opacity: 0; transform: translate(70vw, 24vh) rotate(-18deg); }
+    100% { opacity: 0; transform: translate(70vw, 24vh) rotate(-18deg); }
+}
+
+/* Texte doré des titres. */
+.sky-gold {
+    background: linear-gradient(100deg, #F6E7B8 0%, #E2C98E 40%, #FFF4D6 55%, #D4B26A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* Flamme de bougie de l'aperçu. */
+.sky-flame {
+    animation: sky-flicker 1.4s ease-in-out infinite alternate;
+    transform-origin: 50% 100%;
+}
+
+@keyframes sky-flicker {
+    0% { transform: scale(1, 1) rotate(-2deg); opacity: 0.95; }
+    50% { transform: scale(0.92, 1.08) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1.04, 0.96) rotate(-1deg); opacity: 0.9; }
+}
+
+/* Lettres du prénom qui apparaissent en étoiles. */
+.sky-letter {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(6px);
+    animation: sky-letter-in 1.2s ease-out forwards;
+    text-shadow: 0 0 18px rgba(246, 231, 184, 0.7);
+}
+
+@keyframes sky-letter-in {
+    to { opacity: 1; filter: blur(0); }
+}
+
+/* Zone de dessin du message manuscrit. */
+.sky-pad {
+    touch-action: none;
+    background-image: repeating-linear-gradient(180deg, transparent 0 39px, rgba(246, 231, 184, 0.08) 39px 40px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sky-stars,
+    .sky-stars::before,
+    .sky-stars::after,
+    .sky-shooting,
+    .sky-flame,
+    .sky-letter {
+        animation: none;
+        opacity: 1;
+        filter: none;
+    }
+    .sky-shooting { display: none; }
+}

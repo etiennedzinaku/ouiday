@@ -1,5 +1,12 @@
 <?php
 
+use App\Support\Surprise\Steps\BalloonsStep;
+use App\Support\Surprise\Steps\GiftStep;
+use App\Support\Surprise\Steps\HiddenVoiceStep;
+use App\Support\Surprise\Steps\MessageStep;
+use App\Support\Surprise\Steps\QuizStep;
+use App\Support\Surprise\Themes\CielDeLomeTheme;
+
 /*
 | Cartes surprises (anniversaire, nouvel an) : prix, offre de lancement,
 | ambassadeurs, numéros de paiement. Montants en francs CFA, entiers.
@@ -42,6 +49,23 @@ return [
 
     // Photos et vocaux supprimés ce nombre de mois après l'ouverture de la carte.
     'media_retention_months' => 6,
+
+    /*
+    | Modules remplis pendant la création, dans l'ordre des questions.
+    | Ajouter un module : sa classe ici (voir SurpriseStep).
+    */
+    'steps' => [
+        BalloonsStep::class,
+        MessageStep::class,
+        HiddenVoiceStep::class,
+        QuizStep::class,
+        GiftStep::class,
+    ],
+
+    // Thèmes proposés (voir SurpriseTheme).
+    'themes' => [
+        CielDeLomeTheme::class,
+    ],
 
     /*
     | Où vit le destinataire : l'heure d'ouverture et le minuit du nouvel an

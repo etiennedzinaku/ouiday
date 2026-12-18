@@ -56,6 +56,7 @@ Rappels de style :
      - Vocal
      - Quiz : 3 questions
      - Cadeau
+   - Ton prénom (« de la part de » ; il sert aussi au code ambassadeur)
 4. **Brouillon sauvegardé automatiquement** à chaque réponse.
 5. **Aperçu complet** de la carte avec un filigrane « OuiDay ».
 6. Paiement (section 4).

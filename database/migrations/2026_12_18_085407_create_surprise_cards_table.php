@@ -17,7 +17,7 @@ return new class extends Migration
             // Lien privé de l'expéditeur (création, suivi) et lien cadeau du destinataire.
             $table->char('owner_token', 32)->unique();
             $table->char('gift_token', 32)->nullable()->unique();
-            $table->string('recipient_name', 40);
+            $table->string('recipient_name', 40)->nullable();
             $table->unsignedTinyInteger('age')->nullable();
             // Fuseau du destinataire : l'heure d'ouverture y est choisie.
             $table->string('timezone', 40)->default('Africa/Lome');
