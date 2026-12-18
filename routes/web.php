@@ -67,11 +67,11 @@ Route::get('/langue/{locale}', function (string $locale) {
 Route::prefix('/surprise')->name('surprise.')->group(function () {
     Route::get('/', SurpriseLandingController::class)->name('landing');
     Route::get('/creer', [SurpriseBuilderController::class, 'start'])->name('start');
-    Route::post('/creer', [SurpriseBuilderController::class, 'store'])->middleware('throttle:20,1')->name('store');
+    Route::post('/creer', [SurpriseBuilderController::class, 'store'])->middleware('throttle:surprise-create')->name('store');
 
     // « J'ai déjà payé » : numéro payeur + ID de transaction.
     Route::get('/retrouver', [SurpriseRecoverController::class, 'show'])->name('recover');
-    Route::post('/retrouver', [SurpriseRecoverController::class, 'find'])->middleware('throttle:10,1')->name('recover.find');
+    Route::post('/retrouver', [SurpriseRecoverController::class, 'find'])->middleware('throttle:surprise-recover')->name('recover.find');
 
     Route::prefix('/creer/{card:owner_token}')
         ->where(['card' => '[A-Za-z0-9]{32}'])
@@ -80,10 +80,10 @@ Route::prefix('/surprise')->name('surprise.')->group(function () {
         ->group(function () {
             Route::get('/', [SurpriseBuilderController::class, 'edit'])->name('edit');
             Route::get('/apercu', SurprisePreviewController::class)->name('preview');
-            Route::patch('/', [SurpriseBuilderController::class, 'update'])->middleware('throttle:120,1')->name('update');
-            Route::post('/medias', [SurpriseBuilderMediaController::class, 'store'])->middleware('throttle:30,1')->name('media.store');
+            Route::patch('/', [SurpriseBuilderController::class, 'update'])->middleware('throttle:surprise-builder')->name('update');
+            Route::post('/medias', [SurpriseBuilderMediaController::class, 'store'])->middleware('throttle:surprise-upload')->name('media.store');
             Route::get('/medias/{media}', [SurpriseBuilderMediaController::class, 'show'])->whereNumber('media')->name('media.show');
-            Route::delete('/medias/{media}', [SurpriseBuilderMediaController::class, 'destroy'])->whereNumber('media')->middleware('throttle:60,1')->name('media.destroy');
+            Route::delete('/medias/{media}', [SurpriseBuilderMediaController::class, 'destroy'])->whereNumber('media')->middleware('throttle:surprise-media-delete')->name('media.destroy');
         });
 
     // Paiement Flooz / T-Money et page d'attente, sur le même lien privé.
@@ -92,11 +92,11 @@ Route::prefix('/surprise')->name('surprise.')->group(function () {
         ->name('payment.')
         ->group(function () {
             Route::get('/paiement', [SurprisePaymentController::class, 'show'])->name('show');
-            Route::post('/paiement', [SurprisePaymentController::class, 'store'])->middleware('throttle:10,1')->name('store');
-            Route::post('/paiement/code', [SurprisePaymentController::class, 'applyCode'])->middleware('throttle:20,1')->name('code');
+            Route::post('/paiement', [SurprisePaymentController::class, 'store'])->middleware('throttle:surprise-payment')->name('store');
+            Route::post('/paiement/code', [SurprisePaymentController::class, 'applyCode'])->middleware('throttle:surprise-promo-code')->name('code');
             Route::delete('/paiement/code', [SurprisePaymentController::class, 'removeCode'])->name('code.remove');
             Route::get('/attente', [SurprisePaymentController::class, 'waiting'])->name('waiting');
-            Route::get('/statut', [SurprisePaymentController::class, 'status'])->middleware('throttle:60,1')->name('status');
+            Route::get('/statut', [SurprisePaymentController::class, 'status'])->middleware('throttle:surprise-status')->name('status');
         });
 });
 
@@ -108,7 +108,7 @@ Route::prefix('/s/{card:gift_token}')
     ->group(function () {
         Route::get('/', [SurpriseCardController::class, 'show'])->name('');
         Route::get('/medias/{media}', [SurpriseCardController::class, 'media'])->whereNumber('media')->name('.media');
-        Route::post('/evenements', [SurpriseCardController::class, 'event'])->middleware('throttle:30,1')->name('.event');
+        Route::post('/evenements', [SurpriseCardController::class, 'event'])->middleware('throttle:surprise-card-event')->name('.event');
     });
 
 /*

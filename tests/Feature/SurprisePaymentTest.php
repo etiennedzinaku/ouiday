@@ -252,6 +252,17 @@ class SurprisePaymentTest extends TestCase
         $this->assertSame(250, $card->fresh()->price);
     }
 
+    public function test_remplir_sa_carte_rapidement_n_empeche_pas_de_payer_juste_apres(): void
+    {
+        $card = $this->readyCard();
+
+        foreach (range(1, 15) as $ignored) {
+            $this->patchJson(route('surprise.builder.update', $card->owner_token), ['step' => 'recipient', 'data' => ['name' => 'Afi']])->assertOk();
+        }
+
+        $this->declare($card)->assertRedirect(route('surprise.payment.waiting', $card->owner_token));
+    }
+
     public function test_seul_l_admin_voit_et_traite_les_paiements(): void
     {
         $this->declare($this->readyCard());

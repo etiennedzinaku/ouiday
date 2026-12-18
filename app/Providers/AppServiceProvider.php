@@ -55,5 +55,32 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(90)->by('quiz:'.$key);
         });
+
+        /*
+         | Cartes surprises : un compteur par action et par carte (jeton du
+         | lien), jamais un compteur commun à toutes les pages. Remplir sa
+         | carte (une réponse par écran, des photos) ne doit pas empêcher de
+         | payer juste après. Par adresse IP seulement sans jeton, et large :
+         | au Togo, beaucoup de téléphones partagent la même adresse.
+         */
+        $surpriseLimits = [
+            'builder' => 120,
+            'upload' => 30,
+            'media-delete' => 60,
+            'payment' => 10,
+            'promo-code' => 20,
+            'status' => 60,
+            'card-event' => 30,
+        ];
+        foreach ($surpriseLimits as $name => $perMinute) {
+            RateLimiter::for("surprise-{$name}", function (Request $request) use ($name, $perMinute) {
+                $card = $request->route()?->originalParameter('card');
+
+                return Limit::perMinute($perMinute)->by("surprise-{$name}:".($card ?? $request->ip()));
+            });
+        }
+
+        RateLimiter::for('surprise-create', fn (Request $request) => Limit::perMinute(30)->by('surprise-create:'.$request->ip()));
+        RateLimiter::for('surprise-recover', fn (Request $request) => Limit::perMinute(10)->by('surprise-recover:'.$request->ip()));
     }
 }
