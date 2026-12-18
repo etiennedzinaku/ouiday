@@ -217,6 +217,7 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
         Route::post('/invites/{guest}/envoyee', [GuestController::class, 'markSent'])->name('guests.sent');
         Route::put('/invites/{guest}/cote', [GuestController::class, 'assignSide'])->name('guests.side');
+        Route::put('/invites/{guest}/telephone', [GuestController::class, 'updatePhone'])->name('guests.phone');
         Route::post('/invites/personnes', [HostController::class, 'store'])->name('hosts.store');
         Route::delete('/invites/personnes/{host}', [HostController::class, 'destroy'])->name('hosts.destroy');
         Route::post('/invites/{guest}/nouveau-lien', [GuestController::class, 'regenerate'])->name('guests.regenerate');

@@ -14,9 +14,9 @@
                     <span class="text-3xl" style="font-family: {{ $p['font'] }}; color: {{ $p['fg'] }}">K &amp; E</span>
                 </span>
                 <span class="block flex-1 bg-white px-4 py-3">
-                    <span class="flex items-baseline justify-between gap-2">
-                        <span class="font-semibold text-ink-900">{{ $theme->label() }}</span>
-                        <span class="shrink-0 text-[0.65rem] uppercase tracking-wider text-gold-600" title="Construction de l'invitation : ouverture, annonce, cartes et effets">{{ $theme->structure()->label() }}</span>
+                    <span class="flex flex-col gap-0.5">
+                        <span class="text-[0.6rem] uppercase tracking-wider text-gold-600" title="Construction de l'invitation : ouverture, annonce, cartes et effets">{{ $theme->structure()->label() }}</span>
+                        <span class="font-semibold leading-tight text-ink-900">{{ $theme->label() }}</span>
                     </span>
                     <span class="block text-xs text-ink-500">{{ $theme->description() }}</span>
                 </span>
