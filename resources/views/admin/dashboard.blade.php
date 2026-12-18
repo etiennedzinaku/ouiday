@@ -86,26 +86,27 @@
                     <div><dt class="text-[0.65rem] text-ink-400 sm:text-xs">Ouvertes</dt><dd class="mt-1 text-xl font-semibold">{{ $wedding->opened_count }}</dd></div>
                 </dl>
 
-                <div class="flex items-center gap-3 lg:w-72">
+                {{-- Réponses, état et actions. Mettre hors ligne se fait depuis la fiche (Accès), jamais d'un clic ici. --}}
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center lg:w-[25rem] lg:shrink-0">
                     <div class="flex-1">
-                        <div class="flex justify-between text-xs text-ink-500"><span>Réponses</span><span>{{ $rate }}%</span></div>
+                        <div class="flex items-center justify-between gap-3 text-xs text-ink-500">
+                            <span>Réponses · {{ $rate }}%</span>
+                            <span @class(['inline-flex items-center gap-1.5 whitespace-nowrap font-semibold', 'text-sage-700' => $wedding->is_active, 'text-ink-400' => ! $wedding->is_active])>
+                                <span @class(['h-1.5 w-1.5 rounded-full', 'bg-sage-500' => $wedding->is_active, 'bg-ink-400' => ! $wedding->is_active])></span>
+                                {{ $wedding->is_active ? 'En ligne' : 'Hors ligne' }}
+                            </span>
+                        </div>
                         <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-ivory-200">
                             <div class="h-full rounded-full bg-gold-500" style="width: {{ $rate }}%"></div>
                         </div>
                     </div>
-                    <form method="POST" action="{{ route('admin.weddings.toggle', $wedding) }}">
-                        @csrf
-                        @method('PATCH')
-                        <button @class(['pill cursor-pointer', 'bg-sage-50 text-sage-700' => $wedding->is_active, 'bg-ivory-100 text-ink-500' => ! $wedding->is_active])
-                                title="{{ $wedding->is_active ? 'Désactiver l\'invitation' : 'Remettre en ligne' }}">
-                            {{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}
-                        </button>
-                    </form>
-                    <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
-                        @csrf
-                        <button class="rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-ivory-50 hover:bg-ink-800">Invités</button>
-                    </form>
-                    <a href="{{ route('weddings.edit', $wedding) }}" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer</a>
+                    <div class="flex shrink-0 gap-2">
+                        <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
+                            @csrf
+                            <button class="whitespace-nowrap rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-ivory-50 hover:bg-ink-800">Invités</button>
+                        </form>
+                        <a href="{{ route('weddings.edit', $wedding) }}" class="whitespace-nowrap rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400">Fiche du mariage</a>
+                    </div>
                 </div>
             </article>
         @empty

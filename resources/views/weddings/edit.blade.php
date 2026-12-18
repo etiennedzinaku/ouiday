@@ -72,6 +72,66 @@
         <div class="mb-6 rounded-2xl bg-clay-50 px-5 py-4 text-sm font-medium text-clay-700">Certaines informations sont à corriger : voir ci-dessous.</div>
     @endif
 
+    {{--
+        Kit du jour J (équipe) : ce qu'on transmet le plus souvent, en haut de
+        la fiche, avec l'envoi en un geste sur WhatsApp.
+    --}}
+    @can('manageCoupleAccount', $wedding)
+        @php
+            $checkinMessage = "Bonjour ! Voici l'accès à l'accueil des invités du mariage de {$wedding->couple_names}.\n"
+                ."Lien : {$wedding->checkin_url}\nCode PIN : {$wedding->checkin_pin}\n"
+                .'Ouvrez le lien le jour J, saisissez le code, puis scannez les QR codes des invités.';
+            $coupleAccess = $wedding->user
+                ? "Bonjour {$wedding->couple_names} ! Voici votre espace OuiDay pour envoyer vos invitations et suivre les réponses.\n\n"
+                    .'Connexion : '.route('login')."\nE-mail : {$wedding->user->email}\nMot de passe : celui que nous vous avons transmis (si vous ne l'avez plus, répondez-nous ici)."
+                : null;
+        @endphp
+        <section class="mb-8 grid gap-4 lg:grid-cols-2" aria-label="Kit du jour J">
+            <div class="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center" x-data="{ copied: false }">
+                <div class="flex-1">
+                    <p class="eyebrow">Accueil du jour J</p>
+                    <p class="mt-2 break-all text-sm text-ink-500">{{ $wedding->checkin_url }}</p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <a href="https://wa.me/?text={{ rawurlencode($checkinMessage) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-[#1F8F55] px-4 py-2 text-sm font-semibold text-white">
+                            @include('partials.whatsapp-icon', ['class' => 'h-4 w-4'])
+                            Envoyer à l'accueil
+                        </a>
+                        <button type="button" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400"
+                                x-on:click="navigator.clipboard.writeText(@js($checkinMessage)); copied = true; setTimeout(() => copied = false, 2000)">
+                            <span x-show="!copied">Copier</span><span x-show="copied" x-cloak>Copié</span>
+                        </button>
+                        <a href="{{ $wedding->checkin_url }}" target="_blank" class="px-2 py-2 text-sm font-semibold text-gold-700 hover:underline">Ouvrir</a>
+                    </div>
+                </div>
+                <div class="shrink-0 rounded-2xl bg-ink-900 px-6 py-4 text-center text-ivory-50">
+                    <p class="text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-gold-300">Code PIN</p>
+                    <p class="mt-1 font-mono text-3xl tracking-[0.25em]">{{ $wedding->checkin_pin }}</p>
+                </div>
+            </div>
+
+            <div class="card flex flex-col justify-center p-6" x-data="{ copied: false }">
+                <p class="eyebrow">Accès des mariés</p>
+                @if ($wedding->user)
+                    <p class="mt-2 text-sm text-ink-600">{{ $wedding->user->email }}@if ($wedding->user->phone) · {{ PhoneNumber::format($wedding->user->phone) }}@endif</p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <a href="https://wa.me/{{ PhoneNumber::forWhatsApp($wedding->user->phone) ?? '' }}?text={{ rawurlencode($coupleAccess) }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-full bg-[#1F8F55] px-4 py-2 text-sm font-semibold text-white">
+                            @include('partials.whatsapp-icon', ['class' => 'h-4 w-4'])
+                            Envoyer l'accès aux mariés
+                        </a>
+                        <button type="button" class="rounded-full border border-ivory-300 px-4 py-2 text-sm font-semibold text-ink-800 hover:border-gold-400"
+                                x-on:click="navigator.clipboard.writeText(@js($coupleAccess)); copied = true; setTimeout(() => copied = false, 2000)">
+                            <span x-show="!copied">Copier</span><span x-show="copied" x-cloak>Copié</span>
+                        </button>
+                        <a href="#acces" class="px-2 py-2 text-sm font-semibold text-gold-700 hover:underline">Nouveau mot de passe</a>
+                    </div>
+                @else
+                    <p class="mt-2 text-sm text-ink-500">Les mariés n'ont pas encore d'accès.</p>
+                    <a href="#acces" class="mt-4 inline-flex self-start rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-ivory-50">Créer leur accès</a>
+                @endif
+            </div>
+        </section>
+    @endcan
+
     <div class="lg:grid lg:grid-cols-[13rem_1fr] lg:gap-10">
         {{-- Navigation entre les sections. --}}
         <nav class="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:sticky lg:top-24 lg:mx-0 lg:mb-0 lg:flex-col lg:self-start lg:px-0 [&::-webkit-scrollbar]:hidden">
@@ -82,7 +142,7 @@
 
         <div class="space-y-8">
             {{-- ============ Informations ============ --}}
-            <form id="informations" method="POST" action="{{ route('weddings.info', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8">
+            <form id="informations" data-section="informations" method="POST" action="{{ route('weddings.info', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8">
                 @csrf @method('PUT')
                 <p class="eyebrow">Informations</p>
                 <h2 class="mt-1 font-serif text-3xl text-ink-900">Les mariés et la date</h2>
@@ -124,7 +184,7 @@
             </form>
 
             {{-- ============ Apparence (avec aperçu en direct) ============ --}}
-            <form id="apparence" method="POST" action="{{ route('weddings.design', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8"
+            <form id="apparence" data-section="apparence" method="POST" action="{{ route('weddings.design', $wedding) }}" class="card scroll-mt-24 p-6 sm:p-8"
                   x-data="{
                       theme: @js(old('theme', $wedding->theme->value)),
                       layout: @js(old('layout', $wedding->layout->value)),
@@ -162,7 +222,7 @@
 
                         <div>
                             <x-input-label value="Thème" />
-                            @include('weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme'])
+                            @include('weddings.partials.theme-picker', ['selected' => old('theme', $wedding->theme->value), 'model' => 'theme', 'grid' => 'sm:grid-cols-2 xl:grid-cols-3'])
                         </div>
 
                         <div>
@@ -281,7 +341,7 @@
             </section>
 
             {{-- ============ Contenus ============ --}}
-            <form id="contenus" method="POST" action="{{ route('weddings.content', $wedding) }}" class="card scroll-mt-24 space-y-6 p-6 sm:p-8">
+            <form id="contenus" data-section="contenus" method="POST" action="{{ route('weddings.content', $wedding) }}" class="card scroll-mt-24 space-y-6 p-6 sm:p-8">
                 @csrf @method('PUT')
                 <div>
                     <p class="eyebrow">Contenus</p>
@@ -383,7 +443,7 @@
             </form>
 
             {{-- ============ Médias ============ --}}
-            <form id="medias" method="POST" action="{{ route('weddings.media', $wedding) }}" enctype="multipart/form-data" class="card scroll-mt-24 p-6 sm:p-8">
+            <form id="medias" data-section="medias" method="POST" action="{{ route('weddings.media', $wedding) }}" enctype="multipart/form-data" class="card scroll-mt-24 p-6 sm:p-8">
                 @csrf
                 <p class="eyebrow">Médias</p>
                 <h2 class="mt-1 font-serif text-3xl text-ink-900">Photo et musique</h2>
@@ -484,7 +544,7 @@
                     @endcan
 
                     {{-- Mise en ligne et accueil. --}}
-                    <form method="POST" action="{{ route('weddings.access', $wedding) }}" class="rounded-2xl border border-ivory-200 p-5">
+                    <form method="POST" action="{{ route('weddings.access', $wedding) }}" data-section="acces" class="rounded-2xl border border-ivory-200 p-5">
                         @csrf @method('PUT')
                         @can('administer', $wedding)
                             <label class="mb-6 flex items-start gap-3">
@@ -537,4 +597,42 @@
             </section>
         </div>
     </div>
+    {{--
+        Chaque partie s'enregistre séparément : on signale ce qui n'est pas
+        encore enregistré, et le navigateur prévient avant de le perdre.
+    --}}
+    <div data-unsaved hidden class="fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl bg-ink-900 px-5 py-4 text-sm text-ivory-50 shadow-lift sm:bottom-6" role="status" aria-live="polite">
+        <span class="h-2 w-2 shrink-0 rounded-full bg-gold-400"></span>
+        <p>Non enregistré : <strong class="font-semibold text-gold-200" data-unsaved-list></strong>. Cliquez sur « Enregistrer » dans cette partie.</p>
+    </div>
+    <script>
+        (() => {
+            const labels = @js($nav);
+            const banner = document.querySelector('[data-unsaved]');
+            const dirty = new Set();
+            let submitting = null;
+
+            const render = () => {
+                banner.hidden = !dirty.size;
+                banner.querySelector('[data-unsaved-list]').textContent = [...dirty].map((id) => labels[id] || id).join(', ');
+                document.querySelectorAll('nav a[href^="#"]').forEach((link) => {
+                    link.classList.toggle('text-gold-700', dirty.has(link.getAttribute('href').slice(1)));
+                });
+            };
+
+            document.querySelectorAll('form[data-section]').forEach((form) => {
+                const mark = () => { dirty.add(form.dataset.section); render(); };
+                form.addEventListener('input', mark);
+                form.addEventListener('change', mark);
+                form.addEventListener('submit', () => { submitting = form.dataset.section; });
+            });
+
+            window.addEventListener('beforeunload', (event) => {
+                if ([...dirty].some((id) => id !== submitting)) {
+                    event.preventDefault();
+                    event.returnValue = '';
+                }
+            });
+        })();
+    </script>
 </x-app-layout>

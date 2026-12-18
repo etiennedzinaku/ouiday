@@ -299,6 +299,7 @@ class Guest extends Model
         'non_ouvert' => 'Pas encore ouvertes',
         'arrive' => 'Arrivés',
         'transfere' => 'Liens transférés ?',
+        'sans_numero' => 'Sans numéro',
     ];
 
     /** L'autre personne qui l'invite, en plus (ou à la place) des mariés. */
@@ -341,6 +342,7 @@ class Guest extends Model
             'non_ouvert' => $query->whereNull('invitation_opened_at'),
             'arrive' => $query->whereNotNull('checked_in_at'),
             'transfere' => $query->whereNotNull('shared_alert_at'),
+            'sans_numero' => $query->whereNull('phone'),
             // Relance : invités qui ont reçu l'invitation mais n'ont pas répondu.
             'relance' => $query->where('rsvp_status', RsvpStatus::EnAttente)->whereNotNull('invitation_sent_at'),
             default => null,

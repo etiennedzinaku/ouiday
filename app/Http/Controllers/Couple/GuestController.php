@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Couple;
 use App\Enums\GuestSide;
 use App\Http\Requests\GuestRequest;
 use App\Models\Guest;
+use App\Support\PhoneNumber;
 use App\Support\WhatsAppMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -169,6 +171,33 @@ class GuestController extends CoupleController
         $guest->forceFill([$column => now()])->saveQuietly();
 
         return response()->json(['sent_at' => $guest->{$column}->toIso8601String()]);
+    }
+
+    /**
+     * Numéro ajouté directement depuis la liste (liste importée sans les
+     * numéros) : sans ouvrir la fiche de l'invité, et sans réimporter.
+     */
+    public function updatePhone(Request $request, Guest $guest): JsonResponse
+    {
+        $wedding = $this->wedding($request);
+        $this->guestOf($wedding, $guest);
+
+        $request->validate([
+            'phone' => ['required', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
+        ], [
+            'phone.required' => 'Indiquez le numéro.',
+            'phone.regex' => 'Numéro invalide (ex : 90 12 34 56 ou +228 90 12 34 56).',
+        ]);
+
+        $phone = PhoneNumber::normalize($request->input('phone'));
+
+        if ($wedding->guests()->where('phone', $phone)->whereKeyNot($guest->id)->exists()) {
+            throw ValidationException::withMessages(['phone' => 'Ce numéro est déjà celui d\'un autre invité.']);
+        }
+
+        $guest->forceFill(['phone' => $phone])->save();
+
+        return response()->json(['phone' => PhoneNumber::format($phone)]);
     }
 
     /**

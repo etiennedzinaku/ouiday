@@ -240,6 +240,30 @@
                             <p class="mt-0.5 truncate text-sm text-ink-500">
                                 {{ $guest->full_name }}@if ($guest->phone) · {{ \App\Support\PhoneNumber::format($guest->phone) }}@endif
                             </p>
+                            {{-- Liste importée sans les numéros : on l'ajoute ici, sans ouvrir la fiche ni réimporter. --}}
+                            @if (! $guest->phone && $canManage)
+                                <form class="mt-2 flex max-w-xs flex-wrap items-center gap-2" x-data="{ phone: '', saving: false, saved: null, error: '' }"
+                                      @submit.prevent="saving = true; error = '';
+                                          fetch(@js(route('couple.guests.phone', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ phone }) })
+                                              .then(async (r) => { const json = await r.json(); if (r.ok) { saved = json.phone } else { error = Object.values(json.errors || {})[0]?.[0] || 'Erreur, réessayez.' } })
+                                              .catch(() => error = 'Pas de connexion.')
+                                              .finally(() => saving = false)">
+                                    <template x-if="!saved">
+                                        <span class="flex flex-1 items-center gap-2">
+                                            <input type="tel" inputmode="tel" x-model="phone" placeholder="Ajouter le numéro" aria-label="Numéro WhatsApp de {{ $guest->display_name }}"
+                                                   class="min-w-0 flex-1 rounded-full border-ivory-300 px-4 py-1.5 text-sm focus:border-gold-400 focus:ring-gold-100">
+                                            <button :disabled="saving || phone.length < 8" class="rounded-full bg-ink-900 px-3.5 py-1.5 text-xs font-semibold text-ivory-50 disabled:opacity-40">OK</button>
+                                        </span>
+                                    </template>
+                                    <template x-if="saved">
+                                        <span class="flex items-center gap-1.5 text-sm font-semibold text-sage-700">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
+                                            <span x-text="saved"></span>
+                                        </span>
+                                    </template>
+                                    <p x-show="error" x-cloak x-text="error" class="basis-full text-xs text-clay-700"></p>
+                                </form>
+                            @endif
                             <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-400">
                                 <span>{{ $guest->max_companions ? '+ '.$guest->max_companions.' accompagnant'.($guest->max_companions > 1 ? 's' : '').' max' : 'Invitation individuelle' }}</span>
                                 @if ($guest->rsvp_status === RsvpStatus::Confirme)<span class="font-semibold text-sage-700">{{ $guest->expected_people }} personne{{ $guest->expected_people > 1 ? 's' : '' }}</span>@endif
