@@ -34,6 +34,9 @@
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
                     Ajouter
                 </a>
+                @if ($wedding->parent_id)
+                    <a href="{{ route('couple.guests.from-parent') }}" class="inline-flex items-center gap-2 rounded-full border border-gold-400 bg-gold-100 px-5 py-3 text-sm font-semibold text-gold-700 hover:bg-gold-200">Ajouter depuis la liste du mariage</a>
+                @endif
                 <a href="{{ route('couple.guests.import') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Importer Excel</a>
                 <a href="{{ route('couple.guests.export') }}" class="rounded-full border border-ivory-300 bg-white px-5 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Exporter</a>
                 @if ($trashed > 0)

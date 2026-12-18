@@ -14,6 +14,7 @@ use App\Http\Controllers\Couple\HostController;
 use App\Http\Controllers\Couple\ImportController;
 use App\Http\Controllers\Couple\LiveController;
 use App\Http\Controllers\Couple\MessageController;
+use App\Http\Controllers\Couple\ParentGuestsController;
 use App\Http\Controllers\Couple\QuizController as CoupleQuizController;
 use App\Http\Controllers\Couple\SeatingController;
 use App\Http\Controllers\Couple\SettingsController;
@@ -205,6 +206,9 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         Route::get('/invites/ajouter', [GuestController::class, 'create'])->name('guests.create');
         Route::post('/invites', [GuestController::class, 'store'])->name('guests.store');
         Route::get('/invites/importer', [ImportController::class, 'create'])->name('guests.import');
+        // Réception à part : invités choisis dans la liste du mariage.
+        Route::get('/invites/depuis-le-mariage', [ParentGuestsController::class, 'index'])->name('guests.from-parent');
+        Route::post('/invites/depuis-le-mariage', [ParentGuestsController::class, 'store'])->name('guests.from-parent.store');
         Route::post('/invites/importer', [ImportController::class, 'store'])->name('guests.import.store');
         Route::get('/invites/modele-excel', [ImportController::class, 'template'])->name('guests.template');
         Route::get('/invites/export', ExportController::class)->name('guests.export');

@@ -240,6 +240,18 @@ class Wedding extends Model
     }
 
     /** Autres personnes qui invitent, en plus des mariés, dans l'ordre d'ajout. */
+    /** Le mariage dont cette réception (envoyée à part) reprend les invités. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** Réceptions (ou autres événements) envoyées à part, rattachées à ce mariage. */
+    public function receptions(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
     public function hosts(): HasMany
     {
         return $this->hasMany(Host::class)->orderBy('id');

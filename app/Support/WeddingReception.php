@@ -43,6 +43,7 @@ class WeddingReception
             $reception->forceFill([
                 ...$wedding->only(self::COPIED),
                 'label' => $label,
+                'parent_id' => $wedding->id,
                 // Une carte simple avec le billet QR, sans enveloppe ni réponse à donner.
                 'layout' => InvitationLayout::Carte,
                 'welcome_message' => self::WELCOME,

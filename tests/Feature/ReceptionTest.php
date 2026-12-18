@@ -216,6 +216,49 @@ class ReceptionTest extends TestCase
         $this->actingAs($admin)->get('/admin')->assertSee('· Réception');
     }
 
+    public function test_on_choisit_les_invites_de_la_reception_dans_la_liste_du_mariage(): void
+    {
+        $nancy = $this->wedding->hosts()->create(['name' => 'Nancy']);
+        $tessi = Guest::factory()->for($this->wedding)->create(['full_name' => 'Foyer TESSI', 'display_name' => 'Foyer TESSI', 'phone' => '+22890000001', 'max_companions' => 3]);
+        $ama = Guest::factory()->for($this->wedding)->create(['full_name' => 'Ama', 'display_name' => 'Ama', 'phone' => '+22890000002', 'max_companions' => 0]);
+        $ama->forceFill(['host_id' => $nancy->id])->save();
+        $this->artisan('ouiday:reception', ['wedding' => $this->wedding->id]);
+        $reception = Wedding::latest('id')->first();
+        $this->assertTrue($reception->parent->is($this->wedding));
+
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->post("/admin/mariages/{$reception->id}/gerer");
+
+        $this->actingAs($admin)->get('/mon-mariage/invites')->assertSee('Ajouter depuis la liste du mariage');
+        $this->actingAs($admin)->get('/mon-mariage/invites/depuis-le-mariage')->assertOk()->assertSee('Foyer TESSI');
+
+        $this->actingAs($admin)->post('/mon-mariage/invites/depuis-le-mariage', [
+            'guests' => [$tessi->id, $ama->id],
+            'seats' => [$tessi->id => 15],
+        ])->assertRedirect('/mon-mariage/invites');
+
+        $copy = $reception->guests()->where('full_name', 'Foyer TESSI')->sole();
+        $this->assertSame('+22890000001', $copy->phone);
+        $this->assertSame(15, $copy->seats());
+        $this->assertSame($reception->events()->pluck('id')->all(), $copy->events()->pluck('events.id')->all());
+        $this->assertNotSame($tessi->token, $copy->token);
+        // Nancy garde ses invités dans la réception.
+        $this->assertSame('Nancy', $reception->guests()->where('full_name', 'Ama')->sole()->host->name);
+
+        // Recommencer ne crée pas de doublon.
+        $this->actingAs($admin)->post('/mon-mariage/invites/depuis-le-mariage', ['guests' => [$tessi->id]]);
+        $this->assertSame(2, $reception->guests()->count());
+    }
+
+    public function test_sans_mariage_d_origine_pas_de_liste_a_reprendre(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->post("/admin/mariages/{$this->wedding->id}/gerer");
+
+        $this->actingAs($admin)->get('/mon-mariage/invites')->assertDontSee('Ajouter depuis la liste du mariage');
+        $this->actingAs($admin)->get('/mon-mariage/invites/depuis-le-mariage')->assertNotFound();
+    }
+
     public function test_un_couple_avec_un_seul_mariage_n_a_pas_de_selecteur(): void
     {
         $this->actingAs($this->wedding->user)->get('/mon-mariage/invites')->assertOk()->assertDontSee('Vous gérez');
