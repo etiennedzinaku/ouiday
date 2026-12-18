@@ -37,6 +37,16 @@
                                 <path d="M16 22h22M16 30h22M16 38h16" stroke-linecap="round" stroke-opacity=".6"/>
                             </svg>
                             @break
+                        @case(\App\Enums\InvitationLayout::Carte)
+                            {{-- Une carte, et son billet QR. --}}
+                            <svg class="h-20 w-auto" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <rect x="28" y="4" width="44" height="62" rx="5"/>
+                                <path d="M38 14h24M42 20h16" stroke-linecap="round" stroke-opacity=".6"/>
+                                <rect x="40" y="30" width="20" height="20" rx="1.5" fill="currentColor" fill-opacity=".15"/>
+                                <path d="M44 34h4v4h-4zM52 34h4v4h-4zM44 42h4v4h-4zM52 42h2M54 44v2" stroke-width="1.2"/>
+                                <path d="M40 57h20" stroke-linecap="round" stroke-opacity=".6"/>
+                            </svg>
+                            @break
                     @endswitch
                 </span>
                 <span class="block bg-white px-4 py-3">
