@@ -86,38 +86,36 @@
             </div>
         </div>
 
-        {{-- Téléphone : le prénom s'écrit en étoiles au-dessus des bougies. --}}
+        {{-- Téléphone : le prénom en or au-dessus d'un cercle de bougies, comme dans la carte. --}}
         <div class="relative mx-auto w-full max-w-[20rem]">
-            <div class="absolute -inset-10 rounded-full bg-[#6E56CF]/25 blur-3xl" aria-hidden="true"></div>
-            <div class="relative mx-auto w-[16.5rem] rounded-[2.9rem] border border-ivory-50/10 bg-gradient-to-b from-[#1B1F3B] to-[#0E1129] p-2.5 shadow-2xl shadow-black/60 sm:w-[18rem]">
+            <div class="absolute -inset-10 rounded-full bg-[#E9A85A]/10 blur-3xl" aria-hidden="true"></div>
+            <div class="relative mx-auto w-[16.5rem] rounded-[2.9rem] border border-[#E9D7A8]/15 bg-gradient-to-b from-[#1a1814] to-[#0a0a0c] p-2.5 shadow-2xl shadow-black/70 sm:w-[18rem]">
                 <div class="absolute left-1/2 top-4 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-black/70"></div>
-                <div class="sky relative h-[31rem] overflow-hidden rounded-[2.35rem]">
-                    <div class="sky-stars" aria-hidden="true"></div>
-                    <div class="relative flex h-full flex-col items-center px-6 pt-16 text-center">
-                        <p class="text-[0.6rem] font-semibold uppercase tracking-[0.3em] text-gold-200/80">Joyeux anniversaire</p>
-                        <p class="mt-4 font-serif text-6xl italic text-[#FFF4D6]" aria-label="Afi">
-                            @foreach (str_split('Afi') as $i => $letter)
-                                <span class="sky-letter" style="animation-delay: {{ 0.5 + $i * 0.45 }}s">{{ $letter }}</span>
-                            @endforeach
-                        </p>
-                        <svg class="mt-2 h-10 w-40 text-gold-200/50" viewBox="0 0 160 40" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true"><path d="M8 30 40 12l30 14 28-18 26 10 28-8"/><g fill="#FFF4D6" stroke="none"><circle cx="8" cy="30" r="1.6"/><circle cx="40" cy="12" r="2"/><circle cx="70" cy="26" r="1.4"/><circle cx="98" cy="8" r="2.2"/><circle cx="124" cy="18" r="1.5"/><circle cx="152" cy="10" r="1.8"/></g></svg>
+                <div class="relative h-[31rem] overflow-hidden rounded-[2.35rem] bg-[#04050a]">
+                    <div class="sky-stars opacity-60" aria-hidden="true"></div>
+                    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_45%_at_50%_62%,rgba(255,170,90,0.20),transparent_70%)]"></div>
+                    <div class="relative flex h-full flex-col items-center px-6 pt-14 text-center">
+                        <p class="text-[0.55rem] font-medium uppercase tracking-[0.42em] text-[#E9D7A8]">Joyeux anniversaire</p>
+                        <p class="sky-name mt-3 font-serif text-[3.4rem] font-light italic leading-none">Afi</p>
+                        <div class="mt-4 h-px w-16 bg-gradient-to-r from-transparent via-[#E9D7A8]/60 to-transparent"></div>
 
-                        {{-- Gâteau et bougies. --}}
-                        <div class="mt-auto mb-14 w-full">
-                            <div class="flex items-end justify-center gap-3">
-                                @foreach (range(1, 5) as $i)
-                                    <div class="flex flex-col items-center">
-                                        <svg class="sky-flame h-5 w-3" viewBox="0 0 12 20" style="animation-delay: -{{ $i * 0.3 }}s" aria-hidden="true"><path d="M6 0C9 5 11 8 11 12.5A5 5 0 0 1 1 12.5C1 8 3 5 6 0Z" fill="#F6C453"/><path d="M6 7c1.6 2.6 2.4 4 2.4 6A2.4 2.4 0 0 1 3.6 13c0-2 .8-3.4 2.4-6Z" fill="#FFF4D6"/></svg>
-                                        <div class="h-10 w-2 rounded-sm bg-[repeating-linear-gradient(180deg,#FDFBF7_0_5px,#D4B26A_5px_8px)]"></div>
-                                    </div>
-                                @endforeach
-                            </div>
-                            <div class="mx-auto h-14 w-44 rounded-t-xl bg-gradient-to-b from-[#F8EFDC] to-[#E2C98E] shadow-lg shadow-black/40"></div>
-                            <p class="mt-5 flex items-center justify-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-ivory-200/70">
-                                @include('surprise.partials.icon', ['name' => 'mic', 'class' => 'h-3.5 w-3.5'])
-                                Souffle pour éteindre
-                            </p>
+                        {{-- Cercle de bougies sur un sol miroir, l'âge gravé au centre. --}}
+                        <div class="relative mt-auto mb-10 h-48 w-full" aria-hidden="true">
+                            <p class="sky-age absolute inset-x-0 top-[3.2rem] text-center font-serif text-[5.5rem] font-light italic leading-none">25</p>
+                            <div class="absolute inset-x-0 top-[6.6rem] h-px bg-gradient-to-r from-transparent via-[#E9D7A8]/25 to-transparent"></div>
+                            @foreach (range(0, 10) as $i)
+                                @php
+                                    $angle = 2 * M_PI * $i / 11 - M_PI / 2;
+                                    $depth = (sin($angle) + 1) / 2;
+                                    $scale = 0.6 + $depth * 0.4;
+                                @endphp
+                                <span class="sky-candle" style="left: {{ 50 + cos($angle) * 40 }}%; top: {{ 6.6 + sin($angle) * 1.4 }}rem; --s: {{ round($scale, 2) }}; z-index: {{ (int) round($depth * 10) }}; animation-delay: -{{ $i * 0.37 }}s"></span>
+                            @endforeach
                         </div>
+                        <p class="mb-8 flex items-center justify-center gap-2 text-[0.55rem] font-medium uppercase tracking-[0.32em] text-[#F7F1E6]/60">
+                            @include('surprise.partials.icon', ['name' => 'mic', 'class' => 'h-3 w-3'])
+                            Souffle pour éteindre
+                        </p>
                     </div>
                 </div>
             </div>

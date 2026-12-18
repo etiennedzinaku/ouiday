@@ -13,12 +13,12 @@ let timer = null;
 
 export default {
     mount({ layer, payload, theme, api, done }) {
-        theme.setDim(0.25);
+        theme.setDim(0.15);
         const name = payload.recipient || 'toi';
 
         if (payload.locked || payload.preview) {
             const target = new Date(payload.opensAt).getTime();
-            const units = ['jours', 'heures', 'min', 's'].map((label) => {
+            const units = ['jours', 'heures', 'minutes', 'secondes'].map((label) => {
                 const value = h('strong', {}, '00');
                 return { value, element: h('div', { class: 'card-count' }, [value, h('span', {}, label)]) };
             });
@@ -38,19 +38,20 @@ export default {
             const opening = payload.opening ?? {};
             layer.append(
                 h('section', { class: 'card-screen card-screen--center' }, [
-                    reveal(h('div', { class: 'card-lock' }, icon('lock', 'card-icon card-icon--lg')), 100),
-                    reveal(h('p', { class: 'card-eyebrow' }, `Une surprise pour ${name}`), 300),
-                    reveal(h('h1', { class: 'card-title' }, [`Reviens le ${opening.day ?? ''}`, h('br'), `à ${opening.time ?? 'minuit'}`]), 500),
-                    reveal(h('div', { class: 'card-counts' }, units.map((unit) => unit.element)), 800),
+                    reveal(h('div', { class: 'card-seal' }, icon('lock', 'card-icon card-icon--md')), 200),
+                    reveal(h('p', { class: 'card-eyebrow' }, `Pour ${name}`), 500),
+                    reveal(h('h1', { class: 'card-title' }, [`Reviens le ${opening.day ?? ''}`, h('br'), h('em', {}, `à ${opening.time ?? 'minuit'}`)]), 800),
+                    reveal(h('div', { class: 'card-rule' }), 1100),
+                    reveal(h('div', { class: 'card-counts' }, units.map((unit) => unit.element)), 1300),
                     payload.preview
                         ? reveal(h('div', { class: 'card-actions' }, [
-                              h('p', { class: 'card-hint' }, `Voici ce que ${name} verra avant l'heure.`),
-                              button('Ouvrir la carte (aperçu)', async () => {
+                              h('p', { class: 'card-hint' }, `Ce que verra ${name} avant l'heure.`),
+                              button('Ouvrir l\'aperçu', async () => {
                                   clearInterval(timer);
                                   await requestMotionPermission();
                                   done();
                               }),
-                          ]), 1100)
+                          ]), 1700)
                         : null,
                 ]),
             );
@@ -59,14 +60,16 @@ export default {
 
         layer.append(
             h('section', { class: 'card-screen card-screen--center' }, [
-                reveal(h('p', { class: 'card-eyebrow' }, payload.sender ? `De la part de ${payload.sender}` : 'Pour toi'), 200),
-                reveal(h('h1', { class: 'card-title' }, [`${name},`, h('br'), 'une surprise t\'attend']), 500),
-                reveal(h('p', { class: 'card-hint' }, 'Monte le son. Et garde ton téléphone en main.'), 900),
+                reveal(h('p', { class: 'card-eyebrow' }, payload.sender ? `De la part de ${payload.sender}` : 'Pour toi'), 300),
+                reveal(h('h1', { class: 'card-title card-title--xl' }, `${name}`), 700),
+                reveal(h('p', { class: 'card-lede' }, 'une surprise t\'attend'), 1100),
+                reveal(h('div', { class: 'card-rule' }), 1400),
+                reveal(h('p', { class: 'card-hint' }, 'Monte le son, et garde ton téléphone en main.'), 1600),
                 reveal(h('div', { class: 'card-actions' }, button('Ouvrir', async () => {
                     await requestMotionPermission();
                     api.event('opened');
                     done();
-                })), 1200),
+                })), 2000),
             ]),
         );
     },

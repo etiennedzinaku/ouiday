@@ -31,7 +31,7 @@ export async function startCard(payload) {
     const sky = h('canvas', { class: 'card-sky', 'aria-hidden': 'true' });
     const fxCanvas = h('canvas', { class: 'card-fx', 'aria-hidden': 'true' });
     const layer = h('main', { class: 'card-layer' });
-    document.body.append(sky, fxCanvas, layer);
+    document.body.append(sky, fxCanvas, filmGrain(), h('div', { class: 'card-vignette', 'aria-hidden': 'true' }), layer);
 
     if (payload.preview) {
         document.body.append(watermark(payload));
@@ -112,6 +112,27 @@ function createApi(payload) {
             }
         },
     };
+}
+
+/** Grain de pellicule : une petite texture de bruit, tirée une fois et animée en CSS. */
+function filmGrain() {
+    const grain = h('div', { class: 'card-grain', 'aria-hidden': 'true' });
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 160;
+        const context = canvas.getContext('2d');
+        const image = context.createImageData(160, 160);
+        for (let i = 0; i < image.data.length; i += 4) {
+            const value = Math.random() * 255;
+            image.data[i] = image.data[i + 1] = image.data[i + 2] = value;
+            image.data[i + 3] = 255;
+        }
+        context.putImageData(image, 0, 0);
+        grain.style.backgroundImage = `url(${canvas.toDataURL('image/png')})`;
+    } catch {
+        // Sans grain, la carte reste belle.
+    }
+    return grain;
 }
 
 /** Filigrane de l'aperçu, et retour à la création. */

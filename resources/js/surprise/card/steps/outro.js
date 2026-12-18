@@ -2,9 +2,9 @@
 import { button, h, icon, reveal } from '../ui';
 
 export default {
-    mount({ layer, payload, theme, fx, colors }) {
+    mount({ layer, payload, theme, fx }) {
         theme.setDim(0.3);
-        fx.confetti(colors.fireworks, 60);
+        fx.goldLeaf(45);
         const name = payload.sender;
 
         layer.append(

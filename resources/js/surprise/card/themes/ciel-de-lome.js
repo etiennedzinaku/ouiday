@@ -12,24 +12,24 @@ const TAU = Math.PI * 2;
 
 /** Couleurs de la nuit, tirées de la graine : chaque carte a son ciel. */
 export function palette(rng) {
-    const hue = rng.range(215, 285);
-    const gold = rng.range(36, 50);
+    // Nuit très sombre, à peine teintée (bleu nuit, aubergine ou pétrole selon la carte).
+    const hue = rng.pick([222, 232, 248, 262, 278, 200]);
+    const gold = rng.range(38, 46);
 
     return {
-        skyTop: `hsl(${hue}, 60%, 6%)`,
-        skyBottom: `hsl(${(hue + rng.range(20, 50)) % 360}, 55%, 15%)`,
-        glow: `hsla(${(hue + 20) % 360}, 70%, 55%, 0.22)`,
-        star: `hsl(${gold}, 90%, 88%)`,
-        name: `hsl(${gold}, 95%, 78%)`,
-        accent: `hsl(${gold}, 80%, 65%)`,
-        cake: [`hsl(${rng.range(330, 360)}, 70%, 82%)`, `hsl(${gold}, 70%, 75%)`],
-        fireworks: [
-            `hsl(${gold}, 100%, 70%)`,
-            `hsl(${(hue + 150) % 360}, 90%, 70%)`,
-            `hsl(${(hue + 60) % 360}, 90%, 72%)`,
-            '#FFFFFF',
-            `hsl(${rng.range(330, 360)}, 90%, 72%)`,
+        skyTop: `hsl(${hue}, 45%, 3.5%)`,
+        skyBottom: `hsl(${(hue + rng.range(10, 30)) % 360}, 40%, 8%)`,
+        nebula: [
+            `hsla(${hue}, 60%, 45%, 0.10)`,
+            `hsla(${(hue + 40) % 360}, 55%, 40%, 0.08)`,
+            `hsla(${(hue + 320) % 360}, 50%, 45%, 0.07)`,
         ],
+        glow: `hsla(${gold}, 60%, 60%, 0.07)`,
+        star: `hsl(${gold}, 70%, 90%)`,
+        name: `hsl(${gold}, 75%, 82%)`,
+        accent: `hsl(${gold}, 55%, 68%)`,
+        // Feux d'artifice sobres : champagne, or, blanc, rose poudré, bleu glacier.
+        fireworks: ['#F3E2B3', '#E9C982', '#FFF8EC', '#F2C6C2', '#BFD4F2'],
     };
 }
 
@@ -66,9 +66,28 @@ export function createTheme({ canvas, rng, colors }) {
         });
     }
 
+    // Nébuleuses : grandes taches de lumière diffuse, dessinées une fois.
+    const nebula = document.createElement('canvas');
+    nebula.width = 1024;
+    nebula.height = 512;
+    {
+        const n = nebula.getContext('2d');
+        for (let i = 0; i < 9; i++) {
+            const x = rng.range(0, 1024);
+            const y = rng.range(80, 420);
+            const radius = rng.range(120, 300);
+            const gradient = n.createRadialGradient(x, y, 0, x, y, radius);
+            gradient.addColorStop(0, colors.nebula[i % colors.nebula.length]);
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            n.fillStyle = gradient;
+            n.fillRect(0, 0, 1024, 512);
+        }
+    }
+
     // Regard : cible (capteurs, doigt) et position lissée.
     const view = { yaw: 0, pitch: 0.12, targetYaw: 0, targetPitch: 0.12, drift: 0.00025 };
     let nameStars = [];
+    let nameText = null;
     let nameAlpha = 1;
     let dim = 0;
     let shooting = null;
@@ -130,6 +149,15 @@ export function createTheme({ canvas, rng, colors }) {
         context.fillStyle = gradient;
         context.fillRect(0, 0, canvas.width, canvas.height);
 
+        // Nébuleuses qui défilent avec le regard (tour complet = une largeur d'image).
+        const nebulaWidth = canvas.width * 2;
+        const offset = ((((view.yaw / TAU) * nebulaWidth) % nebulaWidth) + nebulaWidth) % nebulaWidth;
+        const nebulaY = canvas.height * (0.05 + view.pitch * 0.25);
+        context.globalAlpha = 1 - dim * 0.6;
+        context.drawImage(nebula, -offset, nebulaY, nebulaWidth, canvas.height);
+        context.drawImage(nebula, nebulaWidth - offset, nebulaY, nebulaWidth, canvas.height);
+        context.globalAlpha = 1;
+
         // Halo qui suit doucement le regard.
         const glowX = canvas.width * (0.5 + Math.sin(view.yaw) * 0.3);
         const glow = context.createRadialGradient(glowX, canvas.height * 0.25, 0, glowX, canvas.height * 0.25, canvas.width * 0.9);
@@ -149,6 +177,14 @@ export function createTheme({ canvas, rng, colors }) {
             context.beginPath();
             context.arc(point.x * ratio, point.y * ratio, star.size * ratio, 0, TAU);
             context.fill();
+
+            // Les plus belles étoiles scintillent en croix.
+            if (star.size > 1.7) {
+                const length = star.size * 7 * twinkle * ratio;
+                context.globalAlpha = twinkle * 0.35 * (1 - dim * 0.7);
+                context.fillRect(point.x * ratio - length, point.y * ratio - 0.5 * ratio, length * 2, ratio);
+                context.fillRect(point.x * ratio - 0.5 * ratio, point.y * ratio - length, ratio, length * 2);
+            }
         }
         context.globalAlpha = 1;
     };
@@ -175,14 +211,24 @@ export function createTheme({ canvas, rng, colors }) {
 
     const drawName = (time) => {
         if (!nameStars.length || nameAlpha <= 0) return;
+
+        // Le prénom net apparaît quand les étoiles sont arrivées.
+        if (nameText && time > nameText.start) {
+            const appear = Math.min(1, (time - nameText.start) / 1600);
+            context.globalAlpha = nameAlpha * appear * (0.92 + 0.08 * Math.sin(time * 0.002));
+            context.drawImage(nameText.sprite, nameText.x * ratio, nameText.y * ratio);
+            context.globalAlpha = 1;
+        }
+
         context.globalCompositeOperation = 'lighter';
         for (const star of nameStars) {
             const progress = Math.min(1, Math.max(0, (time - star.start) / star.duration));
             const ease = 1 - Math.pow(1 - progress, 3);
             const x = star.fromX + (star.toX - star.fromX) * ease;
             const y = star.fromY + (star.toY - star.fromY) * ease;
-            const twinkle = 0.7 + 0.3 * Math.sin(time * 0.004 + star.phase);
-            context.globalAlpha = nameAlpha * Math.min(1, progress * 2) * twinkle;
+            const twinkle = 0.55 + 0.45 * Math.sin(time * 0.004 + star.phase);
+            const settle = nameText && time > nameText.start ? Math.max(0.35, 1 - (time - nameText.start) / 2000) : 1;
+            context.globalAlpha = nameAlpha * Math.min(1, progress * 2) * twinkle * settle;
             context.fillStyle = colors.name;
             context.beginPath();
             context.arc(x * ratio, y * ratio, star.size * ratio, 0, TAU);
@@ -229,57 +275,67 @@ export function createTheme({ canvas, rng, colors }) {
          * Le prénom se forme en étoiles, centré à la hauteur donnée
          * (proportion de l'écran). Les étoiles partent de tout le ciel.
          */
-        async writeName(text, { y = 0.36, maxWidth = 0.86 } = {}) {
+        async writeName(text, { y = 0.36, maxWidth = 0.84 } = {}) {
             try {
-                await Promise.race([document.fonts?.load('italic 600 120px "Cormorant Garamond"'), new Promise((resolve) => setTimeout(resolve, 1200))]);
+                await Promise.race([document.fonts?.load('italic 300 120px "Cormorant Garamond"'), new Promise((resolve) => setTimeout(resolve, 1200))]);
             } catch {
                 // Police indisponible : la police de secours fera l'affaire.
             }
 
-            const offscreen = document.createElement('canvas');
-            const fontSize = 160;
-            const draw = offscreen.getContext('2d', { willReadFrequently: true });
-            draw.font = `italic 600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
-            const textWidth = Math.ceil(draw.measureText(text).width) + 20;
-            offscreen.width = textWidth;
-            offscreen.height = fontSize * 1.3;
-            draw.font = `italic 600 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
-            draw.fillStyle = '#fff';
+            const font = (size) => `italic 300 ${size}px "Cormorant Garamond", Georgia, serif`;
+            const probe = document.createElement('canvas').getContext('2d');
+            probe.font = font(100);
+            const fontSize = Math.min(((width * maxWidth) / Math.max(1, probe.measureText(text).width)) * 100, height * 0.2, 170);
+
+            // Le prénom net, en or, avec une lueur : dessiné une fois.
+            const pad = fontSize * 0.6;
+            probe.font = font(fontSize);
+            const textWidth = probe.measureText(text).width;
+            const sprite = document.createElement('canvas');
+            sprite.width = Math.ceil((textWidth + pad * 2) * ratio);
+            sprite.height = Math.ceil((fontSize * 1.4 + pad) * ratio);
+            const draw = sprite.getContext('2d', { willReadFrequently: true });
+            draw.scale(ratio, ratio);
+            draw.font = font(fontSize);
             draw.textBaseline = 'middle';
-            draw.fillText(text, 10, offscreen.height / 2);
+            const gradient = draw.createLinearGradient(0, pad * 0.5, 0, fontSize * 1.4);
+            gradient.addColorStop(0, '#FFFBF0');
+            gradient.addColorStop(0.55, colors.name);
+            gradient.addColorStop(1, '#B8935A');
+            draw.shadowColor = 'rgba(243, 226, 179, 0.55)';
+            draw.shadowBlur = fontSize * 0.18;
+            draw.fillStyle = gradient;
+            draw.fillText(text, pad, (fontSize * 1.4 + pad) / 2);
 
-            const pixels = draw.getImageData(0, 0, offscreen.width, offscreen.height).data;
-            const scale = Math.min((width * maxWidth) / offscreen.width, (height * 0.3) / offscreen.height);
-            // Pas d'échantillonnage : environ 4 px d'écran entre deux étoiles.
-            const step = Math.max(3, Math.round(4.2 / scale));
-            const originX = (width - offscreen.width * scale) / 2;
-            const originY = height * y - (offscreen.height * scale) / 2;
-            const now = performance.now();
+            // Points d'arrivée des étoiles, tirés au hasard dans les lettres (pas de grille).
+            const pixels = draw.getImageData(0, 0, sprite.width, sprite.height).data;
+            const originX = (width - sprite.width / ratio) / 2;
+            const originY = height * y - sprite.height / ratio / 2;
+            const wanted = lowEnd ? 110 : 170;
             const targets = [];
-
-            for (let py = 0; py < offscreen.height; py += step) {
-                for (let px = 0; px < offscreen.width; px += step) {
-                    if (pixels[(py * offscreen.width + px) * 4 + 3] > 140) {
-                        targets.push([originX + px * scale, originY + py * scale]);
-                    }
+            for (let tries = 0; targets.length < wanted && tries < wanted * 60; tries++) {
+                const px = Math.floor(rng.next() * sprite.width);
+                const py = Math.floor(rng.next() * sprite.height);
+                if (pixels[(py * sprite.width + px) * 4 + 3] > 200) {
+                    targets.push([originX + px / ratio, originY + py / ratio]);
                 }
             }
 
-            const limit = lowEnd ? 260 : 420;
-            const chosen = targets.length > limit ? rng.shuffle(targets).slice(0, limit) : targets;
+            const now = performance.now();
             nameAlpha = 1;
-            nameStars = chosen.map(([toX, toY]) => ({
+            nameText = { sprite, x: originX, y: originY, start: now + 2300 };
+            nameStars = targets.map(([toX, toY]) => ({
                 toX,
                 toY,
                 fromX: rng.range(-width * 0.2, width * 1.2),
-                fromY: rng.range(-height * 0.3, height * 0.6),
-                start: now + rng.range(0, 1400) + (toX / width) * 700,
-                duration: rng.range(1600, 2600),
-                size: rng.next() < 0.12 ? rng.range(1.5, 2.2) : rng.range(0.7, 1.3),
+                fromY: rng.range(-height * 0.3, height * 0.7),
+                start: now + rng.range(0, 900),
+                duration: rng.range(1500, 2300),
+                size: rng.next() < 0.15 ? rng.range(1.1, 1.6) : rng.range(0.4, 0.9),
                 phase: rng.next() * TAU,
             }));
 
-            return 3300;
+            return 3600;
         },
 
         /** Le prénom s'efface doucement. */
