@@ -131,7 +131,10 @@
                 </nav>
 
                 <div class="flex items-center gap-2">
-                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="hidden px-3 py-2 text-[0.95rem] text-ink-600 transition hover:text-ink-900 sm:inline-flex">{{ auth()->check() ? 'Mon espace' : 'Se connecter' }}</a>
+                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="inline-flex items-center gap-2 rounded-full border border-ink-900/15 px-4 py-2 text-sm font-semibold text-ink-800 transition hover:border-ink-900/40 hover:text-ink-900 sm:border-transparent sm:px-3 sm:text-[0.95rem] sm:font-normal sm:text-ink-600">
+                        <svg class="h-4 w-4 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path stroke-linecap="round" d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>
+                        {{ auth()->check() ? 'Mon espace' : 'Se connecter' }}
+                    </a>
                     <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="hidden items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-ivory-50 transition hover:bg-ink-700 sm:inline-flex">
                         @include('partials.whatsapp-icon', ['class' => 'h-4 w-4'])
                         Créer mon invitation
@@ -161,7 +164,7 @@
                         @include('partials.whatsapp-icon', ['class' => 'h-5 w-5'])
                         Créer mon invitation
                     </a>
-                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="rounded-full border border-ink-900/15 py-4 text-center text-base font-semibold text-ink-900">{{ auth()->check() ? 'Mon espace' : 'Espace des mariés' }}</a>
+                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="rounded-full border border-ink-900/15 py-4 text-center text-base font-semibold text-ink-900">{{ auth()->check() ? 'Mon espace' : 'Se connecter' }}</a>
                 </div>
             </div>
         </div>
@@ -528,7 +531,7 @@
                     <p class="text-xs font-semibold uppercase tracking-[0.22em] text-gold-300">Contact</p>
                     <ul class="mt-4 space-y-2.5">
                         <li><a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="transition hover:text-ivory-50">WhatsApp</a></li>
-                        <li><a href="{{ route('login') }}" class="transition hover:text-ivory-50">Espace des mariés</a></li>
+                        <li><a href="{{ route('login') }}" class="transition hover:text-ivory-50">Se connecter</a></li>
                         <li>Lomé, Togo</li>
                     </ul>
                 </div>
