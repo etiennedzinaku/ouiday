@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Garder nos couleurs : pas d'assombrissement automatique par le navigateur (mode sombre du téléphone). */
+:root { color-scheme: only light; }
+
 /*
 | Styles de la marque OuiDay (espaces admin et couple).
 */

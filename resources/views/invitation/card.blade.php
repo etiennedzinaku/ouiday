@@ -24,6 +24,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="{{ str_starts_with($bg, '#') ? $bg : '#1C1714' }}">
     <title>{{ $wedding->label ?: __('Invitation') }} · {{ $wedding->couple_names }}</title>
