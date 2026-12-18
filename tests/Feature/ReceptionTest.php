@@ -204,6 +204,18 @@ class ReceptionTest extends TestCase
         $this->actingAs($this->wedding->user)->post("/admin/mariages/{$this->wedding->id}/reception")->assertForbidden();
     }
 
+    public function test_l_apercu_d_une_reception_montre_la_carte_et_son_nom(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $reception = Wedding::factory()->create(['user_id' => $this->wedding->user_id, 'label' => 'Réception', 'layout' => InvitationLayout::Carte]);
+
+        $this->actingAs($admin)->get("/mariages/{$reception->id}/apercu")
+            ->assertOk()->assertSee('Votre billet')->assertSee('Famille Mensah')->assertDontSee('data-envelope-screen', false);
+        $this->actingAs($admin)->get("/mariages/{$reception->id}")
+            ->assertSee('Réception')->assertDontSee('Créer une réception');
+        $this->actingAs($admin)->get('/admin')->assertSee('· Réception');
+    }
+
     public function test_un_couple_avec_un_seul_mariage_n_a_pas_de_selecteur(): void
     {
         $this->actingAs($this->wedding->user)->get('/mon-mariage/invites')->assertOk()->assertDontSee('Vous gérez');

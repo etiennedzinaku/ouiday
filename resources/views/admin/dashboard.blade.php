@@ -63,7 +63,7 @@
                         <span class="absolute inset-x-0 top-0 h-1.5" style="background: {{ $swatch['band'] }}"></span>
                     </span>
                     <div class="min-w-0">
-                        <h2 class="truncate font-serif text-3xl text-ink-900">{{ $wedding->couple_names }}</h2>
+                        <h2 class="truncate font-serif text-3xl text-ink-900">{{ $wedding->couple_names }}@if ($wedding->label && $wedding->label !== 'Mariage') <span class="font-sans text-base font-semibold text-gold-600">· {{ $wedding->label }}</span>@endif</h2>
                         <p class="mt-0.5 text-sm text-ink-500">
                             {{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }} · {{ $wedding->theme->label() }}
                         </p>

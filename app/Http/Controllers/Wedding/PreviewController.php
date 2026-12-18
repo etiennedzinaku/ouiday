@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Wedding;
 
 use App\Enums\InvitationLayout;
+use App\Enums\RsvpStatus;
 use App\Enums\WeddingTheme;
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
 use App\Models\Wedding;
 use App\Support\InvitationQuiz;
 use App\Support\ThemePalette;
+use App\Support\TicketQr;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -48,6 +50,20 @@ class PreviewController extends Controller
         $guest->setRelation('events', $wedding->events);
 
         $events = $wedding->events;
+
+        // Carte et billet (réception à part) : la carte telle que l'invité la verra.
+        if ($preview->layout === InvitationLayout::Carte) {
+            $guest->forceFill(['rsvp_status' => RsvpStatus::Confirme, 'companions_count' => 2, 'checkin_code' => 'APERCU000000']);
+
+            return response(view('invitation.card', [
+                'guest' => $guest,
+                'wedding' => $preview,
+                'isOver' => false,
+                'ticketQr' => TicketQr::svgFor(url('/')),
+                'ogImage' => null,
+                'justAnswered' => false,
+            ])->render())->header('Cache-Control', 'no-store');
+        }
 
         $html = view('invitation.show', [
             'guest' => $guest,

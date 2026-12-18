@@ -27,6 +27,9 @@
         <div class="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
                 <h1 class="font-serif text-5xl font-medium text-ink-900">{{ $wedding->groom_name }} <span class="italic text-gold-600">&amp;</span> {{ $wedding->bride_name }}</h1>
+                @if ($wedding->label && $wedding->label !== 'Mariage')
+                    <p class="mt-2 inline-flex rounded-full bg-gold-100 px-3 py-1 text-sm font-semibold text-gold-700">{{ $wedding->label }}</p>
+                @endif
                 <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-500">
                     <span>{{ ucfirst($wedding->wedding_date->translatedFormat('l j F Y')) }}</span>
                     <span @class(['pill', 'bg-sage-50 text-sage-700' => $wedding->is_active, 'bg-ivory-100 text-ink-500' => ! $wedding->is_active])>{{ $wedding->is_active ? 'En ligne' : 'Désactivé' }}</span>
@@ -37,7 +40,7 @@
                 </p>
             </div>
             <div class="flex flex-wrap gap-3 self-start">
-            @can('administer', $wedding)
+            @if (auth()->user()->can('administer', $wedding) && (! $wedding->label || $wedding->label === 'Mariage'))
                 {{-- Réception à part : une carte simple avec billet QR, liste et accueil séparés. --}}
                 <form method="POST" action="{{ route('admin.weddings.reception', $wedding) }}" x-data="{ open: false }" class="relative">
                     @csrf
@@ -52,6 +55,8 @@
                         <button class="mt-4 w-full rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-ivory-50 hover:bg-ink-800">Créer</button>
                     </div>
                 </form>
+            @endif
+            @can('administer', $wedding)
                 <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
                     @csrf
                     <button class="inline-flex items-center gap-2 rounded-full border border-ivory-300 bg-white px-6 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer les invités</button>
