@@ -137,6 +137,11 @@
                             </li>
                         @endforeach
                     </ul>
+                    <a href="{{ route('surprise.builder.preview', $card->owner_token) }}"
+                       class="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-300 via-gold-400 to-gold-500 px-7 py-4 font-semibold text-ink-900 transition hover:brightness-110">
+                        @include('surprise.partials.icon', ['name' => 'sparkle', 'class' => 'h-5 w-5'])
+                        Voir l'aperçu
+                    </a>
                     <p class="mt-6 flex items-start gap-2 text-sm text-ivory-200/60">
                         @include('surprise.partials.icon', ['name' => 'check', 'class' => 'mt-0.5 h-4 w-4 shrink-0 text-gold-200'])
                         Ta carte est enregistrée sur ce téléphone : tu peux fermer cette page et revenir plus tard.

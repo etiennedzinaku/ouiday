@@ -2,6 +2,8 @@
 
 namespace App\Support\Surprise\Themes;
 
+use App\Enums\Surprise\Occasion;
+
 /**
  * Thème de carte surprise : un décor et une mise en scène des modules.
  * Ajouter un thème = une classe qui implémente cette interface, son
@@ -18,4 +20,12 @@ interface SurpriseTheme
 
     /** Occasions pour lesquelles le thème est proposé. */
     public function occasions(): array;
+
+    /**
+     * Ordre des modules de la carte pour cette occasion. Les modules de
+     * contenu (photos, quiz...) n'apparaissent que s'ils ont été remplis.
+     *
+     * @return list<string>
+     */
+    public function steps(Occasion $occasion): array;
 }

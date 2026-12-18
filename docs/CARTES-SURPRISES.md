@@ -270,6 +270,8 @@ Jetons aléatoires de 32 caractères, comme les invitations de mariage. Le lien 
 - **Navigateur WhatsApp** : gyroscope et micro peuvent être absents → replis automatiques (glisser, toucher) ; un discret « Ouvrir dans Chrome pour souffler les bougies » est proposé.
 - **iPhone** : le gyroscope demande une autorisation au premier toucher (bouton « Commencer » sur l'écran d'ouverture).
 - **Montants** : entiers en francs CFA, jamais de nombres à virgule.
+- **Gestes du destinataire** (ouverture, bougies...) : envoyés à `/s/{gift_token}/evenements`, exclu de la protection CSRF car le lien cadeau est la seule clé (aucune session) et la carte peut rester ouverte des heures. Seul le premier geste compte.
+- **Moteur** : `resources/js/surprise/card/` (sans framework, ~20 Ko). Un module inconnu est ignoré, un module qui plante est sauté, et un bouton de secours « suivant » apparaît après 30 s sur un module.
 - **Partie mariage intacte** : aucune table existante modifiée, toutes les nouvelles tables sont préfixées `surprise_`.
 
 ---

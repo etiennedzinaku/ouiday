@@ -4,6 +4,7 @@ namespace App\Support\Surprise\Steps;
 
 use App\Enums\Surprise\MediaKind;
 use App\Models\SurpriseCard;
+use Closure;
 
 /** Vocal caché de l'expéditeur, joué à la fin de la carte. */
 class HiddenVoiceStep extends BaseStep
@@ -28,6 +29,13 @@ class HiddenVoiceStep extends BaseStep
     public function isFilled(SurpriseCard $card): bool
     {
         return $card->media->contains('kind', MediaKind::Voice);
+    }
+
+    public function publicPayload(SurpriseCard $card, Closure $mediaUrl): array
+    {
+        $voice = $card->media->firstWhere('kind', MediaKind::Voice);
+
+        return $voice ? ['url' => $mediaUrl($voice), 'duration' => $voice->duration] : [];
     }
 
     public function summary(SurpriseCard $card): ?string

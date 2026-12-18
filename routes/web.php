@@ -28,7 +28,9 @@ use App\Http\Controllers\QuizController;
 use App\Http\Controllers\QuizScreenController;
 use App\Http\Controllers\Surprise\BuilderController as SurpriseBuilderController;
 use App\Http\Controllers\Surprise\BuilderMediaController as SurpriseBuilderMediaController;
+use App\Http\Controllers\Surprise\CardController as SurpriseCardController;
 use App\Http\Controllers\Surprise\LandingController as SurpriseLandingController;
+use App\Http\Controllers\Surprise\PreviewController as SurprisePreviewController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VoiceBlessingController;
 use App\Http\Controllers\Wedding\CoupleAccountController;
@@ -70,12 +72,24 @@ Route::prefix('/surprise')->name('surprise.')->group(function () {
         ->scopeBindings()
         ->group(function () {
             Route::get('/', [SurpriseBuilderController::class, 'edit'])->name('edit');
+            Route::get('/apercu', SurprisePreviewController::class)->name('preview');
             Route::patch('/', [SurpriseBuilderController::class, 'update'])->middleware('throttle:120,1')->name('update');
             Route::post('/medias', [SurpriseBuilderMediaController::class, 'store'])->middleware('throttle:30,1')->name('media.store');
             Route::get('/medias/{media}', [SurpriseBuilderMediaController::class, 'show'])->whereNumber('media')->name('media.show');
             Route::delete('/medias/{media}', [SurpriseBuilderMediaController::class, 'destroy'])->whereNumber('media')->middleware('throttle:60,1')->name('media.destroy');
         });
 });
+
+// Carte du destinataire, sur son lien cadeau (créé à la validation du paiement).
+Route::prefix('/s/{card:gift_token}')
+    ->where(['card' => '[A-Za-z0-9]{32}'])
+    ->name('surprise.card')
+    ->scopeBindings()
+    ->group(function () {
+        Route::get('/', [SurpriseCardController::class, 'show'])->name('');
+        Route::get('/medias/{media}', [SurpriseCardController::class, 'media'])->whereNumber('media')->name('.media');
+        Route::post('/evenements', [SurpriseCardController::class, 'event'])->middleware('throttle:30,1')->name('.event');
+    });
 
 /*
 | Invitation d'un invité : accès uniquement par son lien unique, sans compte.

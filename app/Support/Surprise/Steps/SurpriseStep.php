@@ -3,6 +3,8 @@
 namespace App\Support\Surprise\Steps;
 
 use App\Models\SurpriseCard;
+use App\Models\SurpriseCardMedia;
+use Closure;
 
 /**
  * Module de carte surprise que l'expéditeur remplit pendant la création
@@ -38,6 +40,13 @@ interface SurpriseStep
 
     /** Le module a-t-il été rempli ? */
     public function isFilled(SurpriseCard $card): bool;
+
+    /**
+     * Données envoyées à la carte du destinataire, rien de plus.
+     *
+     * @param  Closure(SurpriseCardMedia): string  $mediaUrl  adresse d'une photo ou d'un vocal
+     */
+    public function publicPayload(SurpriseCard $card, Closure $mediaUrl): array;
 
     /** Résumé pour le récapitulatif (« 3 photos »), ou null si vide. */
     public function summary(SurpriseCard $card): ?string;

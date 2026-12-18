@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
         ]);
 
+        // Gestes notés par une carte surprise : le lien cadeau est la seule clé
+        // (pas de session), et la carte peut rester ouverte des heures.
+        $middleware->validateCsrfTokens(except: ['s/*/evenements']);
+
         // Proxys de confiance : voir config/trustedproxy.php (lu à chaque
         // requête, donc correct même avec la configuration en cache).
     })

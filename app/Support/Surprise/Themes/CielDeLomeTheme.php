@@ -29,4 +29,12 @@ class CielDeLomeTheme implements SurpriseTheme
     {
         return Occasion::cases();
     }
+
+    public function steps(Occasion $occasion): array
+    {
+        return match ($occasion) {
+            Occasion::Birthday => ['lock', 'sky-name', 'candles', 'balloons', 'message', 'quiz', 'gift', 'hidden-voice', 'reply', 'outro'],
+            Occasion::NewYear => ['lock', 'sky-name', 'new-year', 'balloons', 'message', 'quiz', 'gift', 'hidden-voice', 'reply', 'outro'],
+        };
+    }
 }
