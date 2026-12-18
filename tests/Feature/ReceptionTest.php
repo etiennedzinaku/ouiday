@@ -214,7 +214,7 @@ class ReceptionTest extends TestCase
             ->assertSee('data-preview-note', false);
         $this->actingAs($admin)->get("/mariages/{$reception->id}")
             ->assertSee('Réception')->assertDontSee('Créer une réception');
-        $this->actingAs($admin)->get('/admin')->assertSee('· Réception');
+        $this->actingAs($admin)->get('/admin')->assertSeeInOrder([$reception->couple_names, 'Réception']);
     }
 
     public function test_on_choisit_les_invites_de_la_reception_dans_la_liste_du_mariage(): void

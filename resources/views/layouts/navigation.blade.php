@@ -172,12 +172,12 @@
         <div class="border-t border-ivory-200/80 bg-white/70">
             <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
                 <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-ink-400 sm:inline">Vous gérez</span>
-                <div class="inline-flex gap-1 rounded-full bg-ivory-100 p-1 ring-1 ring-ivory-200" role="tablist" aria-label="Événement">
+                <div class="inline-flex min-w-0 max-w-full gap-1 rounded-full bg-ivory-100 p-1 ring-1 ring-ivory-200" role="tablist" aria-label="Événement">
                     @foreach ($coupleWeddings as $event)
-                        <form method="POST" action="{{ route('couple.switch', $event) }}">
+                        <form method="POST" action="{{ route('couple.switch', $event) }}" class="min-w-0">
                             @csrf
-                            <button role="tab" aria-selected="{{ $current?->is($event) ? 'true' : 'false' }}"
-                                    @class(['rounded-full px-5 py-2 text-sm font-semibold transition', 'bg-ink-900 text-ivory-50 shadow-soft' => $current?->is($event), 'text-ink-600 hover:bg-white hover:text-ink-900' => ! $current?->is($event)])>
+                            <button role="tab" title="{{ $event->short_label }}" aria-selected="{{ $current?->is($event) ? 'true' : 'false' }}"
+                                    @class(['block max-w-[10rem] truncate rounded-full px-4 py-2 text-sm font-semibold transition sm:max-w-xs sm:px-5', 'bg-ink-900 text-ivory-50 shadow-soft' => $current?->is($event), 'text-ink-600 hover:bg-white hover:text-ink-900' => ! $current?->is($event)])>
                                 {{ $event->short_label }}
                             </button>
                         </form>
