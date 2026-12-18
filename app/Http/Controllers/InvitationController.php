@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\InvitationLayout;
 use App\Enums\QuizMode;
 use App\Enums\RsvpStatus;
 use App\Http\Requests\RsvpRequest;
@@ -52,6 +53,22 @@ class InvitationController extends Controller
             if ($guest->recordDevice($deviceId)) {
                 CoupleNotifier::send($wedding, new SharedLinkSuspected($guest));
             }
+        }
+
+        // Carte et billet (réception à part) : page simple, billet tout de suite.
+        if ($wedding->layout === InvitationLayout::Carte) {
+            $guest->expectWithoutAnswer();
+
+            return response(view('invitation.card', [
+                'guest' => $guest->fresh('events'),
+                'wedding' => $wedding,
+                'isOver' => $wedding->isOver(),
+                'ticketQr' => $guest->fresh()->hasTicket() && ! $wedding->isOver() ? TicketQr::svg($guest) : null,
+                'ogImage' => OgImage::forWedding($wedding),
+                'justAnswered' => session('rsvp_saved', false),
+            ])->render())
+                ->header('Cache-Control', 'private, no-cache')
+                ->withCookie(cookie()->forever(self::DEVICE_COOKIE, $deviceId, httpOnly: true));
         }
 
         // Uniquement les événements auxquels CET invité est convié.

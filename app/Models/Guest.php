@@ -452,6 +452,19 @@ class Guest extends Model
      * @param  list<int>|null  $attendingEventIds
      * @param  list<string|null>  $companionNames
      */
+    /**
+     * Invitation « carte et billet » (réception à part) : l'invité est
+     * attendu d'office avec toutes ses places, tant qu'il n'a pas dit qu'il
+     * ne viendrait pas. Aucune notification aux mariés (ce n'est pas une
+     * réponse de l'invité).
+     */
+    public function expectWithoutAnswer(): void
+    {
+        if ($this->rsvp_status === RsvpStatus::EnAttente) {
+            $this->respond(RsvpStatus::Confirme, (int) $this->max_companions);
+        }
+    }
+
     public function respond(
         RsvpStatus $status,
         int $companions = 0,

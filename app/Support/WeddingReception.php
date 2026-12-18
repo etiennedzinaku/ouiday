@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\EventType;
+use App\Enums\InvitationLayout;
 use App\Models\Wedding;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,8 @@ class WeddingReception
             $reception->forceFill([
                 ...$wedding->only(self::COPIED),
                 'label' => $label,
+                // Une carte simple avec le billet QR, sans enveloppe ni réponse à donner.
+                'layout' => InvitationLayout::Carte,
                 'welcome_message' => self::WELCOME,
                 'whatsapp_template' => self::WHATSAPP_INVITATION,
                 'whatsapp_reminder_template' => self::WHATSAPP_REMINDER,

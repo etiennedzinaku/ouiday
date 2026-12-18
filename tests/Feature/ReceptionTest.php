@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\InvitationLayout;
 use App\Enums\RsvpStatus;
 use App\Models\Guest;
 use App\Models\User;
 use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
@@ -146,9 +148,60 @@ class ReceptionTest extends TestCase
         $this->assertSame(['Nancy'], $reception->hosts()->pluck('name')->all());
         $this->assertSame(0, $reception->guests()->count());
         $this->assertSame('Lieu à préciser', $reception->events()->sole()->venue_name);
+        $this->assertSame(InvitationLayout::Carte, $reception->layout);
         // Accueil, album et lien du jeu séparés.
         $this->assertNotSame($this->wedding->checkin_key, $reception->checkin_key);
         $this->assertNotSame($this->wedding->slug, $reception->slug);
+    }
+
+    public function test_la_carte_montre_le_billet_tout_de_suite_sans_rien_demander(): void
+    {
+        Notification::fake();
+        $this->wedding->update(['layout' => InvitationLayout::Carte]);
+        $guest = Guest::factory()->for($this->wedding)->create(['display_name' => 'Famille AHONDO', 'max_companions' => 3]);
+
+        $this->get("/i/{$guest->token}")
+            ->assertOk()
+            ->assertSee('Famille AHONDO')
+            ->assertSee('Votre billet')
+            ->assertSee('4 personnes')
+            ->assertSee('<svg', false)
+            ->assertDontSee('data-envelope-screen', false);
+
+        // Attendu d'office avec toutes ses places, sans notifier les mariés.
+        $guest->refresh();
+        $this->assertSame(RsvpStatus::Confirme, $guest->rsvp_status);
+        $this->assertSame(4, $guest->expected_people);
+        Notification::assertNothingSent();
+    }
+
+    public function test_l_invite_peut_prevenir_qu_il_ne_viendra_pas_puis_changer_d_avis(): void
+    {
+        $this->wedding->update(['layout' => InvitationLayout::Carte]);
+        $guest = Guest::factory()->for($this->wedding)->create(['max_companions' => 1]);
+        $this->get("/i/{$guest->token}");
+
+        $this->post("/i/{$guest->token}", ['rsvp_status' => 'decline'])->assertRedirect();
+        $this->get("/i/{$guest->token}")->assertSee('Finalement, je viendrai')->assertDontSee('Votre billet');
+        $this->assertSame(RsvpStatus::Decline, $guest->fresh()->rsvp_status);
+
+        $this->post("/i/{$guest->token}", ['rsvp_status' => 'confirme', 'companions_count' => 1]);
+        $this->assertSame(2, $guest->fresh()->expected_people);
+    }
+
+    public function test_l_admin_cree_une_reception_depuis_la_fiche(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get("/mariages/{$this->wedding->id}")->assertSee('Créer une réception');
+        $response = $this->actingAs($admin)->post("/admin/mariages/{$this->wedding->id}/reception", ['label' => 'Soirée']);
+
+        $reception = Wedding::latest('id')->first();
+        $response->assertRedirect(route('weddings.edit', $reception));
+        $this->assertSame('Soirée', $reception->label);
+        $this->assertSame($this->wedding->user_id, $reception->user_id);
+
+        $this->actingAs($this->wedding->user)->post("/admin/mariages/{$this->wedding->id}/reception")->assertForbidden();
     }
 
     public function test_un_couple_avec_un_seul_mariage_n_a_pas_de_selecteur(): void

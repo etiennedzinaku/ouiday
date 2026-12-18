@@ -153,6 +153,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('/mariages/{wedding}/formule', AdminPlanController::class)->name('weddings.plan');
         // Gérer les invités d'un mariage (import, ajout, envoi) à la place du couple.
         Route::post('/mariages/{wedding}/gerer', [AdminWeddingController::class, 'manage'])->name('weddings.manage');
+        // Réception (ou autre événement) envoyée à part, pour le même couple.
+        Route::post('/mariages/{wedding}/reception', [AdminWeddingController::class, 'reception'])->name('weddings.reception');
     });
 
 // Espace organisateur (wedding planner) : ses mariages.

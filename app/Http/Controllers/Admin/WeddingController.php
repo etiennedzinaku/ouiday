@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Wedding;
 use App\Support\CurrentWedding;
+use App\Support\WeddingReception;
 use App\Support\WeddingSetup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,6 +45,21 @@ class WeddingController extends Controller
         CurrentWedding::select($request, $wedding);
 
         return redirect()->route('couple.guests.index');
+    }
+
+    /**
+     * Réception (ou autre événement) envoyée à part : même couple, même
+     * style, carte simple avec billet QR, liste et accueil séparés.
+     */
+    public function reception(Request $request, Wedding $wedding): RedirectResponse
+    {
+        $this->authorize('administer', $wedding);
+
+        $valid = $request->validate(['label' => ['nullable', 'string', 'max:40']]);
+        $reception = WeddingReception::createFrom($wedding, ($valid['label'] ?? '') ?: 'Réception');
+
+        return redirect()->route('weddings.edit', $reception)
+            ->with('status', "« {$reception->label} » créée pour {$reception->couple_names}. Indiquez l'heure et le lieu dans « Programme », puis importez sa liste d'invités.");
     }
 
     public function toggle(Wedding $wedding): RedirectResponse

@@ -38,6 +38,20 @@
             </div>
             <div class="flex flex-wrap gap-3 self-start">
             @can('administer', $wedding)
+                {{-- Réception à part : une carte simple avec billet QR, liste et accueil séparés. --}}
+                <form method="POST" action="{{ route('admin.weddings.reception', $wedding) }}" x-data="{ open: false }" class="relative">
+                    @csrf
+                    <button type="button" x-on:click="open = !open" class="inline-flex items-center gap-2 rounded-full border border-ivory-300 bg-white px-6 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"/></svg>
+                        Créer une réception
+                    </button>
+                    <div x-show="open" x-cloak x-transition @click.outside="open = false" class="absolute right-0 z-20 mt-2 w-80 rounded-2xl border border-ivory-200 bg-white p-5 text-left shadow-lift">
+                        <p class="text-sm text-ink-600">Un événement envoyé à part : même couple et même style, une carte simple avec le billet QR, sa propre liste et son propre accueil.</p>
+                        <label for="reception-label" class="mt-4 block text-xs font-semibold uppercase tracking-[0.16em] text-ink-500">Nom affiché</label>
+                        <input id="reception-label" name="label" value="Réception" maxlength="40" class="mt-2 w-full rounded-xl border-ivory-300 text-sm focus:border-gold-400 focus:ring-gold-100">
+                        <button class="mt-4 w-full rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-ivory-50 hover:bg-ink-800">Créer</button>
+                    </div>
+                </form>
                 <form method="POST" action="{{ route('admin.weddings.manage', $wedding) }}">
                     @csrf
                     <button class="inline-flex items-center gap-2 rounded-full border border-ivory-300 bg-white px-6 py-3 text-sm font-semibold text-ink-800 hover:border-gold-400">Gérer les invités</button>
