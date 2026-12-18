@@ -45,6 +45,7 @@ Route::get('/', function () {
     return view('welcome', [
         'ogImage' => OgImage::forBrand(),
         'demoPreview' => $demo ? OgImage::forWedding($demo) : null,
+        'demoCouple' => $demo?->couple_names,
     ]);
 })->name('home');
 
