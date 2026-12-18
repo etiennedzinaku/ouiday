@@ -2,6 +2,7 @@
 
 use App\Enums\NotifyMode;
 use App\Models\Guest;
+use App\Models\SurpriseCardMedia;
 use App\Models\Wedding;
 use App\Notifications\DailyDigest;
 use Illuminate\Support\Facades\Artisan;
@@ -32,4 +33,5 @@ Artisan::command('ouiday:digest', function () {
 Schedule::command('ouiday:digest')->dailyAt('19:00');
 
 // Corbeille des invités : suppression définitive après 30 jours.
-Schedule::command('model:prune', ['--model' => [Guest::class]])->daily();
+// Cartes surprises : photos et vocaux supprimés 6 mois après l'ouverture.
+Schedule::command('model:prune', ['--model' => [Guest::class, SurpriseCardMedia::class]])->daily();
