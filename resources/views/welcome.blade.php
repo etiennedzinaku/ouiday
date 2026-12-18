@@ -119,7 +119,7 @@
              x-effect="document.documentElement.classList.toggle('overflow-hidden', open)">
         <header :class="scrolled ? 'bg-[#FBF8F2]/90 shadow-[0_1px_0_rgba(28,23,20,.08)] backdrop-blur-md' : 'bg-transparent'"
                 class="fixed inset-x-0 top-0 z-50 transition-colors duration-300">
-            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:h-20 sm:px-8">
+            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-5 sm:h-20 sm:gap-6 sm:px-8">
                 <a href="{{ route('home') }}" aria-label="OuiDay, accueil"><x-brand /></a>
 
                 <nav class="hidden items-center gap-9 text-[0.95rem] text-ink-600 lg:flex" aria-label="Sections">
@@ -130,10 +130,10 @@
                     <a href="#faq" class="transition hover:text-ink-900">Questions</a>
                 </nav>
 
-                <div class="flex items-center gap-2">
-                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="inline-flex items-center gap-2 rounded-full border border-ink-900/15 px-4 py-2 text-sm font-semibold text-ink-800 transition hover:border-ink-900/40 hover:text-ink-900 sm:border-transparent sm:px-3 sm:text-[0.95rem] sm:font-normal sm:text-ink-600">
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <a href="{{ auth()->check() ? route('dashboard') : route('login') }}" class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink-900/15 px-3.5 py-2 text-sm font-semibold text-ink-800 transition hover:border-ink-900/40 hover:text-ink-900 sm:border-transparent sm:px-3 sm:text-[0.95rem] sm:font-normal sm:text-ink-600">
                         <svg class="h-4 w-4 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path stroke-linecap="round" d="M4.8 20c.9-3.6 3.8-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>
-                        {{ auth()->check() ? 'Mon espace' : 'Se connecter' }}
+                        @auth Mon espace @else <span class="sm:hidden">Connexion</span><span class="hidden sm:inline">Se connecter</span> @endauth
                     </a>
                     <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="hidden items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-ivory-50 transition hover:bg-ink-700 sm:inline-flex">
                         @include('partials.whatsapp-icon', ['class' => 'h-4 w-4'])
