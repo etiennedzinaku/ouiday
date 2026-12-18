@@ -45,19 +45,25 @@
     $plans = \App\Enums\WeddingPlan::cases();
 
     /*
-     | Photos libres de droits (licence Unsplash), servies à la taille de
-     | l'écran. Les visages et les tenues sont africains : la page doit
+     | Photos libres de droits (licence Unsplash), hébergées sur OuiDay en
+     | WebP (public/images/accueil), en 4 tailles : chaque écran charge la
+     | sienne. Les visages et les tenues sont africains : la page doit
      | ressembler aux mariés qui la visitent.
      */
     $photos = [
-        'hero' => ['1695281536457-01f9a07c575b', 'Les mariés enlacés sous un arbre, le jour de leur mariage'],
-        'traditional' => ['1661332517932-2d441bfb2994', 'Couple en tenue traditionnelle le jour de leur mariage'],
-        'phone' => ['1680878790148-18c83f270499', 'Une invitée en robe wax sourit en regardant son téléphone'],
-        'party' => ['1784202388318-a2caaeffe4b7', 'Invités qui dansent avec des cierges magiques lors d\'une soirée de mariage'],
-        'rings' => ['1520860134489-e8b59e20e0e5', 'Les mains des mariés et leurs alliances'],
+        'hero' => ['ouverture', 'Les mariés enlacés sous un arbre, le jour de leur mariage'],
+        'traditional' => ['traditions', 'Couple en tenue traditionnelle le jour de leur mariage'],
+        'phone' => ['invitee', 'Une invitée en robe wax sourit en regardant son téléphone'],
+        'party' => ['fete', 'Invités qui dansent avec des cierges magiques lors d\'une soirée de mariage'],
+        'rings' => ['alliances', 'Les mains des mariés et leurs alliances'],
     ];
-    $photo = fn (string $key, int $width) => 'https://images.unsplash.com/photo-'.$photos[$key][0].'?auto=format&fit=crop&q=72&w='.$width;
-    $srcset = fn (string $key) => collect([480, 800, 1200, 1800, 2400])->map(fn ($w) => $photo($key, $w)." {$w}w")->join(', ');
+    $photoWidths = [480, 800, 1200, 1800];
+    $photo = function (string $key, int $width) use ($photos, $photoWidths) {
+        $size = collect($photoWidths)->first(fn ($w) => $w >= $width) ?? end($photoWidths);
+
+        return asset("images/accueil/{$photos[$key][0]}-{$size}.webp");
+    };
+    $srcset = fn (string $key) => collect($photoWidths)->map(fn ($w) => asset("images/accueil/{$photos[$key][0]}-{$w}.webp")." {$w}w")->join(', ');
 
     $includes = [
         ['envelope', 'Une invitation à son nom', '« Pour Tonton Komi », « Pour Famille Mensah » : chaque invité ouvre son enveloppe, votre histoire, vos photos et votre musique.'],
@@ -95,7 +101,6 @@
         <meta name="twitter:description" content="{{ $metaDescription }}">
 
         {{-- La photo d'ouverture arrive en premier. --}}
-        <link rel="preconnect" href="https://images.unsplash.com">
         <link rel="preload" as="image" href="{{ $photo('hero', 1200) }}" imagesrcset="{{ $srcset('hero') }}" imagesizes="(min-width: 1024px) 48vw, 100vw">
 
         {{-- Polices d'écriture des thèmes, pour les aperçus. --}}
