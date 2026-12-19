@@ -93,6 +93,27 @@ class SplitGuestTest extends TestCase
         $this->assertSame(1, $this->wedding->guests()->where('id', '!=', $alone->id)->count());
     }
 
+    public function test_les_maries_completent_numeros_et_scindent_mais_ne_modifient_pas_le_reste(): void
+    {
+        $couple = $this->wedding->user;
+        $this->family->forceFill(['phone' => null])->save();
+
+        $this->actingAs($couple)->get('/mon-mariage/invites')
+            ->assertOk()->assertSee('Ajouter le numéro')->assertSee('Scinder')->assertDontSee('Modifier</a>', false);
+
+        $this->actingAs($couple)->putJson("/mon-mariage/invites/{$this->family->id}/telephone", ['phone' => '90 11 22 33'])->assertOk();
+        $this->assertSame('+22890112233', $this->family->fresh()->phone);
+
+        $this->actingAs($couple)->post("/mon-mariage/invites/{$this->family->id}/scinder", ['parts' => [
+            ['name' => 'Yao ATANDJI', 'seats' => 3],
+            ['name' => 'Abla ATANDJI', 'seats' => 1],
+        ]])->assertRedirect('/mon-mariage/invites');
+        $this->assertSame(2, $this->wedding->guests()->count());
+
+        $this->actingAs($couple)->get("/mon-mariage/invites/{$this->family->id}/modifier")->assertForbidden();
+        $this->actingAs($couple)->delete("/mon-mariage/invites/{$this->family->id}")->assertForbidden();
+    }
+
     public function test_on_ne_peut_pas_scinder_l_invite_d_un_autre_mariage(): void
     {
         $other = Guest::factory()->create(['max_companions' => 3]);

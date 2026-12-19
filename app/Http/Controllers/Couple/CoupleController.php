@@ -32,6 +32,10 @@ abstract class CoupleController extends Controller
         'couple.guests.whatsapp',
         'couple.guests.sent',
         'couple.guests.side',
+        // Les mariés complètent eux-mêmes : numéro manquant, famille à scinder.
+        'couple.guests.phone',
+        'couple.guests.split',
+        'couple.guests.split.store',
         'couple.messages',
         'couple.album',
         'couple.album.download',

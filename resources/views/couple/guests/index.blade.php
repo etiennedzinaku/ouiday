@@ -12,6 +12,8 @@
     $import = session('import');
     // Le couple voit sa liste et envoie ; ajouter, modifier ou importer : l'équipe.
     $canManage = auth()->user()->can('manageGuests', $wedding);
+    // Le couple complète aussi sa liste : numéros manquants, familles à scinder.
+    $canComplete = auth()->user()->can('sendInvitations', $wedding) && ! $isOver;
 @endphp
 
 <x-app-layout>
@@ -244,7 +246,7 @@
                                 {{ $guest->full_name }}@if ($guest->phone) · {{ \App\Support\PhoneNumber::format($guest->phone) }}@endif
                             </p>
                             {{-- Liste importée sans les numéros : on l'ajoute ici, sans ouvrir la fiche ni réimporter. --}}
-                            @if (! $guest->phone && $canManage)
+                            @if (! $guest->phone && $canComplete)
                                 <form class="mt-2 flex max-w-xs flex-wrap items-center gap-2" x-data="{ phone: '', saving: false, saved: null, error: '' }"
                                       @submit.prevent="saving = true; error = '';
                                           fetch(@js(route('couple.guests.phone', $guest)), { method: 'PUT', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content }, body: JSON.stringify({ phone }) })
@@ -365,11 +367,11 @@
                                 x-on:click="navigator.clipboard.writeText(@js($guest->invitation_url)); copied = true; setTimeout(() => copied = false, 1800)">
                             <span x-show="!copied">Lien</span><span x-show="copied" x-cloak>Copié ✓</span>
                         </button>
-                        @if ($canManage)
-                        <a href="{{ route('couple.guests.edit', $guest) }}" class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400">Modifier</a>
-                        @if ($guest->seats() > 1 && $guest->arrivedPeople() === 0)
+                        @if ($canComplete && $guest->seats() > 1 && $guest->arrivedPeople() === 0)
                             <a href="{{ route('couple.guests.split', $guest) }}" class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400" title="Faire plusieurs invitations avec ces {{ $guest->seats() }} places">Scinder</a>
                         @endif
+                        @if ($canManage)
+                        <a href="{{ route('couple.guests.edit', $guest) }}" class="rounded-full border border-ivory-300 px-3 py-2.5 text-sm text-ink-600 hover:border-gold-400">Modifier</a>
                         <button type="button" x-on:click="confirmDelete = true" class="rounded-full px-3 py-2.5 text-sm text-clay-700 hover:bg-clay-50" title="Supprimer">
                             <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.44c-.8.08-1.58.18-2.36.3a.75.75 0 1 0 .22 1.49l.15-.02.84 10.52A2.75 2.75 0 0 0 7.59 19h4.82a2.75 2.75 0 0 0 2.74-2.52l.84-10.52.15.02a.75.75 0 0 0 .22-1.49c-.78-.12-1.57-.22-2.36-.3v-.44A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.67.03 2.5.08v-.33c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.33C8.33 4.03 9.16 4 10 4Z" clip-rule="evenodd"/></svg>
                         </button>
