@@ -18,6 +18,7 @@ use App\Http\Controllers\Couple\ParentGuestsController;
 use App\Http\Controllers\Couple\QuizController as CoupleQuizController;
 use App\Http\Controllers\Couple\SeatingController;
 use App\Http\Controllers\Couple\SettingsController;
+use App\Http\Controllers\Couple\SplitGuestController;
 use App\Http\Controllers\Couple\SwitchWeddingController;
 use App\Http\Controllers\Couple\TrashController;
 use App\Http\Controllers\Couple\VoiceBlessingController as CoupleVoiceBlessingController;
@@ -221,6 +222,9 @@ Route::middleware(['auth', 'role:admin,couple,organisateur'])
         Route::delete('/invites/corbeille/{guestId}', [TrashController::class, 'destroy'])->whereNumber('guestId')->name('guests.force-delete');
 
         Route::get('/invites/{guest}/modifier', [GuestController::class, 'edit'])->name('guests.edit');
+        // Une famille devient plusieurs invitations (chacune son nom, ses places, son QR).
+        Route::get('/invites/{guest}/scinder', [SplitGuestController::class, 'create'])->name('guests.split');
+        Route::post('/invites/{guest}/scinder', [SplitGuestController::class, 'store'])->name('guests.split.store');
         Route::put('/invites/{guest}', [GuestController::class, 'update'])->name('guests.update');
         Route::delete('/invites/{guest}', [GuestController::class, 'destroy'])->name('guests.destroy');
         Route::get('/invites/{guest}/whatsapp', [GuestController::class, 'whatsapp'])->name('guests.whatsapp');
