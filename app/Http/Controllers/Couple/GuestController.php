@@ -182,6 +182,9 @@ class GuestController extends CoupleController
         $wedding = $this->wedding($request);
         $this->guestOf($wedding, $guest);
 
+        // Les mariés complètent un numéro manquant ; remplacer un numéro reste réservé à l'équipe.
+        abort_if($guest->phone && $request->user()->cannot('manageGuests', $wedding), 403);
+
         $request->validate([
             'phone' => ['required', 'string', 'max:25', 'regex:/^[0-9+\s().-]{8,25}$/'],
         ], [

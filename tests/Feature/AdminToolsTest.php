@@ -59,12 +59,16 @@ class AdminToolsTest extends TestCase
         $this->assertNull($guest->fresh()->phone);
     }
 
-    public function test_le_couple_ne_modifie_pas_les_numeros(): void
+    public function test_le_couple_ajoute_un_numero_manquant_mais_ne_remplace_pas_un_numero(): void
     {
-        $guest = Guest::factory()->for($this->wedding)->create(['phone' => null]);
+        $missing = Guest::factory()->for($this->wedding)->create(['phone' => null]);
+        $known = Guest::factory()->for($this->wedding)->create(['phone' => '+22890000077']);
 
-        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$guest->id}/telephone", ['phone' => '90123456'])->assertForbidden();
-        $this->assertNull($guest->fresh()->phone);
+        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$missing->id}/telephone", ['phone' => '90123456'])->assertOk();
+        $this->assertSame('+22890123456', $missing->fresh()->phone);
+
+        $this->actingAs($this->wedding->user)->putJson("/mon-mariage/invites/{$known->id}/telephone", ['phone' => '90654321'])->assertForbidden();
+        $this->assertSame('+22890000077', $known->fresh()->phone);
     }
 
     public function test_la_fiche_commence_par_le_kit_du_jour_j(): void
